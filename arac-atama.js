@@ -80,10 +80,12 @@
     // ── Liste ────────────────────────────────────────────────────────────
     async function openList() {
         const overlay = modalShell(LIST_ID, 'Araç Atama', 'Atama Bekleyen Araçlar',
-            'Özmal ya da Taşeron olarak işaretlenmemiş araçlar. "Bilgileri Gir" ile sahipliği ve araç bilgilerini tamamlayın.',
+            'Özmal ya da Taşeron olarak işaretlenmemiş araçlar. "Bilgileri Gir" ile sahipliği ve araç bilgilerini tamamlayın, yanlış açılmış aracı "Sil" ile kaldırın.',
             '<div class="py-10 text-center text-gray-400 text-sm">Yükleniyor...</div>');
         try {
             const list = await fetchPending();
+            // Silme, sistemdeki güvenli araç silme akışıyla yapılır (bağlı kayıtları gösterir, onay ister).
+            const canDelete = typeof window.reviewVehicleDeletion === 'function';
             const body = overlay.querySelector('.ios-modal-body');
             body.innerHTML = list.length ? `<div class="space-y-2">${list.map(a => `
                 <div class="flex items-center justify-between gap-3 p-4 rounded-2xl border border-amber-500/20 bg-amber-500/5">
@@ -91,11 +93,17 @@
                         <div class="text-base font-black text-white">${esc(a.plaka)}</div>
                         <div class="text-[11px] text-gray-400 mt-0.5">${esc(statusLabel(a))}${a.marka_model ? ' · ' + esc(a.marka_model) : ''}${a.firma_adi ? ' · ' + esc(a.firma_adi) : ''}</div>
                     </div>
-                    <button type="button" data-arac-id="${esc(a.id)}" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black">Bilgileri Gir</button>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" data-arac-id="${esc(a.id)}" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black">Bilgileri Gir</button>
+                        ${canDelete ? `<button type="button" data-arac-sil="${esc(a.id)}" title="${esc(a.plaka)} aracını sil" aria-label="${esc(a.plaka)} aracını sil" class="px-4 py-2 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-black">Sil</button>` : ''}
+                    </div>
                 </div>`).join('')}</div>`
                 : '<div class="py-10 text-center text-emerald-300 text-sm font-bold">✓ Atama bekleyen araç yok.</div>';
             body.querySelectorAll('[data-arac-id]').forEach(btn => {
                 btn.addEventListener('click', () => openForm(btn.dataset.aracId));
+            });
+            body.querySelectorAll('[data-arac-sil]').forEach(btn => {
+                btn.addEventListener('click', () => window.reviewVehicleDeletion(btn.dataset.aracSil, '__aracAtamaAfterDelete'));
             });
         } catch (error) {
             overlay.querySelector('.ios-modal-body').innerHTML = `<div class="py-10 text-center text-rose-300 text-sm">Liste alınamadı: ${esc(error.message || error)}</div>`;
@@ -250,6 +258,8 @@
         }
     }
 
+    // Araç silindikten sonra listeleri, bantları ve atama listesini yenile
+    window.__aracAtamaAfterDelete = afterSave;
     window.AracAtama = { isPending, openList, openForm, refreshBanners };
     window.openAtamaBekleyenler = openList;
     window.openAracAtamaForm = openForm;

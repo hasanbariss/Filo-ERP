@@ -3,7 +3,7 @@
 // PWA offline destek + statik asset caching
 // ============================================================
 
-var CACHE_NAME = 'filo-erp-v1.0.83';
+var CACHE_NAME = 'filo-erp-v1.0.84';
 
 var STATIC_ASSETS = [
     '/filoyonetim.html',
@@ -19,7 +19,7 @@ var STATIC_ASSETS = [
     '/company-branding.js?v=2.0.5',
     '/plate-utils.js',
     '/puantaj-import-shared.js',
-    '/arac-atama.js?v=1.0.0',
+    '/arac-atama.js?v=1.0.1',
     '/hakedis-calculations.js?v=1.0.1',
     '/teklif-management.js',
     '/fuel-analytics.js?v=2.0.4',
