@@ -39,6 +39,8 @@ const webFiles = [
   'cari-merkezi.css',
   'bf-unified.css',
   'bf-type-scale.css',
+  'theme-modes.js',
+  'bf-empty-states.js',
   'hakedis-calculations.js',
   'teklif-management.js',
   'fuel-analytics.js',

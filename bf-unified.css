@@ -55,6 +55,136 @@ html body.bf-app {
 }
 html body.bf-app :is(button, input, select, textarea) { font-family: inherit; }
 
+/* ── 0. Renk paleti: Açık · Loş · Koyu, turuncu marka vurgusu ─────────────
+   Açık modda zemin hafif gri-mavi, kartlar beyaz: kartlar zeminden ayrılır.
+   Koyu mod saf siyah değil lacivert-grafit; Loş mod ikisinin arası.
+   Durum renkleri her yerde aynı: yeşil = ödeme/olumlu, kırmızı = borç/hata,
+   sarı-amber = uyarı, mavi = bilgi. Turuncu yalnızca marka vurgusudur. */
+:root {
+    --gn-primary: #EA580C;
+    --gn-primary-hover: #C2410C;
+    --gn-primary-soft: rgba(234, 88, 12, .09);
+    --gn-primary-ring: rgba(234, 88, 12, .18);
+    --gn-link: #C2410C;
+    --gn-bg: #F3F4F7;
+    --gn-surface: #FFFFFF;
+    --gn-surface-alt: #F6F7F9;
+    --gn-text: #15171C;
+    --gn-text-2: #5B616E;
+    --gn-muted: #868C9A;
+    --gn-border: #E3E5EA;
+    --gn-border-strong: #D0D4DB;
+    --gn-glow: 0 4px 12px rgba(234, 88, 12, .28);
+    --gn-topbar-bg: rgba(255, 255, 255, .86);
+    --gn-shadow-hover: 0 8px 28px rgba(16, 24, 40, .08);
+
+    --u-primary-text: #C2410C;
+    --u-empty-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868C9A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 16 12 14 15 10 15 8 12 2 12'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E");
+    --u-success: #16A34A;  --u-success-text: #15803D;
+    --u-danger: #DC2626;   --u-danger-text: #C81E1E;
+    --u-warning: #D97706;  --u-warning-text: #A16207;
+    --u-info: #2563EB;     --u-info-text: #1D4ED8;
+
+    --gn-success: var(--u-success);
+    --gn-warning: var(--u-warning);
+    --gn-error: var(--u-danger);
+    --gn-success-text: var(--u-success-text);
+    --gn-warning-text: var(--u-warning-text);
+    --gn-error-text: var(--u-danger-text);
+
+    --bf-shadow-xs: 0 1px 2px rgba(16, 24, 40, .04);
+    --bf-shadow-sm: 0 1px 3px rgba(16, 24, 40, .06), 0 1px 2px rgba(16, 24, 40, .03);
+}
+:root.dark {
+    --gn-primary: #EA580C;
+    --gn-primary-hover: #F97316;
+    --gn-primary-soft: rgba(249, 115, 22, .14);
+    --gn-primary-ring: rgba(249, 115, 22, .3);
+    --gn-link: #FB923C;
+    --gn-bg: #0F1218;
+    --gn-surface: #171B23;
+    --gn-surface-alt: #1D222C;
+    --gn-text: #E6E8EC;
+    --gn-text-2: #A3AAB7;
+    --gn-muted: #7F8796;
+    --gn-border: #272D38;
+    --gn-border-strong: #343B48;
+    --gn-glow: 0 4px 14px rgba(249, 115, 22, .3);
+    --gn-topbar-bg: rgba(23, 27, 35, .86);
+    --gn-shadow-hover: 0 8px 28px rgba(0, 0, 0, .35);
+
+    --u-primary-text: #FB923C;
+    --u-empty-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237F8796' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 16 12 14 15 10 15 8 12 2 12'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E");
+    --u-success: #22C55E;  --u-success-text: #4ADE80;
+    --u-danger: #EF4444;   --u-danger-text: #F87171;
+    --u-warning: #F59E0B;  --u-warning-text: #FBBF24;
+    --u-info: #3B82F6;     --u-info-text: #60A5FA;
+
+    --bf-shadow-xs: 0 1px 2px rgba(0, 0, 0, .3);
+    --bf-shadow-sm: 0 1px 3px rgba(0, 0, 0, .35);
+}
+/* Loş: koyu ile açık arası, akşam kullanımı için */
+:root.dark.theme-dim {
+    --gn-bg: #1C2029;
+    --gn-surface: #252A34;
+    --gn-surface-alt: #2B313C;
+    --gn-text: #E4E7EC;
+    --gn-text-2: #B0B6C2;
+    --gn-muted: #8F96A4;
+    --gn-border: #353C49;
+    --gn-border-strong: #434B59;
+    --gn-topbar-bg: rgba(37, 42, 52, .88);
+    --u-backdrop: rgba(10, 12, 16, .5);
+}
+
+/* Mod değişirken renkler yumuşakça geçer (theme-modes.js sınıfı ekler) */
+html.bf-theme-switching,
+html.bf-theme-switching *,
+html.bf-theme-switching *::before,
+html.bf-theme-switching *::after {
+    transition: background-color .35s ease, color .35s ease, border-color .35s ease, fill .35s ease, stroke .35s ease, box-shadow .35s ease !important;
+}
+
+/* Tema seçici menüsü */
+.bf-theme-menu {
+    position: fixed;
+    z-index: 10060;
+    min-width: 200px;
+    padding: 6px;
+    border: 1px solid var(--gn-border);
+    border-radius: 14px;
+    background: var(--gn-surface);
+    color: var(--gn-text);
+    box-shadow: 0 24px 60px -16px rgba(16, 24, 40, .28), 0 0 0 1px rgba(16, 24, 40, .04);
+    font-family: var(--u-font);
+    animation: u-drop-in .16s cubic-bezier(.2, .8, .2, 1);
+}
+:root.dark .bf-theme-menu { box-shadow: 0 28px 70px -14px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .05); }
+.bf-theme-menu[hidden] { display: none; }
+.bf-theme-menu-title { padding: 8px 10px 6px; color: var(--gn-muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+.bf-theme-menu button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--gn-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+.bf-theme-menu button:hover, .bf-theme-menu button:focus-visible { outline: none; background: var(--gn-surface-alt); }
+.bf-theme-menu button svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--gn-text-2); }
+.bf-theme-menu button small { margin-left: auto; color: var(--gn-muted); font-size: 12px; }
+.bf-theme-menu button[aria-checked="true"] { background: var(--gn-primary-soft); color: var(--u-primary-text); font-weight: 600; }
+.bf-theme-menu button[aria-checked="true"] svg { color: var(--u-primary-text); }
+
 @keyframes u-pop-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes u-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes u-drop-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
@@ -76,7 +206,7 @@ html body.bf-app :is(button, input, select, textarea) { font-family: inherit; }
         font-weight: 600 !important;
         letter-spacing: .06em !important;
         text-transform: uppercase;
-        color: var(--u-primary) !important;
+        color: var(--u-primary-text) !important;
     }
 
     /* Sayfa başlığı */
@@ -191,10 +321,10 @@ html body.bf-app :is(button, input, select, textarea) { font-family: inherit; }
     body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay) :is(input, select, textarea):hover:not(:focus):not(:disabled) { border-color: var(--u-muted) !important; }
     body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay, .bf-cm-overlay) :is(input, select, textarea):focus {
         outline: none !important;
-        border-color: var(--u-primary) !important;
+        border-color: var(--u-primary-text) !important;
         box-shadow: 0 0 0 4px var(--u-ring) !important;
     }
-    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal) :is(input[type="checkbox"], input[type="radio"]) { width: 17px; height: 17px; accent-color: var(--u-primary); }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal) :is(input[type="checkbox"], input[type="radio"]) { width: 17px; height: 17px; accent-color: var(--u-primary-text); }
 
     /* ── 5. Sekmeler (tüm modüllerde aynı) ─────────────────── */
     html body.bf-app:not(#u-a):not(#u-b) .main-module :is(.fuel-tabs, .bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .progress-tabs, .receivables-tabs, .report-tabs, .om-tabs, .ew-tabs, .evrak-filter-tabs, .fleet-tabs, [id$="-tabs-nav"]) {
@@ -234,7 +364,7 @@ html body.bf-app :is(button, input, select, textarea) { font-family: inherit; }
         color: var(--u-text) !important;
         box-shadow: var(--u-shadow-sm), 0 0 0 1px var(--u-border) !important;
     }
-    html body.bf-app:not(#u-a):not(#u-b) .main-module :is(.fuel-tabs, .bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .progress-tabs, .receivables-tabs, .report-tabs, .om-tabs, .ew-tabs, .evrak-filter-tabs, .fleet-tabs, [id$="-tabs-nav"]) > button:is(.active, .is-active, [aria-selected="true"], .bg-orange-500, .bg-blue-500) svg { color: var(--u-primary); }
+    html body.bf-app:not(#u-a):not(#u-b) .main-module :is(.fuel-tabs, .bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .progress-tabs, .receivables-tabs, .report-tabs, .om-tabs, .ew-tabs, .evrak-filter-tabs, .fleet-tabs, [id$="-tabs-nav"]) > button:is(.active, .is-active, [aria-selected="true"], .bg-orange-500, .bg-blue-500) svg { color: var(--u-primary-text); }
     html body.bf-app:not(#u-a):not(#u-b) .main-module :is(.fuel-tabs, .bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .progress-tabs, .receivables-tabs, .report-tabs, .om-tabs, .ew-tabs, .evrak-filter-tabs, .fleet-tabs, [id$="-tabs-nav"]) > button svg { width: 17px !important; height: 17px !important; }
     html body.bf-app:not(#u-a):not(#u-b) .main-module :is(.fuel-tabs, .bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .progress-tabs, .receivables-tabs, .report-tabs, .om-tabs, .ew-tabs, .evrak-filter-tabs, .fleet-tabs, [id$="-tabs-nav"]) > button::after { display: none !important; }
 
@@ -345,10 +475,10 @@ html body.bf-app :is(button, input, select, textarea) { font-family: inherit; }
     body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-heading { display: flex; align-items: center; gap: 14px; }
     body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-icon {
         display: grid; width: 42px; height: 42px; flex: 0 0 auto; place-items: center;
-        border-radius: 12px !important; background: var(--u-primary-soft) !important; color: var(--u-primary) !important;
+        border-radius: 12px !important; background: var(--u-primary-soft) !important; color: var(--u-primary-text) !important;
     }
     body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-icon svg { width: 20px !important; height: 20px !important; }
-    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-eyebrow { font-size: 12px !important; font-weight: 600 !important; letter-spacing: .06em !important; color: var(--u-primary) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-eyebrow { font-size: 12px !important; font-weight: 600 !important; letter-spacing: .06em !important; color: var(--u-primary-text) !important; }
     body.bf-app:not(#u-a):not(#u-b) #general-modal #modal-title { margin-top: 2px; color: var(--u-text) !important; font-size: 19px !important; font-weight: 700 !important; letter-spacing: -.015em !important; }
     body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-close {
         display: grid; width: 38px; height: 38px; place-items: center;
@@ -382,7 +512,7 @@ html body.bf-app :is(button, input, select, textarea) { font-family: inherit; }
     body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-cancel:hover { background: var(--u-soft) !important; }
     body.bf-app:not(#u-a):not(#u-b) #general-modal :is(.general-modal-save, .general-modal-save-more) { border: 1px solid transparent !important; background: var(--u-primary) !important; color: #fff !important; box-shadow: 0 1px 2px rgba(16, 24, 40, .12) !important; }
     body.bf-app:not(#u-a):not(#u-b) #general-modal :is(.general-modal-save, .general-modal-save-more):hover { background: var(--u-primary-hover) !important; }
-    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-save-more:not(.hidden) { background: var(--u-surface) !important; color: var(--u-primary) !important; border-color: var(--u-primary) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-save-more:not(.hidden) { background: var(--u-surface) !important; color: var(--u-primary-text) !important; border-color: var(--u-primary-text) !important; }
 
     /* Kart pencereleri (cari hesap, şoför kartı) */
     body.bf-app:not(#u-a):not(#u-b) :is(#sofor-detay-overlay, #cari-hesap-overlay) .ios-modal-header { padding: 20px 24px !important; background: var(--u-surface) !important; border-color: var(--u-border) !important; }
@@ -408,7 +538,7 @@ html body.bf-app :is(button, input, select, textarea) { font-family: inherit; }
         border: 1px solid color-mix(in srgb, var(--u-primary) 25%, transparent) !important;
         border-radius: 999px !important;
         background: var(--u-primary-soft) !important;
-        color: var(--u-primary) !important;
+        color: var(--u-primary-text) !important;
         font-size: 13px !important; font-weight: 700 !important; letter-spacing: .02em;
         box-shadow: none !important;
         transition: background-color .15s var(--u-ease);
@@ -448,11 +578,11 @@ html body.bf-app :is(button, input, select, textarea) { font-family: inherit; }
     body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-sidebar-more > summary:hover { background: var(--u-soft) !important; color: var(--u-text) !important; }
     body.bf-app:not(#u-a):not(#u-b) #main-sidebar .nav-link.active {
         background: var(--u-primary-soft) !important;
-        color: var(--u-primary) !important;
+        color: var(--u-primary-text) !important;
         font-weight: 600 !important;
         box-shadow: none !important;
     }
-    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .nav-link.active svg { color: var(--u-primary) !important; stroke: currentColor !important; }
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .nav-link.active svg { color: var(--u-primary-text) !important; stroke: currentColor !important; }
     body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-rail-item span { font-size: 12px !important; font-weight: 600; }
     body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-rail-item svg { width: 21px !important; height: 21px !important; }
     body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-rail-panel.rail-panel-open {
@@ -465,10 +595,118 @@ html body.bf-app :is(button, input, select, textarea) { font-family: inherit; }
     body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-company-context span { font-size: 12px !important; }
     body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-company-context strong { font-size: 14.5px !important; }
 
+    /* ── 13. Durum renkleri: her yerde aynı ton ──────────── */
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.text-red-300, .text-red-400, .text-red-500, .text-red-600, .text-red-700, .text-rose-300, .text-rose-400, .text-rose-500, .text-rose-600, .text-rose-700) { color: var(--u-danger-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.bg-red-400\/5, .bg-red-400\/10, .bg-red-400\/15, .bg-red-400\/20, .bg-red-500\/5, .bg-red-500\/10, .bg-red-500\/15, .bg-red-500\/20, .bg-red-600\/5, .bg-red-600\/10, .bg-red-600\/15, .bg-red-600\/20, .bg-rose-400\/5, .bg-rose-400\/10, .bg-rose-400\/15, .bg-rose-400\/20, .bg-rose-500\/5, .bg-rose-500\/10, .bg-rose-500\/15, .bg-rose-500\/20, .bg-rose-600\/5, .bg-rose-600\/10, .bg-rose-600\/15, .bg-rose-600\/20) { background-color: color-mix(in srgb, var(--u-danger) 10%, transparent) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.border-red-400\/10, .border-red-400\/20, .border-red-400\/30, .border-red-500\/10, .border-red-500\/20, .border-red-500\/30, .border-rose-400\/10, .border-rose-400\/20, .border-rose-400\/30, .border-rose-500\/10, .border-rose-500\/20, .border-rose-500\/30) { border-color: color-mix(in srgb, var(--u-danger) 24%, transparent) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.text-green-300, .text-green-400, .text-green-500, .text-green-600, .text-green-700, .text-emerald-300, .text-emerald-400, .text-emerald-500, .text-emerald-600, .text-emerald-700) { color: var(--u-success-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.bg-green-400\/5, .bg-green-400\/10, .bg-green-400\/15, .bg-green-400\/20, .bg-green-500\/5, .bg-green-500\/10, .bg-green-500\/15, .bg-green-500\/20, .bg-green-600\/5, .bg-green-600\/10, .bg-green-600\/15, .bg-green-600\/20, .bg-emerald-400\/5, .bg-emerald-400\/10, .bg-emerald-400\/15, .bg-emerald-400\/20, .bg-emerald-500\/5, .bg-emerald-500\/10, .bg-emerald-500\/15, .bg-emerald-500\/20, .bg-emerald-600\/5, .bg-emerald-600\/10, .bg-emerald-600\/15, .bg-emerald-600\/20) { background-color: color-mix(in srgb, var(--u-success) 10%, transparent) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.border-green-400\/10, .border-green-400\/20, .border-green-400\/30, .border-green-500\/10, .border-green-500\/20, .border-green-500\/30, .border-emerald-400\/10, .border-emerald-400\/20, .border-emerald-400\/30, .border-emerald-500\/10, .border-emerald-500\/20, .border-emerald-500\/30) { border-color: color-mix(in srgb, var(--u-success) 24%, transparent) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.text-amber-300, .text-amber-400, .text-amber-500, .text-amber-600, .text-amber-700, .text-yellow-300, .text-yellow-400, .text-yellow-500, .text-yellow-600, .text-yellow-700) { color: var(--u-warning-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.bg-amber-400\/5, .bg-amber-400\/10, .bg-amber-400\/15, .bg-amber-400\/20, .bg-amber-500\/5, .bg-amber-500\/10, .bg-amber-500\/15, .bg-amber-500\/20, .bg-amber-600\/5, .bg-amber-600\/10, .bg-amber-600\/15, .bg-amber-600\/20, .bg-yellow-400\/5, .bg-yellow-400\/10, .bg-yellow-400\/15, .bg-yellow-400\/20, .bg-yellow-500\/5, .bg-yellow-500\/10, .bg-yellow-500\/15, .bg-yellow-500\/20, .bg-yellow-600\/5, .bg-yellow-600\/10, .bg-yellow-600\/15, .bg-yellow-600\/20) { background-color: color-mix(in srgb, var(--u-warning) 10%, transparent) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.border-amber-400\/10, .border-amber-400\/20, .border-amber-400\/30, .border-amber-500\/10, .border-amber-500\/20, .border-amber-500\/30, .border-yellow-400\/10, .border-yellow-400\/20, .border-yellow-400\/30, .border-yellow-500\/10, .border-yellow-500\/20, .border-yellow-500\/30) { border-color: color-mix(in srgb, var(--u-warning) 24%, transparent) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.text-blue-300, .text-blue-400, .text-blue-500, .text-blue-600, .text-blue-700, .text-sky-300, .text-sky-400, .text-sky-500, .text-sky-600, .text-sky-700) { color: var(--u-info-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.bg-blue-400\/5, .bg-blue-400\/10, .bg-blue-400\/15, .bg-blue-400\/20, .bg-blue-500\/5, .bg-blue-500\/10, .bg-blue-500\/15, .bg-blue-500\/20, .bg-blue-600\/5, .bg-blue-600\/10, .bg-blue-600\/15, .bg-blue-600\/20, .bg-sky-400\/5, .bg-sky-400\/10, .bg-sky-400\/15, .bg-sky-400\/20, .bg-sky-500\/5, .bg-sky-500\/10, .bg-sky-500\/15, .bg-sky-500\/20, .bg-sky-600\/5, .bg-sky-600\/10, .bg-sky-600\/15, .bg-sky-600\/20) { background-color: color-mix(in srgb, var(--u-info) 10%, transparent) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.border-blue-400\/10, .border-blue-400\/20, .border-blue-400\/30, .border-blue-500\/10, .border-blue-500\/20, .border-blue-500\/30, .border-sky-400\/10, .border-sky-400\/20, .border-sky-400\/30, .border-sky-500\/10, .border-sky-500\/20, .border-sky-500\/30) { border-color: color-mix(in srgb, var(--u-info) 24%, transparent) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.text-orange-400, .text-orange-500, .text-orange-600, .text-orange-700) { color: var(--u-primary-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.badge-success, .is-success:is([class*="badge"], .status-pill, .report-change, [class*="-chip"]:not(button)), .is-paid:is([class*="badge"], .status-pill, .report-change, [class*="-chip"]:not(button)), .is-positive:is([class*="badge"], .status-pill, .report-change, [class*="-chip"]:not(button))) { border: 1px solid color-mix(in srgb, var(--u-success) 22%, transparent) !important; background: color-mix(in srgb, var(--u-success) 10%, transparent) !important; color: var(--u-success-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.badge-danger, .badge-error, .is-danger:is([class*="badge"], .status-pill, .report-change, [class*="-chip"]:not(button)), .is-debt:is([class*="badge"], .status-pill, .report-change, [class*="-chip"]:not(button)), .is-negative:is([class*="badge"], .status-pill, .report-change, [class*="-chip"]:not(button)), .is-error:is([class*="badge"], .status-pill, .report-change, [class*="-chip"]:not(button))) { border: 1px solid color-mix(in srgb, var(--u-danger) 22%, transparent) !important; background: color-mix(in srgb, var(--u-danger) 10%, transparent) !important; color: var(--u-danger-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.badge-warning, .is-warning:is([class*="badge"], .status-pill, .report-change, [class*="-chip"]:not(button))) { border: 1px solid color-mix(in srgb, var(--u-warning) 22%, transparent) !important; background: color-mix(in srgb, var(--u-warning) 10%, transparent) !important; color: var(--u-warning-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.badge-info, .is-info:is([class*="badge"], .status-pill, .report-change, [class*="-chip"]:not(button))) { border: 1px solid color-mix(in srgb, var(--u-info) 22%, transparent) !important; background: color-mix(in srgb, var(--u-info) 10%, transparent) !important; color: var(--u-info-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(.badge-neutral, .is-neutral:is([class*="badge"], .status-pill, .report-change)) { border: 1px solid var(--u-border) !important; background: var(--u-soft) !important; color: var(--u-text-2) !important; }
+
+    /* Eski mavi/mor ana butonlar da marka rengine */
+    body.bf-app:not(#u-a):not(#u-b) .main-module button:is(.bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-600):not([class*="tabs"] > button):not([class*="segment"] > button) {
+        border-color: transparent !important;
+        border-radius: var(--u-r) !important;
+        background: var(--u-primary) !important;
+        color: #fff !important;
+        font-weight: 600 !important;
+        text-transform: none !important;
+        letter-spacing: 0 !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) .main-module button:is(.bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-600):not([class*="tabs"] > button):hover { background: var(--u-primary-hover) !important; }
+
+    /* Rakamlar hizalı ve net */
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell :is(table, .dashboard-card, [class*="kpi"], [class*="metric"], [class*="stat"], .report-operations-band) { font-variant-numeric: tabular-nums; }
+    body.bf-app:not(#u-a):not(#u-b) .main-module .dashboard-card :is(.text-xl, .text-2xl, .text-3xl, strong) { letter-spacing: -.02em; }
+
+    /* ── 14. Raporlar: dönem kartları sığsın ───────────── */
+    body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-operations-band {
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important;
+        gap: 1px !important;
+        border-radius: var(--u-r-lg) !important;
+        background: var(--u-border) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-operations-band article {
+        grid-template-columns: minmax(0, 1fr) !important;
+        align-content: start !important;
+        gap: 4px !important;
+        min-height: 0 !important;
+        padding: 14px 16px !important;
+        border: 0 !important;
+        background: var(--u-surface) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-operations-band article > strong { font-size: 18px !important; text-align: left !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-operations-band article > small { white-space: normal !important; overflow: visible !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-operations-band article > .report-change { justify-self: start !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-summary-band .dashboard-card { min-width: 0; border: 1px solid var(--u-border) !important; background: var(--u-surface) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-summary-band .dashboard-card:hover { border-color: var(--u-border-strong) !important; box-shadow: var(--u-shadow-sm) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-summary-band .dashboard-card small { display: block; white-space: normal !important; }
+
+    /* ── 15. Boş liste durumları ───────────────────────── */
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell td.bf-empty-cell,
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .empty-state:not(.compact) {
+        padding: 36px 20px !important;
+        color: var(--u-text-2) !important;
+        font-size: 14px !important;
+        font-style: normal !important;
+        text-align: center !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell td.bf-empty-cell:not(.bf-empty-has-icon)::before {
+        content: "";
+        display: block;
+        width: 44px;
+        height: 44px;
+        margin: 0 auto 12px;
+        border-radius: 12px;
+        background-color: var(--u-soft);
+        background-image: var(--u-empty-icon);
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: 22px;
+        box-shadow: inset 0 0 0 1px var(--u-border);
+    }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .bf-empty-action {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+        margin-top: 14px;
+        padding: 0 14px;
+        border: 1px solid var(--u-border-strong);
+        border-radius: var(--u-r);
+        background: var(--u-surface);
+        color: var(--u-text);
+        font: inherit;
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: var(--u-shadow-xs);
+        transition: background-color .15s var(--u-ease), border-color .15s var(--u-ease);
+    }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .bf-empty-action:hover { border-color: var(--u-primary); color: var(--u-primary-text); }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .bf-empty-action-wrap { display: block; }
+
+
     /* ── 12. Yumuşak geçişler ──────────────────────────────── */
     body.bf-app:not(#u-a):not(#u-b) .main-module:not(.hidden) { animation: u-fade-in .22s ease; }
     body.bf-app:not(#u-a):not(#u-b) .main-module [id^="content-"]:not(.hidden) { animation: u-fade-in .2s ease; }
 }
+
+/* Hafif mod (zayıf bilgisayar): bulanıklık ve animasyon yok */
+html.bf-lite body.bf-app * { animation: none !important; }
+html.bf-lite body.bf-app :is(#general-modal .general-modal-backdrop, #sofor-detay-overlay, #cari-hesap-overlay, .bf-cm-overlay, .bf-topbar) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
     body.bf-app *, body.bf-app *::before, body.bf-app *::after { animation: none !important; transition: none !important; }
