@@ -10,8 +10,8 @@
         // Raporlar PDF'inin de kullandığı tam Noto Sans (Türkçe harfler dahil)
         if (window._pdfFontBase64) {
             try {
-                doc.addFileToVFS('NotoSans.ttf', window._pdfFontBase64);
-                doc.addFont('NotoSans.ttf', 'NotoSans', 'normal');
+                if (typeof window.applyPDFFont === 'function') window.applyPDFFont(doc);
+                else { doc.addFileToVFS('NotoSans.ttf', window._pdfFontBase64); doc.addFont('NotoSans.ttf', 'NotoSans', 'normal'); }
                 doc.setFont('NotoSans', 'normal');
                 doc.getTextWidth('ŞşĞğİı');
                 return 'NotoSans';

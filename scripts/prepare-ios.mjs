@@ -106,6 +106,7 @@ for (const file of webFiles) {
 }
 
 await cp(join(projectRoot, 'icons'), join(webDir, 'icons'), { recursive: true });
+await cp(join(projectRoot, 'fonts'), join(webDir, 'fonts'), { recursive: true });
 await cp(join(projectRoot, 'filoyonetim.html'), join(webDir, 'index.html'));
 
 const output = await readdir(webDir);

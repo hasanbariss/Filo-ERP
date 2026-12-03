@@ -71,7 +71,6 @@ document.addEventListener('DOMContentLoaded', function () {
     initSearchableSelects();
     initQuickSearch();
     initPersonelModule();
-    schedulePDFFontLoad();
     initGlobalHaptics();
 });
 
@@ -546,24 +545,53 @@ function initQuickSearch() {
 window._pdfFontLoaded = false;
 window._pdfFontBase64 = null;
 
+window._pdfFontBoldBase64 = null;
+
+// Türkçe harfli PDF fontu projenin içinden gelir (fonts/, ~28 KB). Eski Google
+// adresi 404 verdiği için PDF'ler helvetica'ya düşüyordu. Font yalnızca ilk
+// PDF dışa aktarımında indirilir.
+async function _fetchFontBase64(url) {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const bytes = new Uint8Array(await resp.arrayBuffer());
+    let binary = '';
+    const chunkSize = 8192;
+    for (let i = 0; i < bytes.byteLength; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
+}
+
 window.loadPDFFont = async function () {
     if (window._pdfFontLoaded) return;
     try {
-        const url = 'https://fonts.gstatic.com/s/notosans/v36/o-0bIpQlx3QUlC5A4PNb4j5Ba_2c7A.ttf';
-        const resp = await fetch(url);
-        const buf = await resp.arrayBuffer();
-        const bytes = new Uint8Array(buf);
-        let binary = '';
-        const chunkSize = 8192;
-        for (let i = 0; i < bytes.byteLength; i += chunkSize) {
-            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-        }
-        window._pdfFontBase64 = btoa(binary);
+        const [regular, bold] = await Promise.all([
+            _fetchFontBase64('fonts/bf-pdf-sans.ttf?v=1'),
+            _fetchFontBase64('fonts/bf-pdf-sans-bold.ttf?v=1').catch(() => null)
+        ]);
+        window._pdfFontBase64 = regular;
+        window._pdfFontBoldBase64 = bold;
         window._pdfFontLoaded = true;
-
     } catch (e) {
         console.warn('[PDF] Font yuklenemedi, fallback kullaniliyor:', e.message);
         window._pdfFontLoaded = true;
+    }
+};
+
+// Yüklenen fontu bir jsPDF belgesine 'NotoSans' adıyla (normal + kalın) kaydeder.
+window.applyPDFFont = function (doc) {
+    if (!doc || !window._pdfFontBase64) return false;
+    try {
+        doc.addFileToVFS('NotoSans.ttf', window._pdfFontBase64);
+        doc.addFont('NotoSans.ttf', 'NotoSans', 'normal');
+        if (window._pdfFontBoldBase64) {
+            doc.addFileToVFS('NotoSans-Bold.ttf', window._pdfFontBoldBase64);
+            doc.addFont('NotoSans-Bold.ttf', 'NotoSans', 'bold');
+        }
+        return true;
+    } catch (e) {
+        console.warn('[PDF] Font kaydedilemedi:', e.message);
+        return false;
     }
 };
 
@@ -591,12 +619,7 @@ window.exportRaporPDF = async function (tab) {
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
-        if (window._pdfFontBase64) {
-            doc.addFileToVFS('NotoSans.ttf', window._pdfFontBase64);
-            doc.addFont('NotoSans.ttf', 'NotoSans', 'normal');
-        }
-
-        const fontName = window._pdfFontBase64 ? 'NotoSans' : 'helvetica';
+        const fontName = window.applyPDFFont(doc) ? 'NotoSans' : 'helvetica';
         doc.setFont(fontName);
         window.CompanyBranding.addPdfBranding(doc, {
             title: (tabTitles[tab] || tab) + ' Raporu',
