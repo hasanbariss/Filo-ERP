@@ -199,7 +199,7 @@
             '#general-modal', '#import-preview-modal', '#policy-detail-overlay',
             '#arac-detay-overlay', '#sofor-detay-overlay', '#toplu-arac-modal-overlay',
             '#toplu-arac-sil-modal-overlay', '#yakit-import-preview-overlay',
-            '#yakit-transfer-overlay', '#manisa-fabrika-import-modal',
+            '#yakit-transfer-overlay', '#manisa-fabrika-import-modal', '#puantaj-import-modal',
             '#modal-taseron-detay-rapor'
         ].join(',');
 

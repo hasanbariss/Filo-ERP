@@ -114,6 +114,8 @@ window.handleDikkanImport = async function(file) {
         const previewRows = plates.map(plaka => {
             const aracId = plateMap[plaka];
             const counts = plateResults[plaka];
+            const aracKontrol = window.PuantajImportShared.vehicleCheck(plaka, aracId ? { id: aracId } : null);
+            const messages = aracKontrol.ok ? (aracKontrol.warning ? [aracKontrol.warning] : []) : [aracKontrol.error];
             return {
                 plaka,
                 aracId,
@@ -124,7 +126,12 @@ window.handleDikkanImport = async function(file) {
                 tarih:     parsedDate,
                 musteriId: musteriId,
                 durum: aracId ? 'ok' : 'uyari',
-                warnings: aracId ? [] : [`"${plaka}" sistemde kayıtlı değil. Atlanacak.`]
+                warnings: messages,
+                // Ortak önizleme ekranı alanları
+                plate: plaka,
+                willCreateVehicle: Boolean(aracKontrol.willCreate),
+                messages,
+                status: !aracKontrol.ok ? 'error' : messages.length ? 'warning' : 'ready'
             };
         });
 
@@ -141,84 +148,62 @@ window.handleDikkanImport = async function(file) {
 };
 
 function renderDikkanPreview(rows) {
-    const body = document.getElementById('import-modal-body');
-    if (!body) return;
-
-    const uyarili = rows.filter(r => r.durum === 'uyari').length;
-    const temiz = rows.filter(r => r.durum === 'ok').length;
-
-    body.innerHTML = `
-        <div class="import-ozet mb-4 flex items-center gap-4">
-            <span class="px-3 py-1 bg-emerald-500/20 text-emerald-500 rounded-lg text-xs font-bold">✓ ${temiz} Hazır</span>
-            ${uyarili > 0 ? `<span class="px-3 py-1 bg-orange-500/20 text-orange-500 rounded-lg text-xs font-bold">⚠ ${uyarili} Uyarı</span>` : ''}
-            <span class="ml-auto text-[10px] text-gray-500 uppercase font-bold tracking-widest">Tarih: ${rows[0]?.tarih}</span>
-        </div>
-
-        <div class="overflow-x-auto rounded-xl border border-white/5 bg-black/20">
-            <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                    <tr class="bg-white/5 text-gray-400 uppercase tracking-widest">
-                        <th class="p-3 font-bold">Plaka</th>
-                        <th class="p-3 font-bold text-center">Tek Sefer</th>
-                        <th class="p-3 font-bold text-center text-yellow-400">8 Çıkışı</th>
-                        <th class="p-3 font-bold text-center text-purple-400">20:30 Giriş</th>
-                        <th class="p-3 font-bold text-center text-cyan-400">Mesai</th>
-                        <th class="p-3 font-bold">Durum</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-white/5">
-                    ${rows.map(r => `
-                        <tr class="hover:bg-white/5 transition-colors">
-                            <td class="p-3 font-bold ${r.durum === 'uyari' ? 'text-orange-400' : 'text-white'}">${r.plaka}</td>
-                            <td class="p-3 text-center font-black text-blue-400">${r.tek}</td>
-                            <td class="p-3 text-center font-black text-yellow-400">${r.cikis_8}</td>
-                            <td class="p-3 text-center font-black text-purple-400">${r.giris_2030}</td>
-                            <td class="p-3 text-center font-black text-cyan-400">${r.mesai}</td>
-                            <td class="p-3">
-                                ${r.durum === 'ok' ? '<span class="text-emerald-500">✓ Hazır</span>' : ''}
-                                ${r.warnings.map(w => `<div class="text-[10px] text-orange-500">⚠ ${w}</div>`).join('')}
-                            </td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        </div>
-
-        <div class="mt-6 flex gap-3">
-            <button onclick="window.dikkanImportConfirm()" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl shadow-lg shadow-emerald-500/20 transition-all">
-                ${temiz} Kaydı İçe Aktar
-            </button>
-            <button onclick="window.closeImportModal()" class="px-6 py-3 bg-white/5 hover:bg-white/10 text-gray-400 font-bold rounded-xl transition-all">
-                İptal
-            </button>
-        </div>
-    `;
-
-    const modal = document.getElementById('import-preview-modal');
-    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
-    if (window.lucide) window.lucide.createIcons();
+    const PIS = window.PuantajImportShared;
+    PIS.renderPreview({
+        eyebrow: 'Dikkan Puantaj Aktarımı',
+        title: 'Dikkan',
+        subtitle: `Tarih: ${rows[0]?.tarih || '?'} · Bölge: İzmir · 07:00/18:00 tek, 08:00 çıkış, 20:30 giriş, 21:00 mesai`,
+        rows,
+        columns: [
+            { label: 'Tarih', value: r => PIS.esc(r.tarih) },
+            { label: 'Plaka', className: 'font-black text-white', value: r => PIS.esc(r.plaka) },
+            { label: 'Tek', align: 'center', value: r => PIS.countCell(r.tek) },
+            { label: '8 Çıkışı', align: 'center', value: r => PIS.countCell(r.cikis_8) },
+            { label: '20:30 Giriş', align: 'center', value: r => PIS.countCell(r.giris_2030) },
+            { label: 'Mesai', align: 'center', value: r => PIS.countCell(r.mesai) },
+        ],
+        confirmId: 'dikkan-import-confirm-btn',
+        confirmLabel: n => `${n} Kaydı Dikkan'a Aktar`,
+        onConfirm: 'dikkanImportConfirm',
+        onClose: 'closeImportModal',
+    });
 }
 
 window.dikkanImportConfirm = async function() {
     const rows = window._dikkanImportRows;
     if (!rows) return;
 
-    const finalRows = rows.filter(r => r.aracId);
+    const finalRows = rows.filter(r => r.status !== 'error');
     if (finalRows.length === 0) {
         alert("Aktarılacak geçerli kayıt yok.");
         return;
     }
 
-    const btn = event.target;
-    const originalText = btn.innerText;
-    btn.disabled = true;
-    btn.innerText = "Aktarılıyor...";
+    const btn = document.getElementById('dikkan-import-confirm-btn');
+    if (btn?.dataset.importing === 'true') return;
+    const originalText = btn ? btn.innerText : '';
+    if (btn) { btn.dataset.importing = 'true'; btn.disabled = true; btn.innerText = "Aktarılıyor..."; }
 
     try {
         let successCount = 0;
         let errorMessages = [];
+        let yeniAracCount = 0;
+        const vehicleCache = new Map();
 
         for (const row of finalRows) {
+            // Sistemde olmayan düzgün plaka: aracı "Atama Bekliyor" olarak aç
+            if (!row.aracId) {
+                try {
+                    const arac = await window.PuantajImportShared.ensureVehicle(row.plaka, vehicleCache);
+                    if (!arac) { errorMessages.push(`${row.plaka}: araç açılamadı`); continue; }
+                    row.aracId = arac.id;
+                    if (arac.created) { yeniAracCount++; arac.created = false; }
+                } catch (aracErr) {
+                    errorMessages.push(`${row.plaka}: ${aracErr.message}`);
+                    continue;
+                }
+            }
+
             // 1. Puantaj Kaydı (Upsert)
             // Dikkan fabrikası her zaman 'İzmir' bölgesi olarak kaydedilir
             const payload = {
@@ -274,18 +259,19 @@ window.dikkanImportConfirm = async function() {
         if (errorMessages.length > 0 && successCount === 0) {
             alert("HATA: Kayıtlar işlenemedi!\n\nSebeb: " + errorMessages[0] + "\n\nNot: Veritabanı sütunları eksik olabilir. Lütfen SQL migration'ı çalıştırın.");
         } else {
-            alert(`DİKKAN İMPORT TAMAMLANDI!\nBaşarılı: ${successCount}\nHatalı: ${errorMessages.length}`);
+            alert(`DİKKAN İMPORT TAMAMLANDI!\nBaşarılı: ${successCount}\nHatalı: ${errorMessages.length}`
+                + (yeniAracCount ? `\n${yeniAracCount} yeni araç Atama Bekliyor listesine eklendi.` : ''));
         }
         
         window.closeImportModal();
         if(window.fetchMusteriler) window.fetchMusteriler();
         if(window.fetchImportCalendar) window.fetchImportCalendar();
+        if(window.fetchAtamaBekleyenler) window.fetchAtamaBekleyenler();
 
     } catch (e) {
         alert("BEKLENMEDİK HATA: " + e.message);
     } finally {
-        btn.disabled = false;
-        btn.innerText = originalText;
+        if (btn) { btn.dataset.importing = 'false'; btn.disabled = false; btn.innerText = originalText; }
     }
 };
 

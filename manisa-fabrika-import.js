@@ -222,7 +222,10 @@
             const customer = customers.get(normalized(record.factory));
             const vehicle = (vehicleIndex && window.PlateUtils.findVehicle(vehicleIndex, record.plate)) || vehicles.get(normalized(record.plate));
             if (!customer) errors.push(`"${record.factory}" adına ait bir fabrika kartı sistemde bulunamadı.`);
-            if (!vehicle) errors.push(`"${record.plate}" plakası sistemde bulunamadı; yeni araç otomatik açılmayacak.`);
+            const vehicleCheck = window.PuantajImportShared.vehicleCheck(record.plate, vehicle);
+            if (!vehicleCheck.ok) errors.push(vehicleCheck.error);
+            if (vehicleCheck.warning) warnings.push(vehicleCheck.warning);
+            if (customer && vehicleCheck.willCreate) warnings.push(`Araç ${record.factory} fabrikasına bağlanacak.`);
             if (customer && vehicle && !assignments.has(assignmentKey(customer.id, vehicle.id))) {
                 warnings.push(`Araç ${record.factory} fabrikasına bağlanacak.`);
             }
@@ -235,61 +238,43 @@
                 line: index + 1,
                 customer,
                 vehicle,
+                willCreateVehicle: Boolean(vehicleCheck.willCreate),
                 currentId,
                 errors,
                 warnings,
+                messages: errors.concat(warnings),
                 status: errors.length ? 'error' : warnings.length ? 'warning' : 'ready',
             };
         });
     }
 
     function closeModal() {
-        document.getElementById('manisa-fabrika-import-modal')?.remove();
+        window.PuantajImportShared.closePreview();
         window._manisaFabrikaImportRows = null;
     }
 
     function renderPreview(rows, metadata, notices) {
-        const ready = rows.filter(row => row.status === 'ready').length;
-        const warnings = rows.filter(row => row.status === 'warning').length;
-        const errors = rows.filter(row => row.status === 'error').length;
+        const PIS = window.PuantajImportShared;
         const uniqueDays = new Set(rows.map(row => row.date)).size;
-        const importable = ready + warnings;
-        const overlay = document.createElement('div');
-        overlay.id = 'manisa-fabrika-import-modal';
-        overlay.className = 'fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4';
-        overlay.innerHTML = `
-            <div class="ios-modal-sheet w-full max-w-6xl max-h-[92vh] overflow-hidden rounded-3xl border border-violet-500/30 bg-[#111827] shadow-2xl flex flex-col">
-                <div class="ios-modal-header px-6 py-5 border-b border-white/10 flex items-start justify-between gap-4">
-                    <div>
-                        <p class="text-[10px] uppercase tracking-[0.2em] font-black text-violet-300">Manisa Fabrika Toplu Import</p>
-                        <h3 class="text-xl font-black text-white mt-1">${escapeHtml(metadata.factory)}</h3>
-                        <p class="text-xs text-gray-400 mt-1">${uniqueDays} gün · Bölge: <strong class="text-orange-300">Manisa</strong> · Yan yana aynı plaka: vardiya</p>
-                    </div>
-                    <button onclick="window.closeManisaFabrikaImportModal()" class="text-gray-400 hover:text-white text-2xl leading-none">×</button>
-                </div>
-                <div class="px-6 py-4 grid grid-cols-2 md:grid-cols-4 gap-3 border-b border-white/10">
-                    <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-3"><p class="text-[10px] text-emerald-300 font-bold uppercase">Hazır</p><p class="text-xl text-white font-black">${ready}</p></div>
-                    <div class="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3"><p class="text-[10px] text-amber-300 font-bold uppercase">Uyarı</p><p class="text-xl text-white font-black">${warnings}</p></div>
-                    <div class="rounded-xl bg-rose-500/10 border border-rose-500/20 p-3"><p class="text-[10px] text-rose-300 font-bold uppercase">Hata</p><p class="text-xl text-white font-black">${errors}</p></div>
-                    <div class="rounded-xl bg-blue-500/10 border border-blue-500/20 p-3"><p class="text-[10px] text-blue-300 font-bold uppercase">Aktarılacak</p><p class="text-xl text-white font-black">${importable}</p></div>
-                </div>
-                ${notices.length ? `<div class="mx-6 mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">${notices.map(escapeHtml).join('<br>')}</div>` : ''}
-                <div class="ios-modal-body overflow-auto p-6 flex-1">
-                    <table class="w-full text-left text-xs">
-                        <thead class="sticky top-0 bg-[#111827] text-gray-400 uppercase tracking-wider">
-                            <tr class="border-b border-white/10"><th class="py-3 pr-2">Tarih</th><th class="py-3 pr-2">Fabrika</th><th class="py-3 pr-2">Güzergah</th><th class="py-3 pr-2">Plaka</th><th class="py-3 pr-2 text-center">Vardiya</th><th class="py-3 pr-2 text-center">Tek</th><th class="py-3">Durum</th></tr>
-                        </thead>
-                        <tbody class="divide-y divide-white/5">
-                            ${rows.map(row => `<tr><td class="py-3 pr-2 text-gray-300">${escapeHtml(row.date)}</td><td class="py-3 pr-2 text-violet-200 font-bold">${escapeHtml(row.factory)}</td><td class="py-3 pr-2 text-white">${escapeHtml(row.route)}</td><td class="py-3 pr-2 font-black text-white">${escapeHtml(row.plate)}</td><td class="py-3 pr-2 text-center">${row.vardiya || '–'}</td><td class="py-3 pr-2 text-center">${row.tek || '–'}</td><td class="py-3 ${row.status === 'error' ? 'text-rose-300' : row.status === 'warning' ? 'text-amber-300' : 'text-emerald-300'}">${row.errors.concat(row.warnings).map(escapeHtml).join('<br>') || 'Hazır'}</td></tr>`).join('')}
-                        </tbody>
-                    </table>
-                </div>
-                <div class="ios-modal-footer px-6 py-5 border-t border-white/10 flex justify-end gap-3">
-                    <button onclick="window.closeManisaFabrikaImportModal()" class="px-5 py-3 rounded-xl border border-white/10 text-sm font-bold text-gray-300 hover:text-white">Vazgeç</button>
-                    <button id="confirm-manisa-fabrika-import" ${importable ? '' : 'disabled'} onclick="window.confirmManisaFabrikaImport()" class="px-5 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-sm font-black text-white">${importable} Kaydı Manisa'ya Aktar</button>
-                </div>
-            </div>`;
-        document.body.appendChild(overlay);
+        PIS.renderPreview({
+            eyebrow: 'Manisa Fabrika Puantaj Aktarımı',
+            title: metadata.factory,
+            subtitle: `${uniqueDays} gün · Bölge: Manisa · Yan yana aynı plaka: vardiya`,
+            rows,
+            notices,
+            columns: [
+                { label: 'Tarih', value: r => PIS.esc(r.date) },
+                { label: 'Fabrika', className: 'text-teal-200 font-bold', value: r => PIS.esc(r.factory) },
+                { label: 'Güzergah', className: 'text-white', value: r => PIS.esc(r.route) },
+                { label: 'Plaka', className: 'font-black text-white', value: r => PIS.esc(r.plate) },
+                { label: 'Vardiya', align: 'center', value: r => PIS.countCell(r.vardiya) },
+                { label: 'Tek', align: 'center', value: r => PIS.countCell(r.tek) },
+            ],
+            confirmId: 'confirm-manisa-fabrika-import',
+            confirmLabel: n => `${n} Kaydı Manisa'ya Aktar`,
+            onConfirm: 'confirmManisaFabrikaImport',
+            onClose: 'closeManisaFabrikaImportModal',
+        });
     }
 
     window.openManisaFabrikaImport = function () {
@@ -365,11 +350,18 @@
         }
         const supabase = window.supabaseClient;
         const assignmentCache = new Set();
+        const vehicleCache = new Map();
         let inserted = 0;
         let updated = 0;
         let assigned = 0;
+        let created = 0;
         try {
             for (const row of rows) {
+                if (!row.vehicle) {
+                    row.vehicle = await window.PuantajImportShared.ensureVehicle(row.plate, vehicleCache);
+                    if (!row.vehicle) throw new Error(`"${row.plate}" için araç açılamadı.`);
+                    if (row.vehicle.created) { created += 1; row.vehicle.created = false; }
+                }
                 const rowAssignmentKey = assignmentKey(row.customer.id, row.vehicle.id);
                 if (!assignmentCache.has(rowAssignmentKey) && row.warnings.some(warning => warning.includes('bağlanacak'))) {
                     const { error: assignmentError } = await supabase.from('musteri_arac_tanimlari').insert({
@@ -401,9 +393,10 @@
                 else inserted += 1;
             }
             closeModal();
-            notify(`Aktarım tamamlandı: ${inserted} yeni, ${updated} güncellenen Manisa puantaj kaydı.${assigned ? ` ${assigned} araç fabrika ile eşleştirildi.` : ''}`, 'success');
+            notify(`Aktarım tamamlandı: ${inserted} yeni, ${updated} güncellenen Manisa puantaj kaydı.${assigned ? ` ${assigned} araç fabrika ile eşleştirildi.` : ''}${created ? ` ${created} yeni araç Atama Bekliyor listesine eklendi.` : ''}`, 'success');
             if (typeof window.refreshAllModules === 'function') window.refreshAllModules();
             if (typeof window.fetchImportCalendar === 'function') window.fetchImportCalendar();
+            if (typeof window.fetchAtamaBekleyenler === 'function') window.fetchAtamaBekleyenler();
         } catch (error) {
             console.error('[Manisa Fabrika Import]', error);
             notify(error.message || 'Puantaj aktarımı tamamlanamadı.', 'error');

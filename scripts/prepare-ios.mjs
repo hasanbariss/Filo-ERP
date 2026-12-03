@@ -29,6 +29,7 @@ const webFiles = [
   'config.js',
   'company-branding.js',
   'plate-utils.js',
+  'puantaj-import-shared.js',
   'hakedis-calculations.js',
   'teklif-management.js',
   'fuel-analytics.js',

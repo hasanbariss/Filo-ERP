@@ -362,7 +362,10 @@
             }
 
             const vehicle = (vehicleIndex && window.PlateUtils.findVehicle(vehicleIndex, record.plate)) || vehicles.get(norm(record.plate));
-            if (!vehicle) errors.push(`"${record.plate}" plakası sistemde bulunamadı.`);
+            const vehicleCheck = window.PuantajImportShared.vehicleCheck(record.plate, vehicle);
+            if (!vehicleCheck.ok) errors.push(vehicleCheck.error);
+            if (vehicleCheck.warning) warnings.push(vehicleCheck.warning);
+            if (customer && vehicleCheck.willCreate) warnings.push(`Araç, ${FACTORY_NAME} fabrikasına otomatik bağlanacak.`);
 
             if (customer && vehicle && !assignments.has(assignKey(customer.id, vehicle.id))) {
                 warnings.push(`Araç, ${FACTORY_NAME} fabrikasına otomatik bağlanacak.`);
@@ -379,9 +382,11 @@
                 line: idx + 1,
                 customer,
                 vehicle,
+                willCreateVehicle: Boolean(vehicleCheck.willCreate),
                 currentId,
                 errors,
                 warnings,
+                messages: errors.concat(warnings),
                 status: errors.length ? 'error' : warnings.length ? 'warning' : 'ready',
             };
         });
@@ -390,101 +395,31 @@
     // ── Modal ──────────────────────────────────────────────────────────────
 
     function closeModal() {
-        document.getElementById(`${MODULE_ID}-modal`)?.remove();
+        window.PuantajImportShared.closePreview();
         window._mshImportRows = null;
     }
 
     function renderPreview(validatedRows, allCorrections, notices) {
-        const ready    = validatedRows.filter(r => r.status === 'ready').length;
-        const warnings = validatedRows.filter(r => r.status === 'warning').length;
-        const errors   = validatedRows.filter(r => r.status === 'error').length;
-        const importable = ready + warnings;
+        const PIS = window.PuantajImportShared;
         const uniqueDays = new Set(validatedRows.map(r => r.date)).size;
-
-        // Düzeltme tablosu HTML
-        const corrHTML = allCorrections.length
-            ? `<div class="mx-6 mt-4 rounded-xl border border-teal-500/30 bg-teal-500/10 px-4 py-3">
-                <p class="text-[10px] font-black uppercase tracking-widest text-teal-300 mb-2">🔧 Otomatik Plaka Düzeltmeleri (${allCorrections.length} adet)</p>
-                <div class="flex flex-wrap gap-2">
-                  ${allCorrections.map(c =>
-                    `<span class="text-[10px] font-bold text-teal-100 bg-teal-900/40 border border-teal-500/20 rounded-lg px-2 py-1">
-                       <span class="line-through text-red-300">${esc(c.original)}</span>
-                       → <span class="text-emerald-300">${esc(c.normalized)}</span>
-                     </span>`
-                  ).join('')}
-                </div>
-               </div>`
-            : '';
-
-        const noticeHTML = notices.length
-            ? `<div class="mx-6 mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">${notices.map(esc).join('<br>')}</div>`
-            : '';
-
-        const overlay = document.createElement('div');
-        overlay.id = `${MODULE_ID}-modal`;
-        overlay.className = 'fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4';
-        overlay.innerHTML = `
-        <div class="ios-modal-sheet w-full max-w-6xl max-h-[92vh] overflow-hidden rounded-3xl border border-teal-500/30 bg-[#111827] shadow-2xl flex flex-col">
-            <div class="ios-modal-header px-6 py-5 border-b border-white/10 flex items-start justify-between gap-4">
-                <div>
-                    <p class="text-[10px] uppercase tracking-[0.2em] font-black text-teal-300">Manisa Şehir Hastanesi Puantaj Import</p>
-                    <h3 class="text-xl font-black text-white mt-1">${esc(FACTORY_NAME)}</h3>
-                    <p class="text-xs text-gray-400 mt-1">
-                        ${uniqueDays} gün · Bölge: <strong class="text-orange-300">${esc(REGION)}</strong>
-                        · 07:10→07:50/08:15 | 13:45→15:40 | 16:00→17:15 | 22:10→23:20 | 23:00→00:00 = Vardiya
-                    </p>
-                </div>
-                <button onclick="window.closeMshImportModal()" class="text-gray-400 hover:text-white text-2xl leading-none">×</button>
-            </div>
-
-            <div class="px-6 py-4 grid grid-cols-2 md:grid-cols-4 gap-3 border-b border-white/10">
-                <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-3"><p class="text-[10px] text-emerald-300 font-bold uppercase">Hazır</p><p class="text-xl text-white font-black">${ready}</p></div>
-                <div class="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3"><p class="text-[10px] text-amber-300 font-bold uppercase">Uyarı</p><p class="text-xl text-white font-black">${warnings}</p></div>
-                <div class="rounded-xl bg-rose-500/10 border border-rose-500/20 p-3"><p class="text-[10px] text-rose-300 font-bold uppercase">Hata</p><p class="text-xl text-white font-black">${errors}</p></div>
-                <div class="rounded-xl bg-blue-500/10 border border-blue-500/20 p-3"><p class="text-[10px] text-blue-300 font-bold uppercase">Aktarılacak</p><p class="text-xl text-white font-black">${importable}</p></div>
-            </div>
-
-            ${corrHTML}
-            ${noticeHTML}
-
-            <div class="ios-modal-body overflow-auto p-6 flex-1">
-                <table class="w-full text-left text-xs">
-                    <thead class="sticky top-0 bg-[#111827] text-gray-400 uppercase tracking-wider">
-                        <tr class="border-b border-white/10">
-                            <th class="py-3 pr-2">Tarih</th>
-                            <th class="py-3 pr-2">Plaka</th>
-                            <th class="py-3 pr-2 text-center">Vardiya</th>
-                            <th class="py-3 pr-2 text-center">Tek</th>
-                            <th class="py-3">Durum</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-white/5">
-                        ${validatedRows.map(r => `
-                        <tr>
-                            <td class="py-2 pr-2 text-gray-300">${esc(r.date)}</td>
-                            <td class="py-2 pr-2 font-black text-white">${esc(r.plate)}</td>
-                            <td class="py-2 pr-2 text-center ${r.vardiya ? 'text-indigo-300 font-bold' : 'text-gray-500'}">${r.vardiya || '–'}</td>
-                            <td class="py-2 pr-2 text-center ${r.tek ? 'text-orange-300 font-bold' : 'text-gray-500'}">${r.tek || '–'}</td>
-                            <td class="py-2 ${r.status==='error'?'text-rose-300':r.status==='warning'?'text-amber-300':'text-emerald-300'}">
-                                ${r.errors.concat(r.warnings).map(esc).join('<br>') || 'Hazır'}
-                            </td>
-                        </tr>`).join('')}
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="ios-modal-footer px-6 py-5 border-t border-white/10 flex justify-end gap-3">
-                <button onclick="window.closeMshImportModal()" class="px-5 py-3 rounded-xl border border-white/10 text-sm font-bold text-gray-300 hover:text-white">Vazgeç</button>
-                <button id="confirm-msh-import"
-                    ${importable ? '' : 'disabled'}
-                    onclick="window.confirmMshImport()"
-                    class="px-5 py-3 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-40 text-sm font-black text-white">
-                    ${importable} Kaydı Manisa Şehir Hastanesine Aktar
-                </button>
-            </div>
-        </div>`;
-
-        document.body.appendChild(overlay);
+        PIS.renderPreview({
+            eyebrow: 'Manisa Şehir Hastanesi Puantaj Aktarımı',
+            title: FACTORY_NAME,
+            subtitle: `${uniqueDays} gün · Bölge: ${REGION} · 07:10→07:50/08:15 | 13:45→15:40 | 16:00→17:15 | 22:10→23:20 | 23:00→00:00 = Vardiya`,
+            rows: validatedRows,
+            corrections: allCorrections,
+            notices,
+            columns: [
+                { label: 'Tarih', value: r => PIS.esc(r.date) },
+                { label: 'Plaka', className: 'font-black text-white', value: r => PIS.esc(r.plate) },
+                { label: 'Vardiya', align: 'center', value: r => PIS.countCell(r.vardiya) },
+                { label: 'Tek', align: 'center', value: r => PIS.countCell(r.tek) },
+            ],
+            confirmId: 'confirm-msh-import',
+            confirmLabel: n => `${n} Kaydı Manisa Şehir Hastanesine Aktar`,
+            onConfirm: 'confirmMshImport',
+            onClose: 'closeMshImportModal',
+        });
     }
 
     // ── Public API ─────────────────────────────────────────────────────────
@@ -568,10 +503,16 @@
 
         const supabase = window.supabaseClient;
         const asgCache = new Set();
-        let inserted = 0, updated = 0, assigned = 0;
+        const vehicleCache = new Map();
+        let inserted = 0, updated = 0, assigned = 0, created = 0;
 
         try {
             for (const row of rows) {
+                if (!row.vehicle) {
+                    row.vehicle = await window.PuantajImportShared.ensureVehicle(row.plate, vehicleCache);
+                    if (!row.vehicle) throw new Error(`"${row.plate}" için araç açılamadı.`);
+                    if (row.vehicle.created) { created++; row.vehicle.created = false; }
+                }
                 const ak = assignKey(row.customer.id, row.vehicle.id);
                 if (!asgCache.has(ak) && row.warnings.some(w => w.includes('bağlanacak'))) {
                     const { error: ae } = await supabase.from('musteri_arac_tanimlari').insert({
@@ -607,11 +548,13 @@
             closeModal();
             notify(
                 `Aktarım tamamlandı: ${inserted} yeni, ${updated} güncellenen kayıt.`
-                + (assigned ? ` ${assigned} araç fabrikayla eşleştirildi.` : ''),
+                + (assigned ? ` ${assigned} araç fabrikayla eşleştirildi.` : '')
+                + (created ? ` ${created} yeni araç Atama Bekliyor listesine eklendi.` : ''),
                 'success'
             );
             if (typeof window.refreshAllModules === 'function') window.refreshAllModules();
             if (typeof window.fetchImportCalendar === 'function') window.fetchImportCalendar();
+            if (typeof window.fetchAtamaBekleyenler === 'function') window.fetchAtamaBekleyenler();
 
         } catch (err) {
             console.error('[MSH Import]', err);

@@ -360,7 +360,9 @@
             const arac    = (plakaIndex ? window.PlateUtils.findVehicle(plakaIndex, k.plaka) : plakaMap[k.plaka]) || null;
             const musteri = musteriMap[k.musteriAdi.toUpperCase().trim()] || null;
 
-            if (!arac)    warnings.push(`Plaka "${k.plaka}" sistemde yok — otomatik eklenecek.`);
+            const aracKontrol = window.PuantajImportShared.vehicleCheck(k.plaka, arac);
+            if (!aracKontrol.ok)    errors.push(aracKontrol.error);
+            if (aracKontrol.warning) warnings.push(aracKontrol.warning);
             if (!musteri) warnings.push(`Müşteri "${k.musteriAdi}" sistemde yok — yeni oluşturulacak.`);
 
             // Fabrika (Müşteri) atama kontrolü
@@ -390,7 +392,12 @@
                 existing_id,
                 durum:  errors.length > 0 ? 'hata' : warnings.length > 0 ? 'uyari' : 'ok',
                 errors,
-                warnings
+                warnings,
+                // Ortak önizleme ekranı alanları
+                plate: k.plaka,
+                willCreateVehicle: Boolean(aracKontrol.willCreate),
+                messages: errors.concat(warnings),
+                status: errors.length > 0 ? 'error' : warnings.length > 0 ? 'warning' : 'ready'
             };
         });
     }
@@ -399,76 +406,26 @@
     //  7. Önizleme Tablosu
     // ══════════════════════════════════════════════════════════════════════
     function renderPreview(validatedRows) {
-        const hatali      = validatedRows.filter(r => r.durum === 'hata').length;
-        const uyarili     = validatedRows.filter(r => r.durum === 'uyari').length;
-        const temiz       = validatedRows.filter(r => r.durum === 'ok').length;
-        const aktarilacak = temiz + uyarili;
-
-        const body = document.getElementById('import-modal-body');
-        if (!body) return;
-
-        body.innerHTML = `
-            <div class="import-ozet">
-                <span class="badge badge-success">✓ ${temiz} hazır</span>
-                <span class="badge badge-warning">⚠ ${uyarili} uyarı</span>
-                <span class="badge badge-error">✗ ${hatali} hata</span>
-                <span style="margin-left:auto;font-size:0.75rem;color:hsl(var(--text-dim));">
-                    Bölge: <strong>${window._importBolge || '?'}</strong>
-                    &nbsp;|&nbsp; Müşteri: <strong>${validatedRows[0]?.musteriAdi || '?'}</strong>
-                    &nbsp;|&nbsp; Tarih: <strong>${validatedRows[0]?.tarih || '?'}</strong>
-                </span>
-            </div>
-
-            ${hatali > 0 ? `<div class="import-hatalar-kutu"><strong>⚠ ${hatali} satırda hata var</strong> — bu satırlar aktarılmayacak.</div>` : ''}
-
-            <div class="import-tablo-kap">
-                <table class="import-table">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Güzergah</th>
-                            <th>Plaka</th>
-                            <th>Vardiya</th>
-                            <th>Giriş Saati</th>
-                            <th>Durum</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${validatedRows.map(r => `
-                            <tr class="row-${r.durum}">
-                                <td class="text-center">${r.satir}</td>
-                                <td>${r.guzergah}</td>
-                                <td><strong>${r.plaka}</strong></td>
-                                <td><span class="${r.vardiya ? 'badge badge-success' : 'badge badge-warning'}">${r.vardiya || r.tek}</span></td>
-                                <td>${r.giris_saati || ''}${r.cikis_saati ? ' – ' + r.cikis_saati : ''}</td>
-                                <td class="durum-cell">
-                                    ${r.errors.map(e => `<div class="import-err">✗ ${e}</div>`).join('')}
-                                    ${r.warnings.map(w => `<div class="import-warn">⚠ ${w}</div>`).join('')}
-                                    ${r.durum === 'ok' ? '<div class="import-ok">✓ Hazır</div>' : ''}
-                                </td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="import-actions">
-                <button id="import-onayla-btn"
-                    onclick="window.importConfirm()"
-                    class="import-btn-primary"
-                    data-original-text="${aktarilacak} Kaydı İçe Aktar"
-                    ${aktarilacak === 0 ? 'disabled' : ''}>
-                    ${aktarilacak === 0
-                        ? 'Tüm satırlarda hata — düzeltin'
-                        : hatali > 0
-                        ? `${aktarilacak} kaydı aktar (${hatali} hatalı atlanacak)`
-                        : `${aktarilacak} Kaydı İçe Aktar`}
-                </button>
-                <button onclick="window.closeImportModal()" class="import-btn-secondary">İptal</button>
-            </div>
-        `;
-
-        openImportModal();
+        const PIS = window.PuantajImportShared;
+        const ilk = validatedRows[0] || {};
+        PIS.renderPreview({
+            eyebrow: 'Genel Puantaj Aktarımı',
+            title: ilk.musteriAdi || 'Puantaj',
+            subtitle: `Tarih: ${ilk.tarih || '?'} · Bölge: ${window._importBolge || '?'} · Yan yana aynı plaka: vardiya`,
+            rows: validatedRows,
+            columns: [
+                { label: 'Tarih', value: r => PIS.esc(r.tarih) },
+                { label: 'Güzergah', className: 'text-white', value: r => PIS.esc(r.guzergah) },
+                { label: 'Plaka', className: 'font-black text-white', value: r => PIS.esc(r.plaka) },
+                { label: 'Vardiya', align: 'center', value: r => PIS.countCell(r.vardiya) },
+                { label: 'Tek', align: 'center', value: r => PIS.countCell(r.tek) },
+                { label: 'Saat', value: r => PIS.esc(`${r.giris_saati || ''}${r.cikis_saati ? ' – ' + r.cikis_saati : ''}`) },
+            ],
+            confirmId: 'import-onayla-btn',
+            confirmLabel: n => `${n} Kaydı İçe Aktar`,
+            onConfirm: 'importConfirm',
+            onClose: 'closeImportModal',
+        });
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -506,7 +463,7 @@
 
             // Aynı müşteri adı için yeni oluşturmayı cache'le
             const yeniMusteriCache = {};
-            const yeniAracCache    = {};
+            const yeniAracCache    = new Map();
             const yeniAtamaCache   = new Set();
 
             // validation adımında gelen set
@@ -560,23 +517,17 @@
                 // Araç ID bul ya da oluştur
                 let aracId = row.arac?.id || null;
                 if (!aracId) {
-                    if (yeniAracCache[row.plaka]) {
-                        aracId = yeniAracCache[row.plaka];
-                    } else {
-                        const { data: yeniArac, error: aErr } = await supabase
-                            .from('araclar')
-                            .insert({ 
-                                plaka: row.plaka,
-                                // Diğer aktarımlarla aynı: yeni araç "Atama Bekliyor" listesine düşsün
-                                mulkiyet_durumu: 'ATAMA_BEKLIYOR'
-                            })
-                            .select('id')
-                            .single();
-                        if (aErr) { console.error('Araç oluşturulamadı:', aErr); continue; }
-                        aracId = yeniArac.id;
-                        yeniAracCache[row.plaka] = aracId;
-                        yeniAracCount++;
+                    // Düzgün plaka: aracı "Atama Bekliyor" olarak aç (ortak kural)
+                    let yeniArac;
+                    try {
+                        yeniArac = await window.PuantajImportShared.ensureVehicle(row.plaka, yeniAracCache);
+                    } catch (aErr) {
+                        console.error('Araç oluşturulamadı:', aErr);
+                        continue;
                     }
+                    if (!yeniArac) continue;
+                    aracId = yeniArac.id;
+                    if (yeniArac.created) { yeniAracCount++; yeniArac.created = false; }
                 }
 
                 // Müşteri - Araç Ataması (Mevcut değilse)
@@ -681,6 +632,7 @@
             if (typeof window.refreshAllModules === 'function') window.refreshAllModules();
             if (typeof window.fetchMusteriler    === 'function') window.fetchMusteriler();
             if (typeof window.fetchImportCalendar === 'function') window.fetchImportCalendar();
+            if (typeof window.fetchAtamaBekleyenler === 'function') window.fetchAtamaBekleyenler();
 
         } catch (err) {
             console.error('[import] Genel hata:', err);
@@ -831,6 +783,7 @@
     }
 
     window.closeImportModal = function () {
+        if (window.PuantajImportShared) window.PuantajImportShared.closePreview();
         const m = document.getElementById('import-preview-modal');
         if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
         window._importRows = null;
