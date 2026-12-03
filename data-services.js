@@ -3722,7 +3722,7 @@ window.openCariHakedisDetay = async function(arac_id) {
                     <div class="cari-card-section cari-manual-section">
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="text-xs font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                                <i data-lucide="plus-minus" class="w-4 h-4 text-purple-400"></i> Manuel Gelir / Gider Kalemleri
+                                <i data-lucide="diff" class="w-4 h-4 text-purple-400"></i> Manuel Gelir / Gider Kalemleri
                             </h3>
                             <div class="flex items-center gap-2">
                                 <button onclick="window.addManuelKalem('gelir')" class="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500/15 hover:bg-orange-500/25 text-orange-400 border border-orange-500/30 rounded-lg text-[11px] font-bold transition-all">

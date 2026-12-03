@@ -17,6 +17,12 @@
             document.documentElement.classList.toggle('dark', localStorage.getItem('baris-flow-web-theme-v3') === 'dark');
         } catch (_) { /* Light theme remains the safe first paint. */ }
         document.documentElement.classList.add('auth-checking');
+        // Zayıf bilgisayarlarda hafif mod: bulanıklık ve geçiş animasyonları kapanır (genesis-theme.css)
+        try {
+            var bfCores = navigator.hardwareConcurrency || 8, bfMem = navigator.deviceMemory || 8;
+            var bfLite = localStorage.getItem('baris-flow-lite-mode');
+            if (bfLite === '1' || (bfLite !== '0' && (bfCores <= 4 || bfMem <= 4))) document.documentElement.classList.add('bf-lite');
+        } catch (_) { /* hafif mod isteğe bağlı */ }
     </script>
     <style>
         #auth-boot-screen { position: fixed; inset: 0; z-index: 10001; display: grid; place-items: center; background: #f5f5f2; }
@@ -35,8 +41,7 @@
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind CSS: tarayıcıda derlenmez; tailwind.css önceden üretilir (npm run build:css) -->
     <!-- Supabase JS -->
 
     <!-- Lucide Icons -->
@@ -44,57 +49,8 @@
     <!-- SheetJS (Excel) -->
 
     <!-- jsPDF & AutoTable -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            50: 'hsl(var(--brand-50))',
-                            100: 'hsl(var(--brand-100))',
-                            200: 'hsl(var(--brand-200))',
-                            300: 'hsl(var(--brand-300))',
-                            400: 'hsl(var(--brand-400))',
-                            500: 'hsl(var(--brand-500))',
-                            600: 'hsl(var(--brand-600))',
-                            700: 'hsl(var(--brand-700))',
-                            800: 'hsl(var(--brand-800))',
-                            900: 'hsl(var(--brand-900))',
-                        },
-                        danger: '#e11d48',
-                        surface: 'hsl(var(--surface))',
-                        'surface-text': 'hsl(var(--surface-text))',
-                        'card': 'hsl(var(--card))',
-                        'border-dim': 'hsl(var(--border-dim))',
-                    },
-                    fontFamily: {
-                        sans: ['DM Sans', 'Inter', 'system-ui', 'sans-serif'],
-                    },
-                    borderRadius: {
-                        'xl': '1rem',
-                        '2xl': '1.5rem',
-                    },
-                    animation: {
-                        'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
-                        'blur-in': 'blurIn 0.3s ease-out forwards',
-                    },
-                    keyframes: {
-                        fadeInUp: {
-                            '0%': { opacity: '0', transform: 'translateY(10px)' },
-                            '100%': { opacity: '1', transform: 'translateY(0)' },
-                        },
-                        blurIn: {
-                            '0%': { opacity: '0', filter: 'blur(4px)' },
-                            '100%': { opacity: '1', filter: 'blur(0)' },
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
     <link rel="stylesheet" href="style.css?v=2.0.6">
     <link rel="stylesheet" href="ios-mobile.css">
     <link rel="stylesheet" href="design-system.css?v=2.0.15">
@@ -107,7 +63,7 @@
 
     <!-- Leaflet Maps -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <!-- === DOMPurify (XSS KorumasÄ±) === -->
     <style>
@@ -169,7 +125,8 @@
 <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@500,600,700&display=swap">
-<link rel="stylesheet" href="genesis-theme.css?v=1.0.0">
+<link rel="stylesheet" href="genesis-theme.css?v=1.0.1">
+<link rel="stylesheet" href="tailwind.css?v=1.0.0">
 </head>
 
 <body class="bf-app">
@@ -1417,7 +1374,7 @@
                             <i data-lucide="file-spreadsheet" aria-hidden="true"></i><span>Excel</span>
                         </button>
                         <button onclick="window.exportTableToPDF('sofor-table', 'Sofor Listesi')" class="btn-ghost">
-                            <i data-lucide="file-type-pdf" aria-hidden="true"></i><span>PDF</span>
+                            <i data-lucide="file-text" aria-hidden="true"></i><span>PDF</span>
                         </button>
                         <button onclick="openModal('Yeni Şoför Ekle')" class="btn-primary">
                             <i data-lucide="user-plus" aria-hidden="true"></i><span>Personel Ekle</span>
@@ -3097,7 +3054,7 @@
 
 <!-- 2. CRITICAL LIBRARIES (exact versions, defer) -->
 <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
-<script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script defer src="https://unpkg.com/lucide@1.75.0/dist/umd/lucide.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -3112,7 +3069,7 @@
 <script defer src="report-analytics.js?v=2.0.4"></script>
 <script defer src="interface-polish.js?v=2.0.0"></script>
 <script defer src="vehicle-deletion.js?v=1.0.0"></script>
-<script defer src="data-services.js?v=2.0.29"></script>
+<script defer src="data-services.js?v=2.0.30"></script>
 <script defer src="arac-atama.js?v=1.0.0"></script>
 <script defer src="erp-workspace-core.js?v=1.0.0"></script>
 <script defer src="erp-workspace-data.js?v=1.0.0"></script>

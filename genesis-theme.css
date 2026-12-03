@@ -450,3 +450,25 @@ html body .auth-shell .auth-input:focus {
 }
 :root.dark .auth-context { border-left: 1px solid var(--gn-border); }
 :root.dark .auth-password-toggle:hover { background: var(--gn-surface-alt) !important; }
+
+/* ── 13. Hafif mod (zayıf bilgisayarlar) ──────────────────────────────────
+ * html.bf-lite: işlemci ≤4 çekirdek ya da bellek ≤4 GB ise açılır
+ * (filoyonetim.html başındaki betik). Elle: localStorage 'baris-flow-lite-mode' = '1' / '0'.
+ * Arka plan bulanıklığı ekran kartını en çok yoran efekttir; kapatınca zemin
+ * yarı saydam yerine düz renk olur. Modül geçiş animasyonları da kapanır. */
+html.bf-lite *,
+html.bf-lite *::before,
+html.bf-lite *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html.bf-lite body.bf-app .bf-topbar { background: var(--gn-surface); }
+html.bf-lite :is(.animate-blur-in, .animate-fade-in-up, .stagger-in, .animate-scaleIn) {
+    animation: none !important;
+}
+html.bf-lite body.bf-app :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-icon, .fleet-card, .ew-start-card) {
+    transition: none !important;
+}
+html.bf-lite body.bf-app :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-icon, .fleet-card, .ew-start-card):hover {
+    transform: none !important;
+}

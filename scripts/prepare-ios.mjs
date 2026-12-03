@@ -70,6 +70,7 @@ const webFiles = [
   'interface-polish.css',
   'hakedis-panel.css',
   'genesis-theme.css',
+  'tailwind.css',
   'interface-polish.js',
   'ui-manager.js',
   'whatsapp-reporter.js',
