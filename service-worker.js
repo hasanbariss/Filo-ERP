@@ -3,7 +3,7 @@
 // PWA offline destek + statik asset caching
 // ============================================================
 
-var CACHE_NAME = 'filo-erp-v1.0.99';
+var CACHE_NAME = 'filo-erp-v1.0.100';
 
 var STATIC_ASSETS = [
     '/filoyonetim.html',
@@ -27,13 +27,13 @@ var STATIC_ASSETS = [
     '/hakedis-calculations.js?v=1.0.1',
     '/teklif-management.js',
     '/fuel-analytics.js?v=2.0.4',
-    '/data-services.js?v=2.0.41',
-    '/ui-manager.js?v=2.0.28',
+    '/data-services.js?v=2.0.42',
+    '/ui-manager.js?v=2.0.29',
     '/theme-modes.js?v=1.0.1',
     '/bf-empty-states.js?v=1.0.0',
     '/bf-accents.js?v=1.0.0',
     '/bf-menus.js?v=1.0.0',
-    '/fuel-analytics-ui.js?v=2.0.8',
+    '/fuel-analytics-ui.js?v=2.0.9',
     '/fleet-bulk-edit.js?v=1.0.2',
     '/fleet-scope.js?v=1.0.2',
     '/maintenance-workspace.js?v=1.0.0',
@@ -60,6 +60,8 @@ var STATIC_ASSETS = [
     '/taseron-kazanc.css?v=1.0.1',
     '/fiyat-analizi.js?v=1.0.0',
     '/fiyat-analizi.css?v=1.0.0',
+    '/fuel-report.js?v=1.0.0',
+    '/fuel-report.css?v=1.0.0',
     '/manifest.json',
     '/icons/icon-transparent-192.png?v=2',
     '/icons/icon-transparent-512.png?v=2',

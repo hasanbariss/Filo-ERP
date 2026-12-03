@@ -238,11 +238,16 @@
     }
 
     window.switchFuelAnalyticsTab = function (tab) {
-        state.tab = ['analysis', 'records', 'entry'].includes(tab) ? tab : 'analysis';
+        state.tab = ['analysis', 'records', 'report', 'entry'].includes(tab) ? tab : 'analysis';
         document.querySelectorAll('[data-fuel-tab]').forEach(function (button) { button.classList.toggle('is-active', button.dataset.fuelTab === state.tab); });
         document.querySelectorAll('.fuel-panel').forEach(function (panel) { panel.classList.toggle('is-active', panel.id === 'fuel-panel-' + state.tab); });
         const activeButton = document.querySelector('[data-fuel-tab="' + state.tab + '"]');
         if (typeof window.setVisibleModuleBrowserTitle === 'function') window.setVisibleModuleBrowserTitle('module-yakit-km', 'Yakıt & KM', activeButton?.textContent);
+        var fuelModule = document.getElementById('module-yakit-km');
+        if (fuelModule) fuelModule.setAttribute('data-fuel-active', state.tab);
+        // Hakediş'ten taşınan aylık yakıt listesi ve yeni yakıt raporu kendi verisini yükler.
+        if (state.tab === 'records' && typeof window.fetchYakitlar === 'function') window.fetchYakitlar();
+        if (state.tab === 'report' && window.FuelReport) window.FuelReport.open();
     };
 
     // Yakıt Excel aktarımı tek yerde: Yakıt & KM > Yakıt Ekle / Import

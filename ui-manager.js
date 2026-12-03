@@ -3790,6 +3790,20 @@ window.openYakitRaporu = function () {
     const mulkiyet = window.currentYakitMulkiyet || 'hepsi';
     const sirket = window.currentYakitSirket || 'hepsi';
 
+    void sirket;
+    // Yakıt raporu artık uygulama içinde: Yakıt & KM > Yakıt Raporu
+    if (window.FuelReport && typeof window.switchFuelAnalyticsTab === 'function') {
+        const nav = document.querySelector('#main-nav-buttons [data-target="module-yakit-km"]');
+        const fuelModule = document.getElementById('module-yakit-km');
+        if (nav && fuelModule && fuelModule.classList.contains('hidden')) nav.click();
+        const ayInput = document.getElementById('fr-ay');
+        if (ayInput) ayInput.value = period;
+        setTimeout(() => {
+            window.switchFuelAnalyticsTab('report');
+            window.FuelReport.open({ ay: period, mulkiyet: mulkiyet, reload: true });
+        }, 60);
+        return;
+    }
     const url = `yakit_raporu.html?ay=${period}&mulkiyet=${mulkiyet}&sirket=${sirket}`;
     window.open(url, '_blank');
 };

@@ -6377,11 +6377,13 @@ async function fetchYakitlar() {
 
         if (window.lucide) window.lucide.createIcons();
 
-        // Update KPIs
+        // Update KPIs (liste Hakediş ekranındaysa; Yakıt & KM'ye taşındıysa Hakediş kartlarına dokunma)
+        if (tbody.closest('#module-finans')) {
         const fmt = v => bfFormatTL(Number(v), 'tr-TR', { maximumFractionDigits: 0 });
         const el1 = document.getElementById('fin-kpi-brut'); if (el1) el1.textContent = islemSayisi.toString();
         const el2 = document.getElementById('fin-kpi-yakit'); if (el2) el2.textContent = Number(grandLitre).toLocaleString('tr-TR', { maximumFractionDigits: 0 }) + ' LT';
         const el3 = document.getElementById('fin-kpi-net'); if (el3) el3.textContent = fmt(grandTutar);
+        }
 
         // Reset Master Checkbox and Delete Button
         const master = document.getElementById('yakit-master-checkbox');
