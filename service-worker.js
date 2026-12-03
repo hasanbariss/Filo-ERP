@@ -3,7 +3,7 @@
 // PWA offline destek + statik asset caching
 // ============================================================
 
-var CACHE_NAME = 'filo-erp-v1.0.76';
+var CACHE_NAME = 'filo-erp-v1.0.77';
 
 var STATIC_ASSETS = [
     '/filoyonetim.html',
@@ -44,6 +44,7 @@ var STATIC_ASSETS = [
     '/feedback-ui.css?v=1.0.0',
     '/interface-polish.css?v=1.1.0',
     '/hakedis-panel.css?v=2.0.2',
+    '/genesis-theme.css?v=1.0.0',
     '/interface-polish.js?v=2.0.0',
     '/manifest.json',
     '/icons/icon-transparent-192.png?v=2',

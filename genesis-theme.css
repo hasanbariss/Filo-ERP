@@ -1,0 +1,452 @@
+/*
+ * Baris.Flow — Genesis görünüm katmanı (yalnızca tasarım)
+ * --------------------------------------------------------
+ * En son yüklenen stil dosyasıdır. Uygulamanın mevcut tasarım değişkenlerini
+ * (--bf-*, --erp-*, --ui-*, --feedback-*) Genesis paletine, yazı tiplerine ve
+ * köşe ölçülerine bağlar; birkaç ortak bileşeni (üst çubuk, butonlar, alanlar,
+ * odak halkası) Genesis kurallarına göre düzeltir.
+ * İş mantığına, veri bağlarına ve yerleşime dokunmaz.
+ * Geri almak için filoyonetim.html'deki genesis-theme.css satırını kaldırmak yeterlidir.
+ */
+
+/* ── 1. Genesis değerleri ─────────────────────────────────────────────── */
+:root {
+    --gn-primary: #6366F1;
+    --gn-primary-hover: #4F46E5;
+    --gn-primary-soft: rgba(99, 102, 241, .08);
+    --gn-primary-ring: rgba(99, 102, 241, .12);
+    --gn-link: #4F46E5;
+    --gn-bg: #FAFAFA;
+    --gn-surface: #FFFFFF;
+    --gn-surface-alt: #F4F4F6;
+    --gn-text: #0A0A0A;
+    --gn-text-2: #6B6B6B;
+    --gn-muted: #9C9C9C;
+    --gn-border: #E8E8EC;
+    --gn-border-strong: #D6D6DC;
+    --gn-success: #10B981;
+    --gn-warning: #F59E0B;
+    --gn-error: #EF4444;
+    /* Metin olarak kullanılan durum renkleri: aynı ton, okunabilir koyuluk */
+    --gn-success-text: #059669;
+    --gn-warning-text: #B45309;
+    --gn-error-text: #DC2626;
+
+    --gn-font-display: "General Sans", "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --gn-font-body: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --gn-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --gn-shadow-hover: 0 8px 30px rgba(0, 0, 0, .08);
+    --gn-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, .10), 0 4px 6px -4px rgba(0, 0, 0, .10);
+    --gn-glow: 0 4px 12px rgba(99, 102, 241, .35);
+    --gn-topbar-bg: rgba(255, 255, 255, .82);
+}
+
+:root.dark {
+    --gn-primary: #6366F1;
+    --gn-primary-hover: #818CF8;
+    --gn-primary-soft: rgba(129, 140, 248, .12);
+    --gn-primary-ring: rgba(129, 140, 248, .22);
+    --gn-link: #A5B4FC;
+    --gn-bg: #0B0B0E;
+    --gn-surface: #141418;
+    --gn-surface-alt: #1B1B21;
+    --gn-text: #EDEDF0;
+    --gn-text-2: #A1A1AA;
+    --gn-muted: #8A8A93;
+    --gn-border: #26262D;
+    --gn-border-strong: #34343C;
+    --gn-success-text: #34D399;
+    --gn-warning-text: #FBBF24;
+    --gn-error-text: #F87171;
+    --gn-shadow-hover: 0 8px 30px rgba(0, 0, 0, .35);
+    --gn-shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, .5);
+    --gn-glow: 0 4px 12px rgba(99, 102, 241, .45);
+    --gn-topbar-bg: rgba(20, 20, 24, .82);
+}
+
+/* ── 2. Mevcut değişken katmanlarını Genesis'e bağla ──────────────────── */
+:root,
+:root.dark {
+    --bf-flow-coral-500: var(--gn-primary);
+    --bf-flow-coral-600: var(--gn-primary-hover);
+    --bf-flow-mist: var(--gn-surface-alt);
+    --bf-brand-navy-700: var(--gn-primary-hover);
+    --bf-brand-navy-900: var(--gn-text);
+
+    --bf-canvas: var(--gn-bg);
+    --bf-surface: var(--gn-surface);
+    --bf-surface-soft: var(--gn-surface-alt);
+    --bf-surface-subtle: var(--gn-surface-alt);
+    --bf-surface-raised: var(--gn-surface);
+    --bf-border: var(--gn-border);
+    --bf-divider: var(--gn-border);
+    --bf-text-primary: var(--gn-text);
+    --bf-text-secondary: var(--gn-text-2);
+    --bf-text-muted: var(--gn-muted);
+
+    --bf-success: var(--gn-success-text);
+    --bf-warning: var(--gn-warning-text);
+    --bf-danger: var(--gn-error-text);
+
+    --bf-font-ui: var(--gn-font-body);
+    --bf-font-brand: var(--gn-font-display);
+
+    --bf-radius-sm: 4px;
+    --bf-radius-control: 6px;
+    --bf-radius-card: 12px;
+    --bf-radius-panel: 12px;
+    --bf-radius-modal: 12px;
+
+    --bf-shadow-xs: none;
+    --bf-shadow-sm: none;
+    --bf-shadow-md: var(--gn-shadow-hover);
+    --bf-shadow-modal: var(--gn-shadow-lg);
+
+    --feedback-bg: var(--gn-surface);
+    --feedback-text: var(--gn-text);
+    --feedback-muted: var(--gn-text-2);
+    --feedback-line: var(--gn-border);
+    --feedback-soft: var(--gn-surface-alt);
+    --feedback-shadow: var(--gn-shadow-lg);
+}
+
+/* Masaüstü katmanı (web-executive / ui-final-pass) — aynı seçici, sonra yüklendiği için geçerli */
+:root:not(.dark),
+:root.dark {
+    --erp-canvas: var(--gn-bg);
+    --erp-panel: var(--gn-surface);
+    --erp-panel-soft: var(--gn-surface-alt);
+    --erp-filter-bar: var(--gn-surface-alt);
+    --erp-panel-hover: var(--gn-surface-alt);
+    --erp-line: var(--gn-border);
+    --erp-line-strong: var(--gn-border-strong);
+    --erp-text: var(--gn-text);
+    --erp-text-2: var(--gn-text-2);
+    --erp-text-3: var(--gn-muted);
+    --erp-coral: var(--gn-primary);
+    --erp-coral-strong: var(--gn-primary-hover);
+    --erp-green: var(--gn-success-text);
+    --erp-red: var(--gn-error-text);
+    --erp-amber: var(--gn-warning-text);
+    --erp-topbar: var(--gn-topbar-bg);
+}
+
+body.bf-app {
+    --ui-accent: var(--gn-primary);
+    --ui-on-accent: #FFFFFF;
+    --ui-control-radius: 6px;
+    --ui-panel-radius: 12px;
+}
+
+/* ── 3. Yazı tipleri ──────────────────────────────────────────────────── */
+html body.bf-app {
+    font-family: var(--gn-font-body);
+    background: var(--gn-bg);
+    color: var(--gn-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+body.bf-app :is(h1, h2, .page-title, .bf-page-title) {
+    font-family: var(--gn-font-display);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+
+body.bf-app :is(h3, h4) {
+    font-family: var(--gn-font-display);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+body.bf-app :is(code, kbd, pre, samp, .font-mono) {
+    font-family: var(--gn-font-mono);
+}
+
+body.bf-app ::selection {
+    color: #FFFFFF;
+    background: var(--gn-primary);
+}
+
+/* ── 4. Üst çubuk: arkası bulanık yüzey, alt çizgi, gölge yok ─────────── */
+body.bf-app .bf-topbar {
+    color: var(--gn-text);
+    background: var(--gn-topbar-bg);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    backdrop-filter: saturate(180%) blur(12px);
+    border-bottom: 1px solid var(--gn-border);
+    box-shadow: none;
+}
+body.bf-app .bf-topbar :is(.bf-topbar-company strong, .bf-topbar-company, .bf-topbar-date) { color: var(--gn-text); }
+body.bf-app .bf-topbar :is(.bf-topbar-company svg, .bf-topbar-date svg) { color: var(--gn-text-2); }
+body.bf-app .bf-topbar .bf-topbar-tool { color: var(--gn-text-2); }
+body.bf-app .bf-topbar .bf-topbar-tool:hover { color: var(--gn-text); background: var(--gn-surface-alt); }
+body.bf-app .bf-topbar .bf-menu-toggle { color: var(--gn-text); }
+body.bf-app .bf-user-menu {
+    color: #FFFFFF;
+    background: var(--gn-text);
+    border-color: transparent;
+}
+:root.dark body.bf-app .bf-user-menu { color: var(--gn-bg); }
+
+/* ── 5. Butonlar ──────────────────────────────────────────────────────── */
+body.bf-app :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-icon) {
+    border-radius: 6px;
+    font-weight: 500;
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+body.bf-app .btn-primary {
+    color: #FFFFFF;
+    background: var(--gn-primary);
+    border: 1px solid var(--gn-primary);
+}
+body.bf-app .btn-secondary {
+    color: var(--gn-text);
+    background: transparent;
+    border: 1px solid var(--gn-border);
+}
+body.bf-app .btn-ghost {
+    color: var(--gn-text-2);
+    background: transparent;
+    border-color: transparent;
+}
+body.bf-app .btn-danger {
+    color: var(--gn-error-text);
+    background: transparent;
+    border: 1px solid currentColor;
+}
+
+/* interface-polish.css '!important' ile renk ve gölgeyi sabitliyor; hover burada ezilir */
+body.bf-app .main-module .btn-primary:hover:not(:disabled),
+body.bf-app .btn-primary:hover:not(:disabled) {
+    background: var(--gn-primary-hover) !important;
+    border-color: var(--gn-primary-hover) !important;
+    box-shadow: var(--gn-glow) !important;
+    filter: none !important;
+    transform: translateY(-1px);
+}
+body.bf-app .main-module :is(.btn-secondary, .btn-ghost, .btn-icon):hover:not(:disabled),
+body.bf-app :is(.btn-secondary, .btn-ghost, .btn-icon):hover:not(:disabled) {
+    color: var(--gn-text) !important;
+    background: var(--gn-surface-alt) !important;
+    filter: none !important;
+    transform: translateY(-1px);
+}
+body.bf-app .main-module .btn-ghost { color: var(--gn-text-2) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    body.bf-app :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-icon):hover { transform: none !important; }
+}
+
+/* Genel pencerenin "Kaydet" butonu ve turuncu/kırmızı Tailwind birincil butonları */
+body.bf-app #modal-save-btn,
+body.bf-app #btn-save-continue {
+    color: #FFFFFF !important;
+    background: var(--gn-primary) !important;
+    border-color: var(--gn-primary) !important;
+    border-radius: 6px !important;
+}
+body.bf-app #modal-save-btn:hover,
+body.bf-app #btn-save-continue:hover {
+    background: var(--gn-primary-hover) !important;
+    box-shadow: var(--gn-glow) !important;
+}
+
+/* ── 6. Odak halkası: 3px indigo halka ────────────────────────────────── */
+body.bf-app :focus-visible {
+    outline: 2px solid var(--gn-primary);
+    outline-offset: 2px;
+}
+body.bf-app :is(.main-module, .ew-dialog) :is(button, a, summary):focus-visible {
+    outline: 2px solid var(--gn-primary) !important;
+    outline-offset: 2px;
+}
+
+/* ── 7. Alanlar (input / select / textarea) ───────────────────────────── */
+body.bf-app :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea) {
+    border-radius: 6px;
+}
+body.bf-app :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus {
+    border-color: var(--gn-primary) !important;
+    box-shadow: 0 0 0 3px var(--gn-primary-ring) !important;
+    outline: none !important;
+}
+body.bf-app :is(input, textarea)::placeholder { color: var(--gn-muted); }
+body.bf-app :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--gn-primary); }
+
+/* ── 8. Kartlar ve paneller: 12px köşe, düz yüzey ─────────────────────── */
+body.bf-app :is(.ios-modal-sheet, .general-modal-sheet, .modal-content) {
+    border-radius: 12px;
+    box-shadow: var(--gn-shadow-lg);
+}
+/* Tıklanabilir kartlar: üzerine gelince 2px kalkar */
+body.bf-app :is(.fleet-card, .ew-start-card, .om-card[onclick], [data-card-link]) {
+    transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+body.bf-app :is(.fleet-card, .ew-start-card, .om-card[onclick], [data-card-link]):hover {
+    transform: translateY(-2px);
+    box-shadow: var(--gn-shadow-hover);
+}
+
+/* ── 9. Bağlantılar ───────────────────────────────────────────────────── */
+body.bf-app .main-module a:not([class]) { color: var(--gn-link); }
+body.bf-app .panel-link { color: var(--gn-link); }
+
+/* ── 10. Atama bekleyen bandı (Tailwind sınıfları koyu tema için yazılmıştı) */
+/* ios-mobile.css mobilde Tailwind renkli kutulara koyu zemin basıyor; bant için geri al */
+body.bf-app .main-module [data-atama-banner] {
+    color: var(--gn-text);
+    background: color-mix(in srgb, var(--gn-warning) 10%, var(--gn-surface)) !important;
+    border-color: color-mix(in srgb, var(--gn-warning) 40%, var(--gn-surface)) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+body.bf-app [data-atama-banner] > div,
+body.bf-app [data-atama-banner] > div strong { color: var(--gn-text); }
+body.bf-app [data-atama-banner] > div strong { color: var(--gn-warning-text); }
+body.bf-app [data-atama-banner] button {
+    color: #FFFFFF;
+    background: var(--gn-primary);
+    border-radius: 6px;
+    font-weight: 500;
+}
+body.bf-app [data-atama-banner] button:hover { background: var(--gn-primary-hover); box-shadow: var(--gn-glow); }
+
+/* Tek araç ekleme formundaki Özmal / Taşeron seçimi */
+body.bf-app [data-yeni-mulkiyet] {
+    border-radius: 12px;
+    border: 1px solid var(--gn-border) !important;
+    background: var(--gn-surface) !important;
+}
+body.bf-app [data-yeni-mulkiyet] > div:first-child { color: var(--gn-text) !important; }
+body.bf-app [data-yeni-mulkiyet] > div:last-child { color: var(--gn-text-2) !important; }
+body.bf-app [data-yeni-mulkiyet].border-blue-500 {
+    border-color: var(--gn-primary) !important;
+    background: var(--gn-primary-soft) !important;
+    box-shadow: 0 0 0 3px var(--gn-primary-ring);
+}
+body.bf-app [data-yeni-mulkiyet].border-blue-500 > div:first-child { color: var(--gn-primary-hover) !important; }
+
+/* ── 11. Koyu tema ve modüllere özel vurgu renkleri ───────────────────── */
+:root,
+:root.dark {
+    --bf-primary: var(--gn-primary);
+    --ew-accent: var(--gn-primary);
+}
+html body.bf-app,
+html.dark body.bf-app {
+    --ui-accent: var(--gn-primary);
+    --ui-on-accent: #FFFFFF;
+}
+.dark .sidebar .nav-link.active {
+    box-shadow: inset 3px 0 0 var(--gn-primary) !important;
+}
+.dark .sidebar .nav-link.active svg { stroke: var(--gn-primary-hover); }
+.dark :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--gn-primary); }
+
+.fleet-bulk-footer #fleet-bulk-save { border-color: var(--gn-primary); background: var(--gn-primary); }
+.fleet-bulk-footer #fleet-bulk-save:hover { background: var(--gn-primary-hover); box-shadow: var(--gn-glow); }
+
+.ew-dialog button:hover,
+.ew-tabs button[aria-selected="true"] { border-color: var(--gn-primary); }
+.ew-dialog input:focus-visible { outline-color: var(--gn-primary); }
+.ew-tabs button[aria-selected="true"],
+.ew-toolbar #ew-build { background: var(--gn-primary); border-color: var(--gn-primary); }
+.ew-search-result small { color: var(--gn-link); }
+.ew-dialog input[type="checkbox"] { accent-color: var(--gn-primary); }
+#module-calisma-dosyalari .ew-start-card small { color: var(--gn-link); }
+
+/* ── 12. Giriş ekranı ─────────────────────────────────────────────────── */
+.auth-overlay {
+    background: var(--gn-bg) !important;
+}
+.auth-overlay::before {
+    /* Genesis'te tek süs: hafif nokta ızgarası */
+    opacity: 1;
+    background-image: radial-gradient(rgba(10, 10, 10, .07) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+.auth-shell {
+    border: 1px solid var(--gn-border) !important;
+    border-radius: 12px !important;
+    background: var(--gn-surface) !important;
+    box-shadow: none !important;
+}
+.auth-login-area { background: var(--gn-surface) !important; }
+.auth-login-card .auth-kicker { color: var(--gn-text-2) !important; font-weight: 600 !important; }
+.auth-login-card h2 {
+    color: var(--gn-text) !important;
+    font-family: var(--gn-font-display) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.035em !important;
+}
+.auth-login-subtitle,
+.auth-remember { color: var(--gn-text-2) !important; }
+.auth-field label { color: var(--gn-text) !important; font-weight: 500 !important; }
+/* style.css ':root:not(.dark) input' ve ios-mobile.css alan kuralları '!important'; daha özgül seçici */
+html body .auth-shell .auth-input,
+html body .auth-shell .auth-password-wrap .auth-input {
+    border: 1px solid var(--gn-border) !important;
+    border-radius: 6px !important;
+    background: var(--gn-surface) !important;
+    color: var(--gn-text) !important;
+    font-size: 14px !important;
+}
+html body .auth-shell .auth-input::placeholder { color: var(--gn-muted) !important; }
+html body .auth-shell .auth-input:focus {
+    border-color: var(--gn-primary) !important;
+    box-shadow: 0 0 0 3px var(--gn-primary-ring) !important;
+}
+.auth-remember input { accent-color: var(--gn-primary) !important; }
+.auth-submit {
+    border-radius: 6px !important;
+    background: var(--gn-primary) !important;
+    color: #FFFFFF !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+}
+.auth-submit:hover:not(:disabled) {
+    background: var(--gn-primary-hover) !important;
+    box-shadow: var(--gn-glow) !important;
+    transform: translateY(-1px);
+}
+.auth-submit:disabled { opacity: .55 !important; }
+.auth-help { color: var(--gn-muted) !important; }
+.auth-error { border-radius: 6px !important; color: var(--gn-error-text) !important; }
+
+.auth-context {
+    color: #FAFAFA;
+    background: #0A0A0A !important;
+}
+.auth-context::after { display: none; }
+.auth-context-chip { color: #A1A1AA; border-color: #26262D !important; border-radius: 9999px; }
+.auth-context h1 { font-family: var(--gn-font-display); letter-spacing: -0.04em; }
+.auth-context h1 em { color: #A1A1AA; }
+.auth-context-list div { color: #D4D4D8; border-color: #26262D !important; }
+.auth-context-list svg { color: #A1A1AA; }
+.auth-context > p { color: #8A8A93; }
+.auth-context > p span { background: var(--gn-success); box-shadow: 0 0 0 4px rgba(16, 185, 129, .15); }
+
+:root.dark .auth-overlay::before { background-image: radial-gradient(rgba(255, 255, 255, .06) 1px, transparent 1px); }
+/* auth-v2.css koyu tema kuralları daha özgül; aynı Genesis değerlerini koyu temada da uygula */
+:root.dark .auth-overlay,
+[data-theme="dark"] .auth-overlay { background: var(--gn-bg) !important; }
+:root.dark .auth-shell,
+:root.dark .auth-login-area,
+[data-theme="dark"] .auth-shell,
+[data-theme="dark"] .auth-login-area {
+    border-color: var(--gn-border) !important;
+    background: var(--gn-surface) !important;
+}
+:root.dark .auth-login-card h2,
+[data-theme="dark"] .auth-login-card h2,
+:root.dark .auth-field label,
+[data-theme="dark"] .auth-field label { color: var(--gn-text) !important; }
+:root.dark body .auth-shell .auth-input,
+[data-theme="dark"] body .auth-shell .auth-input {
+    border-color: var(--gn-border) !important;
+    background: var(--gn-surface-alt) !important;
+    color: var(--gn-text) !important;
+}
+:root.dark .auth-context { border-left: 1px solid var(--gn-border); }
+:root.dark .auth-password-toggle:hover { background: var(--gn-surface-alt) !important; }

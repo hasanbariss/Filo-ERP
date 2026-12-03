@@ -69,6 +69,7 @@ const webFiles = [
   'feedback-ui.css',
   'interface-polish.css',
   'hakedis-panel.css',
+  'genesis-theme.css',
   'interface-polish.js',
   'ui-manager.js',
   'whatsapp-reporter.js',

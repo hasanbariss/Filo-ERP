@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Filo Yönetimi">
-    <meta name="theme-color" content="#f3f4f2">
+    <meta name="theme-color" content="#FAFAFA">
     <script>
         try {
             document.documentElement.classList.toggle('dark', localStorage.getItem('baris-flow-web-theme-v3') === 'dark');
@@ -71,7 +71,7 @@
                         'border-dim': 'hsl(var(--border-dim))',
                     },
                     fontFamily: {
-                        sans: ['Outfit', 'Inter', 'system-ui', 'sans-serif'],
+                        sans: ['DM Sans', 'Inter', 'system-ui', 'sans-serif'],
                     },
                     borderRadius: {
                         'xl': '1rem',
@@ -163,6 +163,13 @@
 <link rel="stylesheet" href="feedback-ui.css?v=1.0.0">
 <link rel="stylesheet" href="interface-polish.css?v=1.1.0">
 <link rel="stylesheet" href="hakedis-panel.css?v=2.0.2">
+<!-- Genesis tasarım katmanı: yazı tipleri + tema (en son yüklenir) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@500,600,700&display=swap">
+<link rel="stylesheet" href="genesis-theme.css?v=1.0.0">
 </head>
 
 <body class="bf-app">
