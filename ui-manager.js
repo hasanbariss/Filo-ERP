@@ -972,10 +972,26 @@ window.openModal = function (title, id = null, extra = null) {
     
     let content = '';
 
-    if (title === 'Yeni Araç Ekle') {
+    if (title === 'Yeni Araç Ekle' || title === 'Yeni Taşeron Kaydı') {
+        // Tek araç ekleme formu: Özmal / Taşeron formun içinde seçilir
+        const baslangicMulkiyet = title === 'Yeni Taşeron Kaydı' ? 'TAŞERON' : 'ÖZMAL';
         content = `
-                    <p class="text-sm text-gray-400 mb-8">Mevcut araç tablosuna yeni bir araç kaydı eklemek için lütfen aşağıdaki alanları eksiksiz doldurunuz.</p>
+                    <p class="text-sm text-gray-400 mb-6">Yeni araç kaydı. Önce aracın Özmal mı Taşeron mu olduğunu seçin.</p>
                     <div class="space-y-6">
+                        <div>
+                            <span class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Sahiplik *</span>
+                            <input type="hidden" id="arac-mulkiyet" value="${baslangicMulkiyet}">
+                            <div class="grid grid-cols-2 gap-3">
+                                <button type="button" data-yeni-mulkiyet="ÖZMAL" onclick="window.setYeniAracMulkiyet('ÖZMAL')" class="rounded-2xl border border-white/10 px-4 py-3 text-left transition-all">
+                                    <div class="text-sm font-black text-white">Özmal</div>
+                                    <div class="text-[11px] text-gray-400 mt-0.5">Kendi aracımız</div>
+                                </button>
+                                <button type="button" data-yeni-mulkiyet="TAŞERON" onclick="window.setYeniAracMulkiyet('TAŞERON')" class="rounded-2xl border border-white/10 px-4 py-3 text-left transition-all">
+                                    <div class="text-sm font-black text-white">Taşeron</div>
+                                    <div class="text-[11px] text-gray-400 mt-0.5">Dışarıdan çalışan araç</div>
+                                </button>
+                            </div>
+                        </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Plaka</label>
                             <input type="text" id="arac-plaka" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium" placeholder="Plaka Giriniz">
@@ -997,12 +1013,6 @@ window.openModal = function (title, id = null, extra = null) {
                         </div>
                         <div class="grid grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Mülkiyet Durumu</label>
-                                <select id="arac-mulkiyet" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium appearance-none">
-                                    <option value="ÖZMAL">ÖZMAL</option>
-                                </select>
-                            </div>
-                            <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Araç Sınıfı</label>
                                 <select id="arac-sinifi" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium appearance-none">
                                     <option value="">Sınıflandırılmamış</option>
@@ -1013,8 +1023,7 @@ window.openModal = function (title, id = null, extra = null) {
                                     <option value="DİĞER">Diğer</option>
                                 </select>
                             </div>
-                        </div>
-                        <div>
+                            <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Belge Türü</label>
                                 <select id="arac-belge" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium appearance-none">
                                     <option value="Yok">Yok</option>
@@ -1023,9 +1032,31 @@ window.openModal = function (title, id = null, extra = null) {
                                     <option value="U-ETDS">U-ETDS Sistemi</option>
                                     <option value="Diğer">Diğer</option>
                                 </select>
+                            </div>
+                        </div>
+                        <div id="arac-taseron-alani" class="hidden rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4 space-y-4">
+                            <p class="text-[10px] font-black uppercase tracking-widest text-blue-300">Taşeron bilgileri</p>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Araç Sahibi / Firma *</label>
+                                <input type="text" id="arac-firma" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium" placeholder="Sahibin adı ya da firma unvanı">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Anlaşılan Ücret (₺)</label>
+                                    <input type="number" id="arac-kira" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium" placeholder="0.00">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Şoför</label>
+                                    <select id="arac-sofor" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium"></select>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 `;
+        setTimeout(() => {
+            window.setYeniAracMulkiyet(baslangicMulkiyet);
+            loadSelectOptions('arac-sofor', 'soforler', 'id', 'ad_soyad');
+        }, 50);
     } else if (title === 'Yeni Şoför Ekle') {
         content = `
                     <div class="space-y-6">
@@ -1300,37 +1331,6 @@ window.openModal = function (title, id = null, extra = null) {
                     </div>
                 `;
         setTimeout(() => loadSelectOptions('taseron-arac', 'araclar', 'id', 'plaka', 'mulkiyet_durumu', ['TAŞERON']), 50);
-    } else if (title === 'Yeni Taşeron Kaydı') {
-        content = `
-                    <p class="text-sm text-gray-400 mb-8">Sisteme yeni bir dış tedarikçi (taşeron) aracı ve sahibi kaydedin.</p>
-                    <div class="space-y-6">
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Araç Plakası *</label>
-                                <input type="text" id="taseron-yeni-plaka" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium" placeholder="34 ABC 123">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Firma / Sahip Adı *</label>
-                                <input type="text" id="taseron-yeni-firma" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium" placeholder="Lojistik A.Ş.">
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Marka / Model</label>
-                                <input type="text" id="taseron-yeni-marka" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium" placeholder="Mercedes Axor">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Kira Bedeli (₺)</label>
-                                <input type="number" id="taseron-yeni-kira" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium" placeholder="0.00">
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Görevli Şoför</label>
-                            <select id="taseron-yeni-sofor" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium"></select>
-                        </div>
-                    </div>
-                `;
-        setTimeout(() => loadSelectOptions('taseron-yeni-sofor', 'soforler', 'id', 'ad_soyad'), 50);
     } else if (title === 'Yeni Müşteri Ekle') {
         content = `
                     <p class="text-sm text-gray-400 mb-8">Kurumsal müşteri ve iş ortağı bilgilerini detaylı olarak kaydedin.</p>
@@ -2827,6 +2827,20 @@ window.openModal = function (title, id = null, extra = null) {
     }
 }
 // filterCol: sütun adı, filterVals: string[] — birden fazla değerle in() filtresi uygular
+// Tek araç ekleme formunda Özmal / Taşeron seçimi
+window.setYeniAracMulkiyet = function (mulkiyet) {
+    const input = document.getElementById('arac-mulkiyet');
+    if (!input) return;
+    input.value = mulkiyet === 'TAŞERON' ? 'TAŞERON' : 'ÖZMAL';
+    document.querySelectorAll('[data-yeni-mulkiyet]').forEach(btn => {
+        const active = btn.dataset.yeniMulkiyet === input.value;
+        btn.classList.toggle('border-blue-500', active);
+        btn.classList.toggle('bg-blue-500/10', active);
+        btn.classList.toggle('border-white/10', !active);
+    });
+    document.getElementById('arac-taseron-alani')?.classList.toggle('hidden', input.value !== 'TAŞERON');
+};
+
 async function loadSelectOptions(selectId, table, valueField, textField, filterCol = null, filterVals = null) {
     const sel = document.getElementById(selectId);
     if (!sel || window.supabaseUrl === 'YOUR_SUPABASE_URL') return;

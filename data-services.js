@@ -125,22 +125,33 @@ window.saveDataAndClose = async function (event, keepOpen = false) {
             throw new Error("Lütfen index.html içerisindeki Supabase URL ve KEY değerlerini kendi projenize göre girin. Aksi halde veritabanı bağlantısı kurulamaz!");
         }
 
-        if (formTitle === 'Yeni Araç Ekle') {
+        if (formTitle === 'Yeni Araç Ekle' || formTitle === 'Yeni Taşeron Kaydı') {
+            // Tek araç ekleme formu: Özmal ya da Taşeron formun içinde seçilir
             let plaka = document.getElementById('arac-plaka').value;
             const marka = document.getElementById('arac-marka').value;
-            const mulkiyet = document.getElementById('arac-mulkiyet').value;
+            const mulkiyet = document.getElementById('arac-mulkiyet').value === 'TAŞERON' ? 'TAŞERON' : 'ÖZMAL';
             const arac_sinifi = document.getElementById('arac-sinifi')?.value || null;
             const belge_turu = document.getElementById('arac-belge').value;
             const sirket = document.getElementById('arac-sirket').value;
+            const kayit = { plaka: null, marka_model: marka, mulkiyet_durumu: mulkiyet, arac_sinifi, belge_turu, sirket };
+            if (mulkiyet === 'TAŞERON') {
+                const firma_adi = document.getElementById('arac-firma')?.value?.trim();
+                if (!plaka || !firma_adi) throw new Error("Taşeron araç için plaka ve araç sahibi / firma zorunludur.");
+                kayit.firma_adi = firma_adi;
+                kayit.kira_bedeli = parseFloat(document.getElementById('arac-kira')?.value) || 0;
+                kayit.sofor_id = document.getElementById('arac-sofor')?.value || null;
+            }
             if (!plaka) throw new Error("Plaka zorunludur.");
-            plaka = await prepareUniquePlate(plaka);
-            let { error } = await window.supabaseClient.from('araclar').insert([{ plaka, marka_model: marka, mulkiyet_durumu: mulkiyet, arac_sinifi, belge_turu, sirket }]);
+            kayit.plaka = await prepareUniquePlate(plaka);
+            let { error } = await window.supabaseClient.from('araclar').insert([kayit]);
             if (error && /arac_sinifi|column|schema cache/i.test(error.message || '')) {
-                const fallback = await window.supabaseClient.from('araclar').insert([{ plaka, marka_model: marka, mulkiyet_durumu: mulkiyet, belge_turu, sirket }]);
+                const { arac_sinifi: _sinif, ...fallbackKayit } = kayit;
+                const fallback = await window.supabaseClient.from('araclar').insert([fallbackKayit]);
                 error = fallback.error;
             }
             if (error) throw error;
             if (typeof fetchAraclar === 'function') fetchAraclar();
+            if (typeof fetchTaseronlar === 'function') fetchTaseronlar();
         } else if (formTitle === 'Araç Güncelle') {
             const id = document.getElementById('edit-arac-id').value;
             let plaka = document.getElementById('edit-arac-plaka').value;
@@ -293,20 +304,6 @@ window.saveDataAndClose = async function (event, keepOpen = false) {
             }]);
             if (error) throw error;
             if (typeof fetchTaseronFinans === 'function') fetchTaseronFinans();
-        } else if (formTitle === 'Yeni Taşeron Kaydı') {
-            let plaka = document.getElementById('taseron-yeni-plaka').value;
-            const firma_adi = document.getElementById('taseron-yeni-firma').value;
-            const marka_model = document.getElementById('taseron-yeni-marka').value;
-            const kira_bedeli = parseFloat(document.getElementById('taseron-yeni-kira').value) || 0;
-            const sofor_id = document.getElementById('taseron-yeni-sofor').value;
-
-            if (!plaka || !firma_adi) throw new Error("Plaka ve firma adı zorunludur.");
-            plaka = await prepareUniquePlate(plaka);
-            const { error } = await window.supabaseClient.from('araclar').insert([{
-                plaka, firma_adi, marka_model, kira_bedeli, sofor_id: sofor_id || null, mulkiyet_durumu: 'TAŞERON'
-            }]);
-            if (error) throw error;
-            if (typeof fetchTaseronlar === 'function') fetchTaseronlar();
         } else if (formTitle === 'Yeni Müşteri Ekle') {
             const ad = document.getElementById('musteri-ad').value;
             const vergi_no_daire = document.getElementById('musteri-vergi').value;
