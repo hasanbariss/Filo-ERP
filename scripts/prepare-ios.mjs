@@ -49,6 +49,7 @@ const webFiles = [
   'bf-search.css',
   'bf-search.js',
   'bf-skeleton.js',
+  'bf-alerts.js',
   'bf-unified.css',
   'bf-fuel.css',
   'bf-factory.css',
