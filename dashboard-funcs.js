@@ -1,3 +1,10 @@
+// Para yazımı: eksi tutarlarda işaret ₺'den önce gelir (-₺1.250 — "₺-1.250" değil).
+function bfFormatTL(value, locale, options) {
+    const n = typeof value === 'number' ? value : Number(value);
+    if (!Number.isFinite(n)) return '₺' + String(value);
+    return (n < 0 ? '-' : '') + '₺' + Math.abs(n).toLocaleString(locale || 'tr-TR', options);
+}
+
 // ============================================================
 // DASHBOARD-FUNCS.JS — Genel Bakış Modülü
 // Tamamen yeniden yazıldı — biten poliçe tablosu dahil
@@ -16,7 +23,7 @@ function _fmt(v) {
     return '₺' + new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(v || 0);
 }
 function _fmtFull(v) {
-    return '₺' + parseFloat(v || 0).toLocaleString('tr-TR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+    return bfFormatTL(parseFloat(v || 0), 'tr-TR', { minimumFractionDigits:2, maximumFractionDigits:2 });
 }
 
 // ─── Yardımcı: Tarih formatlı (TR) ───────────────────────────
@@ -1326,7 +1333,7 @@ async function _renderMainChart() {
                             labels: ['Yakıt','Bakım','Maaş'],
                             datasets: [{ data:[dYakit, dBakim, dMaas], backgroundColor:['#f97316','#3b82f6','#a855f7'], borderWidth:0, cutout:'80%' }]
                         },
-                        options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false }, tooltip: { backgroundColor: 'rgba(13,15,17,0.95)', callbacks: { label: ctx => ` ${ctx.dataset.label}: ₺${ctx.parsed.toLocaleString('tr-TR')}` } } } }
+                        options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false }, tooltip: { backgroundColor: 'rgba(13,15,17,0.95)', callbacks: { label: ctx => ` ${ctx.dataset.label}: ${bfFormatTL(ctx.parsed, 'tr-TR')}` } } } }
                     });
                 }
             }
@@ -1382,7 +1389,7 @@ async function _renderMainChart() {
                         titleColor: '#9ca3af',
                         bodyColor: '#f3f4f6',
                         callbacks: {
-                            label: ctx => ` ${ctx.dataset.label}: ₺${ctx.parsed.y.toLocaleString('tr-TR')}`
+                            label: ctx => ` ${ctx.dataset.label}: ${bfFormatTL(ctx.parsed.y, 'tr-TR')}`
                         }
                     }
                 },

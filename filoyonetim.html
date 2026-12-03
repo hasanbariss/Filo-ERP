@@ -52,9 +52,9 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
     <link rel="stylesheet" href="style.css?v=2.0.6">
-    <link rel="stylesheet" href="ios-mobile.css">
-    <link rel="stylesheet" href="design-system.css?v=2.0.16">
-    <link rel="stylesheet" href="web-premium.css?v=3.2.0">
+    <link rel="stylesheet" href="ios-mobile.css?v=1.0.1">
+    <link rel="stylesheet" href="design-system.css?v=2.0.17">
+    <link rel="stylesheet" href="web-premium.css?v=3.2.1">
     <link rel="stylesheet" href="web-executive.css?v=2.0.19">
     <link rel="stylesheet" href="fleet-bulk-edit.css?v=1.0.1">
     <link rel="stylesheet" href="auth-v2.css?v=1.0.0">
@@ -825,14 +825,14 @@
                             <div class="contractor-filter-row">
                                 <input type="text" id="taseron-hakedis-search" placeholder="Plaka Ara..." oninput="if(typeof fetchTaseronHakedis === 'function') fetchTaseronHakedis()"
                                     class="contractor-control contractor-control-search">
-                                <select id="taseron-hakedis-month" onchange="fetchTaseronHakedis()" aria-label="Hakediş dönemi"
+                                <select id="taseron-hakedis-month" data-month-picker onchange="fetchTaseronHakedis()" aria-label="Hakediş dönemi"
                                     class="contractor-control">
                                     <option value="">Dönem seçin</option>
                                 </select>
                                 <!-- Bölge Filtresi -->
                                 <select id="taseron-hakedis-bolge" onchange="fetchTaseronHakedis()" aria-label="Hakediş bölgesi"
                                     class="contractor-control">
-                                    <option value="">🌍 Tüm Bölgeler</option>
+                                    <option value="">Tüm Bölgeler</option>
                                     <option value="İzmir">🔵 İzmir</option>
                                     <option value="Manisa">🟠 Manisa</option>
                                 </select>
@@ -1592,7 +1592,7 @@
                             <div class="cari-hakedis-controls progress-toolbar">
                                 <input type="text" id="taseron-finans-search" placeholder="Firma, plaka veya şoför ara" oninput="if(typeof fetchTaseronFinans === 'function') fetchTaseronFinans()"
                                     class="bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-white outline-none focus:border-orange-500 w-32">
-                                <select id="filter-cari-hakedis-ay" onchange="fetchTaseronFinans()" aria-label="Cari hakediş dönemi"
+                                <select id="filter-cari-hakedis-ay" data-month-picker onchange="fetchTaseronFinans()" aria-label="Cari hakediş dönemi"
                                     class="bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-white outline-none focus:border-orange-500 font-bold cursor-pointer transition-all hover:border-white/20">
                                     <option value="">Dönem seçin</option>
                                 </select>
@@ -2229,15 +2229,15 @@
                 <div id="report-consumption-segments" class="report-consumption-segments" aria-label="Araç sınıfına göre yakıt tüketimi"></div>
                 <div class="dashboard-card report-workspace p-0 overflow-hidden">
                     <div class="report-tabs flex overflow-x-auto gap-1 p-3 bg-white/5 border-b border-white/10 flex-nowrap" style="scrollbar-width:none;-webkit-overflow-scrolling:touch;">
-                        <button id="rapor-tab-genel" onclick="window.switchRaporTab('genel')" class="rapor-tab-btn active px-4 py-2 text-sm font-bold rounded-lg bg-orange-500 text-white shadow-lg transition-all whitespace-nowrap flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4"></i>Genel Ozet</button>
+                        <button id="rapor-tab-genel" onclick="window.switchRaporTab('genel')" class="rapor-tab-btn active px-4 py-2 text-sm font-bold rounded-lg bg-orange-500 text-white shadow-lg transition-all whitespace-nowrap flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4"></i>Genel Özet</button>
                         <button id="rapor-tab-arac" onclick="window.switchRaporTab('arac')" class="rapor-tab-btn px-4 py-2 text-sm font-bold rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all whitespace-nowrap flex items-center gap-2"><i data-lucide="truck" class="w-4 h-4"></i>Araç Kârlılığı</button>
                         <button id="rapor-tab-personel" onclick="window.switchRaporTab('personel')" class="rapor-tab-btn px-4 py-2 text-sm font-bold rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all whitespace-nowrap flex items-center gap-2"><i data-lucide="users" class="w-4 h-4"></i>Personel</button>
-                        <button id="rapor-tab-musteri" onclick="window.switchRaporTab('musteri')" class="rapor-tab-btn px-4 py-2 text-sm font-bold rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all whitespace-nowrap flex items-center gap-2"><i data-lucide="building-2" class="w-4 h-4"></i>Musteri/Sefer</button>
+                        <button id="rapor-tab-musteri" onclick="window.switchRaporTab('musteri')" class="rapor-tab-btn px-4 py-2 text-sm font-bold rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all whitespace-nowrap flex items-center gap-2"><i data-lucide="building-2" class="w-4 h-4"></i>Müşteri/Sefer</button>
                         <button id="rapor-tab-cari" onclick="window.switchRaporTab('cari')" class="rapor-tab-btn px-4 py-2 text-sm font-bold rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all whitespace-nowrap flex items-center gap-2"><i data-lucide="briefcase" class="w-4 h-4"></i>Cari Bakiye</button>
                     </div>
                     <div id="rapor-content-genel" class="report-content block p-5">
                         <div class="flex items-center justify-between mb-4">
-                            <h3 class="font-bold text-sm">Gelir / Gider Karsilastirmasi</h3>
+                            <h3 class="font-bold text-sm">Gelir / Gider Karşılaştırması</h3>
                             <div class="flex gap-2">
                                 <button onclick="window.exportRaporExcel('genel')" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/20 rounded-lg text-xs font-bold transition-all"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>Excel</button>
                                 <button onclick="window.exportRaporPDF('genel')" class="flex items-center gap-2 px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-lg text-xs font-bold transition-all"><i data-lucide="file-text" class="w-3.5 h-3.5"></i>PDF</button>
@@ -3014,11 +3014,11 @@
 <script defer src="report-analytics.js?v=2.0.4"></script>
 <script defer src="interface-polish.js?v=2.0.0"></script>
 <script defer src="vehicle-deletion.js?v=1.0.0"></script>
-<script defer src="data-services.js?v=2.0.36"></script>
+<script defer src="data-services.js?v=2.0.37"></script>
 <script defer src="arac-atama.js?v=1.0.1"></script>
 <script defer src="personel-kart.js?v=1.0.0"></script>
 <script defer src="cari-kart.js?v=1.0.0"></script>
-<script defer src="report-comparison-ui.js?v=2.0.5"></script>
+<script defer src="report-comparison-ui.js?v=2.0.6"></script>
 <script defer src="ui-manager.js?v=2.0.27"></script>
 <script defer src="fuel-analytics-ui.js?v=2.0.7"></script>
 <script defer src="maintenance-tracking.js?v=1.0.0"></script>
@@ -3038,7 +3038,7 @@
 <!-- 5. FIXES -->
 <script defer src="sidebar-flyout.js?v=1.0.1"></script>
 <script defer src="app-fixes.js?v=2.0.4"></script>
-<script defer src="turkish-month-select.js?v=1.0.0"></script>
+<script defer src="turkish-month-select.js?v=1.0.1"></script>
 <script defer src="personnel-operations.js?v=1.0.1"></script>
 <script defer src="ios-mobile.js?v=2.0.3"></script>
 
@@ -3049,7 +3049,7 @@
 <script defer src="dikkan-import.js?v=1.0.1"></script>
 
 <!-- 7. DASHBOARD (en son yüklenir — tüm override'ları kazanır) -->
-<script defer src="dashboard-funcs.js?v=2.0.13"></script>
+<script defer src="dashboard-funcs.js?v=2.0.14"></script>
 
 <!-- 6. INITIALIZATION SCRIPT -->
 <script>

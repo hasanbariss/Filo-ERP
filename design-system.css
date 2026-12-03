@@ -3535,3 +3535,120 @@ body.mobile-preview-mode .mobile-primary-nav .nav-item svg {
     #arac-detay-overlay .ios-modal-body > .grid { grid-template-columns: minmax(0, 1fr); }
     #arac-detay-overlay .ios-modal-body > .flex.gap-2 { flex-direction: column; }
 }
+
+/* ── Ay seçici (turkish-month-select.js) ───────────────────────────── */
+.bf-month-picker { text-transform: none; letter-spacing: normal; position: relative; display: inline-flex; align-items: stretch; flex: 0 0 auto; height: var(--bf-control-height, 40px); border: 1px solid var(--bf-border); border-radius: var(--bf-radius-control, 10px); background: var(--bf-surface); box-shadow: var(--bf-shadow-xs); color: var(--bf-text-primary); font-family: var(--bf-font-ui, inherit); }
+.bf-month-picker > button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; }
+.bf-month-picker .bf-mp-step { width: 34px; color: var(--bf-text-secondary); }
+.bf-month-picker .bf-mp-label { font-size: 14px !important; font-weight: 650 !important; line-height: 1; }
+.bf-month-picker .bf-mp-step:first-child { border-radius: var(--bf-radius-control, 10px) 0 0 var(--bf-radius-control, 10px); }
+.bf-month-picker .bf-mp-step:nth-child(3) { border-radius: 0 var(--bf-radius-control, 10px) var(--bf-radius-control, 10px) 0; }
+.bf-month-picker .bf-mp-step:hover:not(:disabled), .bf-month-picker .bf-mp-trigger:hover { background: var(--bf-surface-soft); color: var(--bf-text-primary); }
+.bf-month-picker .bf-mp-step:disabled { opacity: .35; cursor: default; }
+.bf-month-picker .bf-mp-trigger { gap: 8px; min-width: 132px; padding: 0 10px; border-inline: 1px solid var(--bf-border); font-size: 14px !important; font-weight: 650; white-space: nowrap; }
+.bf-month-picker .bf-mp-trigger svg { color: var(--bf-flow-coral-600, #d9472f); flex: 0 0 auto; }
+.bf-month-picker button:focus-visible { outline: 2px solid var(--bf-flow-coral-600, #d9472f); outline-offset: -2px; }
+.bf-month-picker .bf-mp-pop { position: fixed; top: 0; left: 0; z-index: 10050; width: 264px; padding: 12px; border: 1px solid var(--bf-border); border-radius: var(--bf-radius-card, 14px); background: var(--bf-surface); box-shadow: var(--bf-shadow-md, 0 12px 32px #0002); }
+.bf-month-picker .bf-mp-pop[hidden] { display: none; }
+.bf-month-picker .bf-mp-year { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.bf-month-picker .bf-mp-year strong { font-size: 15px; font-weight: 750; }
+.bf-month-picker .bf-mp-ystep { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid var(--bf-border); border-radius: 8px; background: transparent; color: var(--bf-text-secondary); cursor: pointer; }
+.bf-month-picker .bf-mp-ystep:hover:not(:disabled) { background: var(--bf-surface-soft); color: var(--bf-text-primary); }
+.bf-month-picker .bf-mp-ystep:disabled { opacity: .35; cursor: default; }
+.bf-month-picker .bf-mp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.bf-month-picker .bf-mp-month { height: 38px; border: 1px solid transparent; border-radius: 9px; background: var(--bf-surface-soft); color: var(--bf-text-primary); font: 600 13px/1 var(--bf-font-ui, inherit) !important; cursor: pointer; }
+.bf-month-picker .bf-mp-month:hover:not(:disabled) { border-color: var(--bf-border); background: var(--bf-surface-subtle, var(--bf-surface-soft)); }
+.bf-month-picker .bf-mp-month.is-current { border-color: var(--bf-flow-coral-600, #d9472f); }
+.bf-month-picker .bf-mp-month.is-selected { border-color: transparent; background: var(--bf-flow-coral-600, #d9472f); color: #fff; }
+.bf-month-picker .bf-mp-month:disabled { opacity: .35; cursor: default; }
+.bf-month-picker .bf-mp-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
+.bf-month-picker .bf-mp-today { padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--bf-flow-coral-600, #d9472f); font: 650 13px/1 var(--bf-font-ui, inherit) !important; cursor: pointer; }
+.bf-month-picker .bf-mp-today:hover { background: var(--bf-surface-soft); }
+@media (max-width: 640px) {
+  .bf-month-picker { width: 100%; grid-column: 1 / -1; min-width: 0; }
+  .bf-month-picker .bf-mp-trigger { flex: 1 1 auto; min-width: 0; }
+  .bf-month-picker .bf-mp-step { width: 44px; }
+  .bf-month-picker .bf-mp-pop { width: min(300px, calc(100vw - 32px)); }
+}
+
+/* ── Okunurluk: sekme panel başlıkları ve Cari Hakediş araç çubuğu ─────── */
+body.bf-app .progress-panel-head h3,
+body.bf-app .receivables-panel-head h3 { font-size: 15px; line-height: 1.3; }
+body.bf-app .progress-panel-head p,
+body.bf-app .receivables-panel-head p { font-size: 12px; line-height: 1.4; }
+body.bf-app #content-taseron-finans .progress-panel-head { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 16px; }
+body.bf-app #content-taseron-finans .progress-toolbar { flex: 1 1 auto; justify-content: flex-start; flex-wrap: wrap; }
+body.bf-app #content-taseron-finans .progress-toolbar input,
+body.bf-app #content-taseron-finans .progress-toolbar select,
+body.bf-app #content-taseron-finans .progress-toolbar button:not(.bf-mp-month):not(.bf-mp-today) { min-height: 38px; border-radius: 8px; font-size: 13px; }
+body.bf-app #content-taseron-finans .progress-toolbar .erp-result-count { margin-left: auto; }
+
+/* ── Mobil üst bar: tek satır (menü · şirket · tema · kullanıcı) ───────── */
+@media (max-width: 768px) {
+  body.bf-app .bf-topbar { flex-wrap: nowrap !important; align-items: center !important; min-height: 60px; }
+  body.bf-app .bf-topbar .bf-topbar-company { display: flex !important; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
+  body.bf-app .bf-topbar .bf-topbar-company strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.bf-app .bf-topbar .bf-topbar-company svg { flex: 0 0 auto; width: 16px; height: 16px; }
+  body.bf-app .bf-topbar .page-actions { flex: 0 0 auto; flex-wrap: nowrap !important; width: auto !important; margin-left: auto; gap: 6px; align-items: center; }
+  body.bf-app .bf-topbar .bf-topbar-date { display: none !important; }
+  body.bf-app .bf-topbar .bf-topbar-tool,
+  body.bf-app .bf-topbar .bf-user-menu { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: 0 0 auto; }
+}
+
+/* Eski mobil koyu tema kuralı (ios-mobile.css) açık temada ikincil düğmeleri koyu griye boyuyordu. */
+@media (max-width: 768px) {
+  :root:not(.dark) .main-module button[class*="bg-white/5"],
+  :root:not(.dark) .main-module button[class*="bg-white/10"] { border: 1px solid var(--bf-border) !important; color: var(--bf-text-primary) !important; background: var(--bf-surface) !important; }
+}
+@media (max-width: 768px) {
+  /* ios-mobile.css başlıkları her temada #f2f4fa (beyaz) yapıyordu; açık temada okunmuyordu. */
+  :root:not(.dark) .main-module:not(.bf-dashboard) :is(h1, h2, h3, h4) { color: var(--bf-text-primary) !important; }
+}
+@media (max-width: 768px) {
+  /* Arama kutusundaki büyüteç simgesi yazının üstüne biniyordu. */
+  body.bf-app :is(.fleet-search, .fleet-schedule-search) input { padding-left: 38px !important; }
+  /* Özmal Çizelge: dar ekranda sütunlar eziliyordu; tablo yatay kaydırılır. */
+  body.bf-app .fleet-schedule-table-wrap { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+  body.bf-app .fleet-schedule-table { min-width: 760px; }
+  body.bf-app .fleet-schedule-table th { white-space: nowrap; writing-mode: horizontal-tb; }
+}
+@media (max-width: 768px) {
+  :root:not(.dark) .ios-module-control { border: 1px solid var(--bf-border); border-radius: 15px; background: var(--bf-surface); box-shadow: var(--bf-shadow-xs); }
+  :root:not(.dark) .ios-module-control-label { color: var(--bf-text-primary); }
+}
+
+/* Genel Bakış dönem kutusu: ay seçici kendi ‹ › düğmelerini getirdiği için eski düğmeler gizlenir. */
+.dashboard-reporting-period:has(.bf-month-picker) { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.dashboard-reporting-period:has(.bf-month-picker) > .btn-icon,
+.dashboard-reporting-period:has(.bf-month-picker) > svg { display: none !important; }
+
+/* ── Genel Bakış (telefon): masaüstü düzen kuralları yalnızca ≥769px tanımlıydı ── */
+@media (max-width: 768px) {
+  body.bf-app .bf-management-dashboard .dashboard-kpi-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 0 !important; padding: 14px 16px; }
+  body.bf-app .bf-management-dashboard .dashboard-kpi-icon { display: grid; width: 44px; height: 44px; place-items: center; margin: 0; border-radius: 50%; }
+  body.bf-app .bf-management-dashboard .dashboard-kpi-card > div { min-width: 0; }
+  body.bf-app .bf-management-dashboard .dashboard-kpi-card > div > span { display: block; color: var(--bf-text-secondary); font-size: 12px; }
+  body.bf-app .bf-management-dashboard .dashboard-kpi-card > div > strong { display: block; margin-top: 2px; color: var(--bf-text-primary); font-size: 22px; font-weight: 650; line-height: 1.15; }
+  body.bf-app .bf-management-dashboard .dashboard-kpi-card small { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; color: var(--bf-text-secondary); font-size: 11.5px; }
+  body.bf-app .bf-management-dashboard .dashboard-panel { padding: 14px 16px; }
+  body.bf-app .bf-management-dashboard .dashboard-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  body.bf-app .bf-management-dashboard .dashboard-panel-head h3 { font-size: 15px; }
+  body.bf-app .bf-management-dashboard .dashboard-panel-head p { margin-top: 2px; color: var(--bf-text-secondary); font-size: 12px; }
+  body.bf-app .bf-management-dashboard .panel-link { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; font-size: 12.5px; white-space: nowrap; }
+  body.bf-app .bf-management-dashboard .panel-link svg { width: 14px; height: 14px; }
+  body.bf-app .bf-management-dashboard .dashboard-operation-metrics { display: grid; gap: 0; }
+  body.bf-app .bf-management-dashboard .dashboard-operation-metrics article { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--bf-border); }
+  body.bf-app .bf-management-dashboard .dashboard-row-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: var(--bf-surface-soft); }
+  body.bf-app .bf-management-dashboard .dashboard-row-icon svg { width: 17px; height: 17px; }
+  body.bf-app .bf-management-dashboard .dashboard-operation-metrics article > div > span { display: block; color: var(--bf-text-secondary); font-size: 12px; }
+  body.bf-app .bf-management-dashboard .dashboard-operation-metrics article > div > strong { display: block; color: var(--bf-text-primary); font-size: 15px; }
+  body.bf-app .bf-management-dashboard .dashboard-operation-metrics em { font-style: normal; font-size: 11px; color: var(--bf-text-secondary); text-align: right; }
+  body.bf-app .bf-management-dashboard .dashboard-subsection { margin-top: 12px; }
+  body.bf-app .bf-management-dashboard .dashboard-finance-table-wrap,
+  body.bf-app .bf-management-dashboard .dashboard-recent-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  body.bf-app .bf-management-dashboard :is(.dashboard-finance-table, .dashboard-recent-table) { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 12.5px; }
+  body.bf-app .bf-management-dashboard :is(.dashboard-finance-table, .dashboard-recent-table) :is(th, td) { padding: 9px 8px; border-bottom: 1px solid var(--bf-border); text-align: left; white-space: nowrap; }
+  body.bf-app .bf-management-dashboard :is(.dashboard-finance-table, .dashboard-recent-table) th { color: var(--bf-text-secondary); font-size: 11px; font-weight: 650; }
+  body.bf-app .bf-management-dashboard .dashboard-finance-table tr.is-total td { font-weight: 700; }
+  body.bf-app .bf-management-dashboard .dashboard-finance-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; color: var(--bf-text-secondary); font-size: 12px; }
+}

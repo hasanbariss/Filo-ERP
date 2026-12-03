@@ -8,7 +8,7 @@
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char];
         });
     }
-    function fmtMoney(value) { return '₺' + Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function fmtMoney(value) { var n = Number(value || 0); return (n < 0 ? '-' : '') + '₺' + Math.abs(n).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function fmtNumber(value, digits) { return Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: digits || 0, maximumFractionDigits: digits || 0 }); }
     function setText(id, value) { var el = document.getElementById(id); if (el) el.textContent = value; }
     function changeMarkup(current, previous, inverse) {

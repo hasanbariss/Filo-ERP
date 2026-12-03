@@ -3,12 +3,12 @@
 // PWA offline destek + statik asset caching
 // ============================================================
 
-var CACHE_NAME = 'filo-erp-v1.0.86';
+var CACHE_NAME = 'filo-erp-v1.0.87';
 
 var STATIC_ASSETS = [
     '/filoyonetim.html',
     '/style.css',
-    '/design-system.css?v=2.0.16',
+    '/design-system.css?v=2.0.17',
     '/fleet-bulk-edit.css?v=1.0.1',
     '/config.js',
     '/sidebar-flyout.js?v=1.0.1',
@@ -25,7 +25,7 @@ var STATIC_ASSETS = [
     '/hakedis-calculations.js?v=1.0.1',
     '/teklif-management.js',
     '/fuel-analytics.js?v=2.0.4',
-    '/data-services.js?v=2.0.36',
+    '/data-services.js?v=2.0.37',
     '/ui-manager.js?v=2.0.27',
     '/fuel-analytics-ui.js?v=2.0.7',
     '/fleet-bulk-edit.js?v=1.0.2',
@@ -35,7 +35,7 @@ var STATIC_ASSETS = [
     '/maintenance-planner.js?v=1.0.0',
     '/app-fixes.js?v=2.0.4',
     '/ios-mobile.js?v=2.0.3',
-    '/dashboard-funcs.js?v=2.0.13',
+    '/dashboard-funcs.js?v=2.0.14',
     '/cache-manager.js',
     '/toast-manager.js?v=3.1.0',
     '/vehicle-deletion.js?v=1.0.0',

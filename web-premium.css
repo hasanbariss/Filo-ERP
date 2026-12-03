@@ -379,7 +379,7 @@
 
     .bf-data-table th,
     .factory-table th,
-    #module-taseron .contractor-table th,
+    .contractor-table th,
     .personnel-table th,
     .fleet-table th,
     .receivables-table th,
@@ -396,7 +396,7 @@
 
     .bf-data-table td,
     .factory-table td,
-    #module-taseron .contractor-table td,
+    .contractor-table td,
     .personnel-table td,
     .fleet-table td,
     .receivables-table td,
@@ -909,8 +909,8 @@
 
     /* Report and export data retain dense ERP utility with the Night Transit language. */
     #module-raporlar table, #module-finans table, #modal-taseron-detay-rapor table { font-variant-numeric: tabular-nums; }
-    #module-raporlar table thead th, #modal-taseron-detay-rapor table thead th { color: #82949f; border-color: var(--bf-border); background: #141f27; }
-    #module-raporlar table tbody td, #modal-taseron-detay-rapor table tbody td { color: #b7c4ca; border-color: rgba(67,84,95,.52); }
+    :root.dark #module-raporlar table thead th, :root.dark #modal-taseron-detay-rapor table thead th { color: #82949f; border-color: var(--bf-border); background: #141f27; }
+    :root.dark #module-raporlar table tbody td, :root.dark #modal-taseron-detay-rapor table tbody td { color: #b7c4ca; border-color: rgba(67,84,95,.52); }
     #module-raporlar table tbody tr:hover td, #modal-taseron-detay-rapor table tbody tr:hover td { background: rgba(61,199,223,.04); }
     #module-raporlar .text-green-400, #module-raporlar .text-emerald-400 { color: var(--bf-text-secondary); }
     #module-raporlar .text-red-400 { color: var(--bf-danger); }

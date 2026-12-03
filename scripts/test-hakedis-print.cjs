@@ -13,6 +13,9 @@ const assert = require('node:assert/strict');
         await page.addScriptTag({ path: process.cwd() + '/' + file });
     const source = fs.readFileSync('data-services.js', 'utf8');
     await page.addScriptTag({ content: source.slice(
+        source.indexOf('function bfFormatTL('), source.indexOf('\n}\n', source.indexOf('function bfFormatTL(')) + 3
+    ) });
+    await page.addScriptTag({ content: source.slice(
         source.indexOf('window.openCariHakedisDetay ='),
         source.indexOf('window.saveHakedisFiyatlar =')
     ) });

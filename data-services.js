@@ -1,3 +1,10 @@
+// Para yazımı: eksi tutarlarda işaret ₺'den önce gelir (-₺1.250 — "₺-1.250" değil).
+function bfFormatTL(value, locale, options) {
+    const n = typeof value === 'number' ? value : Number(value);
+    if (!Number.isFinite(n)) return '₺' + String(value);
+    return (n < 0 ? '-' : '') + '₺' + Math.abs(n).toLocaleString(locale || 'tr-TR', options);
+}
+
 // === GLOBAL BAĞLANTI KONTROLÜ ===
 window.checkSupabaseConnection = function () {
     if (!window.supabaseUrl || window.supabaseUrl === 'YOUR_SUPABASE_URL') {
@@ -2592,7 +2599,7 @@ async function fetchSoforler(sirketFilter) {
                     ${window.CompanyBranding.companyDisplayName(sofor.sirket)}
                 </span>` : '';
 
-            const maasText = sofor.aylik_maas ? `₺${Number(sofor.aylik_maas).toLocaleString('tr-TR')} <span class="text-[9px] text-gray-500 ml-1 font-normal uppercase">Aylık</span>`
+            const maasText = sofor.aylik_maas ? `${bfFormatTL(Number(sofor.aylik_maas), 'tr-TR')} <span class="text-[9px] text-gray-500 ml-1 font-normal uppercase">Aylık</span>`
                 : (sofor.gunluk_ucret ? `₺${sofor.gunluk_ucret} <span class="text-[9px] text-gray-500 ml-1 font-normal uppercase">Günlük</span>` : '<span class="text-gray-500 text-sm font-normal italic">Belirtilmedi</span>');
 
             const ehlHtml = sofor.ehliyet_sinifi ? `<span class="px-2 py-1 text-[9px] uppercase tracking-wider font-bold rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flexitems-center gap-1"><i data-lucide="credit-card" class="w-3 h-3"></i>${sofor.ehliyet_sinifi}</span>` : '';
@@ -2706,7 +2713,7 @@ async function fetchSoforler(sirketFilter) {
 
             if (listBody) {
                 const tr = document.createElement('tr');
-                const salaryValue = sofor.aylik_maas ? `₺${Number(sofor.aylik_maas).toLocaleString('tr-TR')}` : (sofor.gunluk_ucret ? `₺${Number(sofor.gunluk_ucret).toLocaleString('tr-TR')}` : '—');
+                const salaryValue = sofor.aylik_maas ? `${bfFormatTL(Number(sofor.aylik_maas), 'tr-TR')}` : (sofor.gunluk_ucret ? `${bfFormatTL(Number(sofor.gunluk_ucret), 'tr-TR')}` : '—');
                 const salaryPeriod = sofor.aylik_maas ? 'Aylık' : (sofor.gunluk_ucret ? 'Günlük' : 'Belirtilmedi');
                 tr.dataset.fleetDriverSearch = personnelSearch;
                 tr.dataset.fleetDriverCompany = sofor.sirket || '';
@@ -3111,7 +3118,7 @@ async function fetchTaseronFinans() {
         tbody.innerHTML = '';
         if (rows.length === 0) {
             tbody.innerHTML = '<tr><td colspan="6"><div class="progress-state"><i data-lucide="file-search"></i><strong>Seçilen kriterlere uygun hakediş kaydı bulunamadı.</strong><p>Filtreleri değiştirerek tekrar deneyin.</p></div></td></tr>';
-            const fmt = v => '₺' + Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 0 });
+            const fmt = v => bfFormatTL(Number(v), 'tr-TR', { maximumFractionDigits: 0 });
             const elBrut = document.getElementById('fin-kpi-brut'); if (elBrut) elBrut.textContent = fmt(0);
             const elYakit = document.getElementById('fin-kpi-yakit'); if (elYakit) elYakit.textContent = fmt(0);
             const elNet = document.getElementById('fin-kpi-net'); if (elNet) elNet.textContent = fmt(0);
@@ -3200,9 +3207,9 @@ async function fetchTaseronFinans() {
                         <span class="work-summary-item"><strong>${group.mesai}</strong><span>Mesai</span></span>
                     </div>
                 </td>
-                <td class="cari-card-money is-gross" data-label="Brüt Hizmet"><strong>₺${group.brut.toLocaleString('tr-TR', {minimumFractionDigits:2})}</strong></td>
-                <td class="cari-card-money is-deduction" data-label="Yakıt Kesintisi"><strong>-₺${group.yakit.toLocaleString('tr-TR', {minimumFractionDigits:2})}</strong></td>
-                <td class="cari-card-money cari-card-net${net < 0 ? ' is-negative' : ''}" data-label="Net Hakediş"><strong>₺${net.toLocaleString('tr-TR', {minimumFractionDigits:2})}</strong></td>
+                <td class="cari-card-money is-gross" data-label="Brüt Hizmet"><strong>${bfFormatTL(group.brut, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
+                <td class="cari-card-money is-deduction" data-label="Yakıt Kesintisi"><strong>-${bfFormatTL(group.yakit, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
+                <td class="cari-card-money cari-card-net${net < 0 ? ' is-negative' : ''}" data-label="Net Hakediş"><strong>${bfFormatTL(net, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
                 <td class="cari-card-detail" data-label="Detaylar">
                     ${isSingle ? '<span class="hakedis-detail-action">İncele <i data-lucide="arrow-up-right"></i></span>' : `<span class="cari-card-count">${group.plakaList.length} araç</span>`}
                 </td>
@@ -3215,15 +3222,15 @@ async function fetchTaseronFinans() {
         tfoot.innerHTML = `
             <td data-label="Toplam"><span>Seçili dönem</span><strong>GENEL TOPLAM</strong></td>
             <td data-label="Seferler"><span>${totalVardiya} Vardiya · ${totalTek} Tek · ${totalMesai} Mesai</span></td>
-            <td data-label="Brüt"><span>Brüt</span><strong>₺${totalBrut.toLocaleString('tr-TR', {minimumFractionDigits:2})}</strong></td>
-            <td data-label="Yakıt"><span>Yakıt</span><strong>-₺${totalYakit.toLocaleString('tr-TR', {minimumFractionDigits:2})}</strong></td>
-            <td data-label="Net"><span>Net Hakediş</span><strong class="${totalNet < 0 ? 'is-negative' : ''}">₺${totalNet.toLocaleString('tr-TR', {minimumFractionDigits:2})}</strong></td>
+            <td data-label="Brüt"><span>Brüt</span><strong>${bfFormatTL(totalBrut, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
+            <td data-label="Yakıt"><span>Yakıt</span><strong>-${bfFormatTL(totalYakit, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
+            <td data-label="Net"><span>Net Hakediş</span><strong class="${totalNet < 0 ? 'is-negative' : ''}">${bfFormatTL(totalNet, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
             <td class="cari-card-detail"></td>
         `;
         rowsFragment.appendChild(tfoot);
         tbody.appendChild(rowsFragment);
         
-        const fmt = v => '₺' + Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 0 });
+        const fmt = v => bfFormatTL(Number(v), 'tr-TR', { maximumFractionDigits: 0 });
         const elBrut = document.getElementById('fin-kpi-brut'); if (elBrut) elBrut.textContent = fmt(totalBrut);
         const elYakit = document.getElementById('fin-kpi-yakit'); if (elYakit) elYakit.textContent = fmt(totalYakit);
         const elNet = document.getElementById('fin-kpi-net'); if (elNet) elNet.textContent = fmt(totalNet);
@@ -3398,10 +3405,10 @@ async function fetchTaseronAylikRapor() {
             tr.innerHTML = `
                 <td class="px-6 py-4 font-bold text-white" data-label="Araç / Plaka">${row.plaka}</td>
                 <td class="px-6 py-4 text-center text-gray-400 font-mono" data-label="Sefer">${row.sefer}</td>
-                <td class="px-6 py-4 text-right font-bold text-gray-300" data-label="Brüt Kazanç">₺${row.brut.toLocaleString('tr-TR')}</td>
-                <td class="px-6 py-4 text-right font-bold text-orange-400" data-label="Yakıt">₺${row.yakit.toLocaleString('tr-TR')}</td>
-                <td class="px-6 py-4 text-right font-bold text-red-400" data-label="Servis">₺${row.servis.toLocaleString('tr-TR')}</td>
-                <td class="px-6 py-4 text-right font-black text-orange-400" data-label="Net Ödenecek">₺${row.net.toLocaleString('tr-TR')}</td>
+                <td class="px-6 py-4 text-right font-bold text-gray-300" data-label="Brüt Kazanç">${bfFormatTL(row.brut, 'tr-TR')}</td>
+                <td class="px-6 py-4 text-right font-bold text-orange-400" data-label="Yakıt">${bfFormatTL(row.yakit, 'tr-TR')}</td>
+                <td class="px-6 py-4 text-right font-bold text-red-400" data-label="Servis">${bfFormatTL(row.servis, 'tr-TR')}</td>
+                <td class="px-6 py-4 text-right font-black text-orange-400" data-label="Net Ödenecek">${bfFormatTL(row.net, 'tr-TR')}</td>
             `;
             rowsFragment.appendChild(tr);
         });
@@ -3411,14 +3418,14 @@ async function fetchTaseronAylikRapor() {
         if(tfoot) {
             tfoot.classList.remove('hidden');
             document.getElementById('total-taseron-sefer').textContent = gtSefer;
-            document.getElementById('total-taseron-brut').textContent = '₺' + gtBrut.toLocaleString('tr-TR');
-            document.getElementById('total-taseron-yakit').textContent = '₺' + gtYakit.toLocaleString('tr-TR');
-            document.getElementById('total-taseron-servis').textContent = '₺' + gtServis.toLocaleString('tr-TR');
-            document.getElementById('total-taseron-net').textContent = '₺' + gtNet.toLocaleString('tr-TR');
+            document.getElementById('total-taseron-brut').textContent = bfFormatTL(gtBrut, 'tr-TR');
+            document.getElementById('total-taseron-yakit').textContent = bfFormatTL(gtYakit, 'tr-TR');
+            document.getElementById('total-taseron-servis').textContent = bfFormatTL(gtServis, 'tr-TR');
+            document.getElementById('total-taseron-net').textContent = bfFormatTL(gtNet, 'tr-TR');
         }
 
         // Update KPIs
-        const fmt = v => '₺' + Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 0 });
+        const fmt = v => bfFormatTL(Number(v), 'tr-TR', { maximumFractionDigits: 0 });
         const elBrut = document.getElementById('fin-kpi-brut'); if (elBrut) elBrut.textContent = fmt(gtBrut);
         const elYakit = document.getElementById('fin-kpi-yakit'); if (elYakit) elYakit.textContent = fmt(gtYakit);
         const elNet = document.getElementById('fin-kpi-net'); if (elNet) elNet.textContent = fmt(gtNet);
@@ -3674,7 +3681,7 @@ window.openCariHakedisDetay = async function(arac_id) {
                             </div>
                         </div>
                         <div class="flex items-center gap-3">
-                            <div class="text-sm font-black text-orange-400">-₺${tutar.toLocaleString('tr-TR', {minimumFractionDigits:2})}</div>
+                            <div class="text-sm font-black text-orange-400">-${bfFormatTL(tutar, 'tr-TR', {minimumFractionDigits:2})}</div>
                             <button onclick="window.transferYakit(['${y.id}'], '${arac_id}')" class="opacity-0 group-hover:opacity-100 p-1.5 bg-white/5 hover:bg-blue-500/20 text-gray-400 hover:text-blue-400 rounded-lg transition-all" title="Başka Araca Aktar">
                                 <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
                             </button>
@@ -3773,7 +3780,7 @@ window.openCariHakedisDetay = async function(arac_id) {
                         </div>
                         <div class="cari-summary-row is-fuel flex justify-between items-center">
                             <span class="text-sm text-gray-400 font-bold">Toplam Yakıt Kesintisi</span>
-                            <span class="text-base text-orange-500 font-black" id="modal-yakit-total" data-val="${totalYakit}">-₺${totalYakit.toLocaleString('tr-TR', {minimumFractionDigits:2})}</span>
+                            <span class="text-base text-orange-500 font-black" id="modal-yakit-total" data-val="${totalYakit}">-${bfFormatTL(totalYakit, 'tr-TR', {minimumFractionDigits:2})}</span>
                         </div>
                         <div class="cari-summary-row is-expense flex justify-between items-center pb-3 border-b border-dashed border-white/10" id="modal-auto-gider-row" style="display:none!important">
                             <span class="text-sm text-amber-400 font-bold">- Bakım &amp; Sigorta</span>
@@ -3819,7 +3826,7 @@ window.openCariHakedisDetay = async function(arac_id) {
                 const rowBrut = (vCount*vFiyat)+(tCount*tFiyat)+(c8Count*c8Fiyat)+(g2Count*g2Fiyat)+(mCount*mFiyat);
                 const rowKdv  = rowBrut * (kdvOran / 100);
                 const rowTev  = rowBrut * (tevOran / 100);
-                row.querySelector('.row-toplam').innerText = '₺' + rowBrut.toLocaleString('tr-TR', {minimumFractionDigits:2});
+                row.querySelector('.row-toplam').innerText = bfFormatTL(rowBrut, 'tr-TR', {minimumFractionDigits:2});
                 const kdvEl2 = row.querySelector('.row-kdv-tutar'); if(kdvEl2) kdvEl2.innerText = '+₺' + rowKdv.toLocaleString('tr-TR', {minimumFractionDigits:2});
                 const tevEl2 = row.querySelector('.row-tev-tutar'); if(tevEl2) tevEl2.innerText = '-₺' + rowTev.toLocaleString('tr-TR', {minimumFractionDigits:2});
                 totalBrut += rowBrut;
@@ -3859,13 +3866,13 @@ window.openCariHakedisDetay = async function(arac_id) {
             if (autoGiderRow) autoGiderRow.style.display = autoGiderToplam > 0 ? 'flex' : 'none';
             if (autoGiderEl)  autoGiderEl.innerText = '-₺' + autoGiderToplam.toLocaleString('tr-TR', {minimumFractionDigits:2});
 
-            const brutEl  = document.getElementById('modal-brut-total');  if(brutEl)  brutEl.innerText  = '₺' + totals.matrah.toLocaleString('tr-TR', {minimumFractionDigits:2});
+            const brutEl  = document.getElementById('modal-brut-total');  if(brutEl)  brutEl.innerText  = bfFormatTL(totals.matrah, 'tr-TR', {minimumFractionDigits:2});
             const kdvTEl  = document.getElementById('modal-kdv-total');   if(kdvTEl)  kdvTEl.innerText  = (totals.kdv >= 0 ? '+₺' : '-₺') + Math.abs(totals.kdv).toLocaleString('tr-TR', {minimumFractionDigits:2});
             const tevTEl  = document.getElementById('modal-tev-total');   if(tevTEl)  tevTEl.innerText  = (totals.tev >= 0 ? '-₺' : '+₺') + Math.abs(totals.tev).toLocaleString('tr-TR', {minimumFractionDigits:2});
 
             const netEl = document.getElementById('modal-net-total');
             if (netEl) {
-                netEl.innerText = '₺' + totals.net.toLocaleString('tr-TR', {minimumFractionDigits:2});
+                netEl.innerText = bfFormatTL(totals.net, 'tr-TR', {minimumFractionDigits:2});
                 netEl.classList.toggle('text-orange-400', totals.net >= 0);
                 netEl.classList.toggle('text-red-500', totals.net < 0);
             }
@@ -3998,7 +4005,7 @@ window.openCariHakedisDetay = async function(arac_id) {
                     <div class="text-xs font-bold text-amber-200 truncate">${item.baslik}</div>
                     <div class="text-[10px] text-gray-500">${item.tarih} &nbsp;·&nbsp; <span class="uppercase tracking-wide">${item.tur}</span></div>
                 </div>
-                <div class="text-xs font-black text-amber-300 flex-shrink-0">-₺${(item.tutar||0).toLocaleString('tr-TR',{minimumFractionDigits:2})}</div>
+                <div class="text-xs font-black text-amber-300 flex-shrink-0">-${bfFormatTL((item.tutar||0), 'tr-TR',{minimumFractionDigits:2})}</div>
                 <button class="auto-dismiss-btn flex-shrink-0 p-1.5 rounded-lg transition-all ${dismissed.has(item.id) ? 'bg-slate-500/20 text-slate-400 hover:bg-slate-500/30' : 'bg-white/5 text-gray-500 hover:bg-red-500/20 hover:text-red-400'}" title="${dismissed.has(item.id) ? 'Geri Ekle' : 'Gideri Kaldır'}">
                     ${dismissed.has(item.id)
                         ? '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12l7 7 7-7"/></svg>'
@@ -5948,7 +5955,7 @@ async function fetchMusteriServis() {
                             <span class="px-2 py-1 border border-gray-200 bg-gray-50 text-[10px] uppercase font-semibold text-gray-600">${s.vardiya}</span>
                         </td>
                         <td class="px-6 py-5 whitespace-nowrap text-sm text-gray-500">${s.araclar ? s.araclar.plaka : '-'}</td>
-                        <td class="px-6 py-5 whitespace-nowrap text-sm font-medium text-primary">₺${s.gunluk_ucret.toLocaleString('tr-TR')}</td>
+                        <td class="px-6 py-5 whitespace-nowrap text-sm font-medium text-primary">${bfFormatTL(s.gunluk_ucret, 'tr-TR')}</td>
                         <td class="px-6 py-5 whitespace-nowrap text-right text-sm">
                             <button onclick="deleteRecord('musteri_servis_puantaj', '${s.id}', 'fetchMusteriServis')" class="text-danger hover:text-red-800 text-xs font-semibold uppercase tracking-wider">Sil</button>
                         </td>
@@ -6200,9 +6207,9 @@ window.fetchTaksitler = async function() {
             tr.innerHTML = `
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-800">${cari ? cari.unvan : 'Bilinmeyen'}</td>
                 <td class="px-6 py-4 whitespace-nowrap"><span class="text-xs text-gray-500 uppercase">${p.tur || 'BELİRSİZ'} POLİÇESİ</span></td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">₺${tutar.toLocaleString('tr-TR')}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">${bfFormatTL(tutar, 'tr-TR')}</td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${taksit} Taksit</td>
-                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-bold text-danger">₺${aylik.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-bold text-danger">${bfFormatTL(aylik, 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             `;
             tbody.appendChild(tr);
         });
@@ -6291,17 +6298,13 @@ async function fetchYakitlar() {
             const headTr = document.createElement('tr');
             headTr.className = "bg-gray-50/50 border-t-2 border-gray-100";
             headTr.innerHTML = `
-                <td class="px-6 py-3 font-black text-gray-900 bg-white/50" colspan="2">
+                <td class="px-6 py-3 font-black text-gray-900 bg-white/50" colspan="7">
                     <div class="flex items-center gap-2">
                         <span class="w-2 h-6 bg-orange-500 rounded-full"></span>
                         ${plaka}
+                        <span class="text-xs font-semibold text-gray-400">· ${g.items.length} kayıt</span>
                     </div>
                 </td>
-                <td class="px-6 py-3 text-xs text-gray-400 font-bold uppercase tracking-widest">TARİHÇE</td>
-                <td class="px-6 py-3 text-xs text-gray-400 font-bold uppercase tracking-widest">LİTRE</td>
-                <td class="px-6 py-3 text-xs text-gray-400 font-bold uppercase tracking-widest">BİRİM F.</td>
-                <td class="px-6 py-3 text-xs text-gray-400 font-bold uppercase tracking-widest">TOTAL</td>
-                <td class="px-6 py-3"></td>
             `;
             tbody.appendChild(headTr);
 
@@ -6314,11 +6317,11 @@ async function fetchYakitlar() {
                         <input type="checkbox" name="yakit-checkbox" value="${y.id}" onchange="updateYakitBulkDeleteBtn()" 
                             class="rounded border-gray-300 text-orange-500 focus:ring-orange-500 w-4 h-4">
                     </td>
-                    <td colspan="1"></td>
                     <td class="px-6 py-2 whitespace-nowrap text-sm text-gray-600">${formatTurkishDate(y.tarih)}</td>
-                    <td class="px-6 py-2 whitespace-nowrap text-sm font-medium text-blue-600">${y.litre.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}LT</td>
-                    <td class="px-6 py-2 whitespace-nowrap text-sm text-gray-400">₺${y.birim_fiyat}</td>
-                    <td class="px-6 py-2 whitespace-nowrap text-sm font-semibold text-gray-700">₺${(y.toplam_tutar || 0).toLocaleString('tr-TR')}</td>
+                    <td class="px-6 py-2 whitespace-nowrap text-sm text-gray-400">${plaka}</td>
+                    <td class="px-6 py-2 whitespace-nowrap text-sm font-medium text-blue-600">${y.litre.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</td>
+                    <td class="px-6 py-2 whitespace-nowrap text-sm text-gray-400">${y.birim_fiyat != null && y.birim_fiyat !== '' ? bfFormatTL(Number(y.birim_fiyat), 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) : '—'}</td>
+                    <td class="px-6 py-2 whitespace-nowrap text-sm font-semibold text-gray-700">${bfFormatTL((y.toplam_tutar || 0), 'tr-TR')}</td>
                     <td class="px-6 py-2 whitespace-nowrap text-right text-sm">
                         <button onclick="deleteRecord('yakit_takip', '${y.id}', 'refreshYakitAndKPIs')" class="text-gray-300 hover:text-danger p-1 transition-colors">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -6332,10 +6335,10 @@ async function fetchYakitlar() {
             const footTr = document.createElement('tr');
             footTr.className = "bg-orange-50/30 border-b border-orange-100";
             footTr.innerHTML = `
-                <td colspan="3" class="px-6 py-2 text-right text-[10px] font-black text-orange-600 uppercase tracking-widest">${plaka} TOPLAMI:</td>
-                <td class="px-6 py-2 whitespace-nowrap text-sm font-black text-blue-700">${g.totalLitre.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}LT</td>
+                <td colspan="3" class="px-6 py-2 text-right text-[10px] font-black text-orange-600 uppercase tracking-widest">${plaka} toplamı</td>
+                <td class="px-6 py-2 whitespace-nowrap text-sm font-black text-blue-700">${g.totalLitre.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</td>
                 <td></td>
-                <td class="px-6 py-2 whitespace-nowrap text-sm font-black text-orange-700">₺${g.totalTutar.toLocaleString('tr-TR')}</td>
+                <td class="px-6 py-2 whitespace-nowrap text-sm font-black text-orange-700">${bfFormatTL(g.totalTutar, 'tr-TR')}</td>
                 <td></td>
             `;
             tbody.appendChild(footTr);
@@ -6344,7 +6347,7 @@ async function fetchYakitlar() {
         if (window.lucide) window.lucide.createIcons();
 
         // Update KPIs
-        const fmt = v => '₺' + Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 0 });
+        const fmt = v => bfFormatTL(Number(v), 'tr-TR', { maximumFractionDigits: 0 });
         const el1 = document.getElementById('fin-kpi-brut'); if (el1) el1.textContent = islemSayisi.toString();
         const el2 = document.getElementById('fin-kpi-yakit'); if (el2) el2.textContent = Number(grandLitre).toLocaleString('tr-TR', { maximumFractionDigits: 0 }) + ' LT';
         const el3 = document.getElementById('fin-kpi-net'); if (el3) el3.textContent = fmt(grandTutar);
@@ -6629,7 +6632,7 @@ window.importYakitExcel = async function(event) {
                     const addrL = XLSX.utils.encode_cell({ r: R, c: idx.litre }), cellL = ws[addrL];
                     const rawL = cellL ? (cellL.w || String(cellL.v || "0")) : "0";
                     const pLitre = parseTrNumber(rawL);
-                    const displayLitre = pLitre.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + 'LT';
+                    const displayLitre = pLitre.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + ' L';
                     
                     const addrTur = idx.tutar !== -1 ? XLSX.utils.encode_cell({ r: R, c: idx.tutar }) : null;
                     const cellTur = addrTur ? ws[addrTur] : null;
@@ -6770,13 +6773,13 @@ window.showYakitImportPreview = function(groups, initialStatus = null, detectedH
                             <div class="w-px h-5 bg-white/10 border-r border-white/5"></div>
                             <div class="flex items-center gap-2" title="Genel Toplam Litre">
                                 <i data-lucide="droplet" class="w-4 h-4 text-blue-400"></i>
-                                <span class="text-blue-400 font-black">${grandTotalLitre.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}LT</span>
+                                <span class="text-blue-400 font-black">${grandTotalLitre.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</span>
                                 <span class="text-blue-400/50 text-[10px] font-bold uppercase tracking-wider">Toplam Litre</span>
                             </div>
                             <div class="w-px h-5 bg-white/10 border-r border-white/5"></div>
                             <div class="flex items-center gap-2" title="Genel Toplam Tutar">
                                 <i data-lucide="coins" class="w-4 h-4 text-orange-500"></i>
-                                <span class="text-orange-500 font-black text-lg">₺${grandTotalTutar.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                <span class="text-orange-500 font-black text-lg">${bfFormatTL(grandTotalTutar, 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                                 ${detectedHeaders ? `<span class="text-gray-500 text-[9px] font-bold ml-1 italic group-hover:text-orange-400/50 transition-colors uppercase tracking-widest">[SÜTUN: ${detectedHeaders.tutar}]</span>` : ''}
                             </div>
                         </div>` : `<p id="yakit-import-status-text" class="text-sm font-bold text-gray-400 mt-2">${initialStatus}</p>`}
@@ -6805,8 +6808,8 @@ window.showYakitImportPreview = function(groups, initialStatus = null, detectedH
                                         <div class="text-right">
                                             <div class="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-1">PLAKA TOPLAMI</div>
                                             <div class="flex items-center gap-4">
-                                                <span class="text-sm font-bold text-blue-400">${g.totalLitre.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}LT</span>
-                                                <span class="text-sm font-black text-orange-500">₺${g.totalTutar.toLocaleString('tr-TR')}</span>
+                                                <span class="text-sm font-bold text-blue-400">${g.totalLitre.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</span>
+                                                <span class="text-sm font-black text-orange-500">${bfFormatTL(g.totalTutar, 'tr-TR')}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -6818,7 +6821,7 @@ window.showYakitImportPreview = function(groups, initialStatus = null, detectedH
                                                 <span class="text-gray-400 font-medium">${r.displayTarih}${r._importErrors ? `<small class="block text-red-400 mt-1">${r._importErrors.join(' · ')}</small>` : r._fileDuplicate ? '<small class="block text-amber-400 mt-1">Dosya içinde duplicate</small>' : r._databaseDuplicate ? '<small class="block text-amber-400 mt-1">Veritabanında mevcut</small>' : ''}</span>
                                                 <div class="flex items-center gap-6">
                                                     <span class="text-gray-300 font-mono w-28 text-right">${r.displayLitre}</span>
-                                                    <span class="text-orange-400 font-mono font-black w-32 text-right">₺${r.tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                                    <span class="text-orange-400 font-mono font-black w-32 text-right">${bfFormatTL(r.tutar, 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                                                 </div>
                                             </div>
                                         `).join('')}
@@ -7176,9 +7179,9 @@ async function fetchSoforMaaslar() {
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-400 border-b border-white/5">
                         <div class="font-bold text-white">${calisilanGun} Gün Çalışma</div>
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-orange-400 font-medium border-b border-white/5">-₺${toplamAvans.toLocaleString('tr-TR')}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-orange-400 font-medium border-b border-white/5">-${bfFormatTL(toplamAvans, 'tr-TR')}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-right border-b border-white/5">
-                        <div class="text-lg font-bold text-white">₺${finalHakedis.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</div>
+                        <div class="text-lg font-bold text-white">${bfFormatTL(finalHakedis, 'tr-TR', { minimumFractionDigits: 2 })}</div>
                         <div class="text-[9px] text-gray-500 uppercase">Toplam Hakediş</div>
                     </td>
                 `;
@@ -7197,7 +7200,7 @@ async function fetchSoforMaaslar() {
                         ${filterVal}
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-blue-400 font-bold">
-                        ₺${netMaas.toLocaleString('tr-TR')}
+                        ${bfFormatTL(netMaas, 'tr-TR')}
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-orange-400">
                         -₺${toplamAvans}
@@ -7270,7 +7273,7 @@ async function fetchBakimlar() {
                         </td>
                         <td class="maintenance-status-cell" data-label="KM Durumu"><span class="maintenance-status ${maintenanceState.className}">${maintenanceState.label}</span><small>${maintenanceState.detail}</small></td>
                         <td class="maintenance-cost" data-label="Tedarikçi & Tutar">
-                            <strong>₺${(b.toplam_tutar || 0).toLocaleString('tr-TR')}</strong>
+                            <strong>${bfFormatTL((b.toplam_tutar || 0), 'tr-TR')}</strong>
                             <span>${b.cariler ? b.cariler.unvan : 'Servis belirtilmemiş'}</span>
                         </td>
                         <td class="maintenance-actions" data-label="İşlemler">
@@ -7289,7 +7292,7 @@ async function fetchBakimlar() {
             'bakim-summary-month': currentMonthCount,
             'bakim-summary-due': dueVehicles.size,
             'bakim-summary-overdue': overdueVehicles.size,
-            'bakim-summary-cost': `₺${totalGider.toLocaleString('tr-TR')}`
+            'bakim-summary-cost': `${bfFormatTL(totalGider, 'tr-TR')}`
         };
         Object.entries(summaryValues).forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.textContent = value; });
         if(window.filterMaintenanceRecords)window.filterMaintenanceRecords();
@@ -7384,7 +7387,7 @@ async function fetchPoliceler() {
                         <span class="block text-[10px] text-gray-500">Başlangıç: ${p.baslangic_tarihi}</span>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
-                        <div class="text-sm font-medium text-primary">₺${(p.toplam_tutar || 0).toLocaleString('tr-TR')}</div>
+                        <div class="text-sm font-medium text-primary">${bfFormatTL((p.toplam_tutar || 0), 'tr-TR')}</div>
                         <div class="text-[10px] text-gray-500 uppercase mt-0.5 text-center bg-gray-100 rounded-sm py-0.5 inline-block px-2">${p.taksit_sayisi} Taksit</div>
                         ${p.aciklama ? `<div class="text-[10px] text-gray-500 mt-1 max-w-[150px] truncate" title="${p.aciklama}">Not: ${p.aciklama}</div>` : ''}
                     </td>
@@ -7399,7 +7402,7 @@ async function fetchPoliceler() {
                     <td class="px-6 py-3 whitespace-nowrap font-bold text-gray-800">${p.araclar ? p.araclar.plaka : '-'}</td>
                     <td class="px-6 py-3 whitespace-nowrap text-sm font-medium text-gray-600">${p.police_turu}</td>
                     <td class="px-6 py-3 whitespace-nowrap text-xs font-semibold text-gray-700">${statusDot}${p.bitis_tarihi}</td>
-                    <td class="px-6 py-3 whitespace-nowrap text-sm font-bold text-orange-600">₺${(p.toplam_tutar || 0).toLocaleString('tr-TR')}</td>
+                    <td class="px-6 py-3 whitespace-nowrap text-sm font-bold text-orange-600">${bfFormatTL((p.toplam_tutar || 0), 'tr-TR')}</td>
                     <td class="px-6 py-3 whitespace-nowrap text-right text-sm space-x-2">
                         <button onclick="openModal('Poliçe Düzenle', '${p.id}')" class="text-blue-500 hover:text-blue-700 text-[10px] font-semibold uppercase tracking-wider">Düzenle</button>
                         <button onclick="deleteRecord('arac_policeler', '${p.id}', 'fetchPoliceler')" class="text-danger hover:text-red-800 text-[10px] font-semibold uppercase tracking-wider">Sil</button>
@@ -7482,7 +7485,7 @@ async function fetchFinansDashboard() {
         }
 
         const net = totalBrut - totalYakit;
-        const fmt = v => '₺' + Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 0 });
+        const fmt = v => bfFormatTL(Number(v), 'tr-TR', { maximumFractionDigits: 0 });
         
         const elBrut = document.getElementById('fin-kpi-brut'); if (elBrut) elBrut.textContent = fmt(totalBrut);
         const elYakit = document.getElementById('fin-kpi-yakit'); if (elYakit) elYakit.textContent = fmt(totalYakit);
@@ -7554,7 +7557,7 @@ async function fetchTekliflerLegacy() {
 
             const tCount = opts.taksit_sayisi || t.taksit_sayisi || 1;
             const taksitHtml = tCount > 1
-                ? `<div class="text-[10px] font-bold text-blue-400">${tCount} Taksit</div><div class="text-[9px] text-gray-500">₺${Number(t.tutar / tCount).toLocaleString('tr-TR')} x ${tCount}</div>`
+                ? `<div class="text-[10px] font-bold text-blue-400">${tCount} Taksit</div><div class="text-[9px] text-gray-500">${bfFormatTL(Number(t.tutar / tCount), 'tr-TR')} x ${tCount}</div>`
                 : `<div class="text-[10px] font-bold text-gray-400">Peşin / Tek Çekim</div>`;
 
             const tr = document.createElement('tr');
@@ -7570,7 +7573,7 @@ async function fetchTekliflerLegacy() {
                 <td class="px-5 py-3 whitespace-nowrap text-xs">${typeBadge}</td>
                 <td class="px-5 py-3 whitespace-nowrap text-xs font-semibold text-gray-300">${t.firma_adi || '-'}</td>
                 <td class="px-5 py-3 whitespace-nowrap text-right">
-                    <div class="text-sm font-bold text-orange-400">₺${Number(t.tutar).toLocaleString('tr-TR')}</div>
+                    <div class="text-sm font-bold text-orange-400">${bfFormatTL(Number(t.tutar), 'tr-TR')}</div>
                 </td>
                 <td class="px-5 py-3 whitespace-nowrap text-center">${taksitHtml}</td>
                 <td class="px-5 py-3 whitespace-nowrap">
@@ -7783,14 +7786,14 @@ window.updateBordroRow = async function (soforId, field, value, kayitId) {
             // Visual Updates (Card Header Net Maaş)
             const netMaasHeader = row.querySelector('.text-lg.font-black.text-white');
             if (netMaasHeader) {
-                netMaasHeader.textContent = '₺' + net.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                netMaasHeader.textContent = bfFormatTL(net, 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             }
 
             // Visual Updates (Kesinti & Elden displays)
             const kesintilerSpan = row.querySelector('span.text-\\[9px\\].text-gray-500');
             const eldenSpan = row.querySelector('span.text-\\[9px\\].font-bold.text-yellow-400');
-            if (kesintilerSpan) kesintilerSpan.textContent = `Kesintiler: ₺${topKesinti.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-            if (eldenSpan) eldenSpan.textContent = `Elden: ₺${elden.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            if (kesintilerSpan) kesintilerSpan.textContent = `Kesintiler: ${bfFormatTL(topKesinti, 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            if (eldenSpan) eldenSpan.textContent = `Elden: ${bfFormatTL(elden, 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
             // Progress Bar Visual Updates
             const progressBars = row.querySelectorAll('.h-full');
@@ -8377,8 +8380,8 @@ window.fetchSoforMaasBordro = async function () {
 
         grid.innerHTML = '';
 
-        const fmt = v => v > 0 ? '₺' + Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
-        const fmtBold = v => '₺' + Number(v || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const fmt = v => v > 0 ? bfFormatTL(Number(v), 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+        const fmtBold = v => bfFormatTL(Number(v || 0), 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
         allSoforler.forEach(s => {
             const kayit = kayitMap[s.id];
@@ -8544,7 +8547,7 @@ window.fetchSoforMaasBordro = async function () {
         });
 
         // Update totals bar
-        const fmtTotal = v => '₺' + Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2 });
+        const fmtTotal = v => bfFormatTL(Number(v), 'tr-TR', { minimumFractionDigits: 2 });
         const nmEl = document.getElementById('total-net-maas');
         const avEl = document.getElementById('total-avans');
         const bnkEl = document.getElementById('total-ideol-banka');
@@ -8619,7 +8622,7 @@ window.refreshPuantajTotals = async function () {
             totals.elden += elden;
         });
 
-        const fmtTotal = v => '₺' + Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2 });
+        const fmtTotal = v => bfFormatTL(Number(v), 'tr-TR', { minimumFractionDigits: 2 });
         const nmEl = document.getElementById('total-net-maas');
         const avEl = document.getElementById('total-avans');
         const bnkEl = document.getElementById('total-ideol-banka');
@@ -9548,7 +9551,7 @@ window.fetchKrediKartiDetails = async function (kartId) {
                 <tr class="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
                     <td class="px-6 py-4 whitespace-nowrap text-xs text-gray-600">${tarih}</td>
                     <td class="px-6 py-4 text-sm font-bold text-primary active:text-orange-500">${i.aciklama || 'Kredi Kartı Harcaması'}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm font-black text-danger">₺${tutarGoster.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-black text-danger">${bfFormatTL(tutarGoster, 'tr-TR', { minimumFractionDigits: 2 })}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-400 text-center">-</td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-400 text-center">-</td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-400 text-center">-</td>
@@ -9821,7 +9824,7 @@ window.fetchAylikOdemeOzeti = async function () {
                 <td class="px-6 py-5 font-bold text-white">${r.unvan}</td>
                 <td class="px-6 py-5"><span class="px-2 py-0.5 bg-gray-500/10 text-gray-400 text-[10px] uppercase font-bold rounded">${r.tur || 'Cari'}</span></td>
                 <td class="px-6 py-5 text-center font-bold text-gray-400">${r.count} Kalem</td>
-                <td class="px-6 py-5 text-right font-black text-orange-500 text-lg">₺${r.tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</td>
+                <td class="px-6 py-5 text-right font-black text-orange-500 text-lg">${bfFormatTL(r.tutar, 'tr-TR', { minimumFractionDigits: 2 })}</td>
                 <td class="px-6 py-5 text-right">
                     <button onclick="if('${r.id}') window.openCariDetail('${r.id}')" class="p-2 hover:bg-white/10 rounded-lg text-gray-400 transition-all" title="Detay Gör">
                         <i data-lucide="eye" class="w-4 h-4"></i>
@@ -9834,11 +9837,11 @@ window.fetchAylikOdemeOzeti = async function () {
         if (tfoot) {
             tfoot.classList.remove('hidden');
             const totalEl = document.getElementById('total-aylik-odeme');
-            if (totalEl) totalEl.textContent = '₺' + grandTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 });
+            if (totalEl) totalEl.textContent = bfFormatTL(grandTotal, 'tr-TR', { minimumFractionDigits: 2 });
         }
 
         // Update KPIs
-        const fmt = v => '₺' + Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 0 });
+        const fmt = v => bfFormatTL(Number(v), 'tr-TR', { maximumFractionDigits: 0 });
         const el1 = document.getElementById('fin-kpi-brut'); if (el1) el1.textContent = fmt(grandTotal);
         const el2 = document.getElementById('fin-kpi-yakit'); if (el2) el2.textContent = "₺0";
         const el3 = document.getElementById('fin-kpi-net'); if (el3) el3.textContent = fmt(grandTotal);
@@ -9915,7 +9918,7 @@ window.fetchRaporlar = async function() {
     const firstDay = `${ay}-01`;
     const lastDayObj = new Date(year, month, 0);
     const lastDay = `${year}-${String(month).padStart(2,'0')}-${String(lastDayObj.getDate()).padStart(2,'0')}`;
-    const fmt = (n) => '₺' + (n || 0).toLocaleString('tr-TR', {minimumFractionDigits:2});
+    const fmt = (n) => bfFormatTL((n || 0), 'tr-TR', {minimumFractionDigits:2});
 
     try {
         // Yakıt, bakım, poliçe, maaş ve avans/kesinti sorguları paralel
@@ -10107,7 +10110,7 @@ window.fetchRaporPersonel = async function(ay) {
     try {
         const {data: maaslar} = await window.supabaseClient.from('sofor_maas_bordro')
             .select('*, soforler(ad_soyad)').eq('donem', ay).order('net_maas', {ascending:false});
-        const fmt = (n) => '₺' + (n||0).toLocaleString('tr-TR', {minimumFractionDigits:2});
+        const fmt = (n) => bfFormatTL((n||0), 'tr-TR', {minimumFractionDigits:2});
         if (!maaslar || maaslar.length === 0) {
             tbody.innerHTML = '<tr><td colspan="5" class="py-12 text-center text-gray-500 italic">Bu dönem için personel maaş kaydı bulunamadı.</td></tr>';
             return;
@@ -10141,7 +10144,7 @@ window.fetchRaporMusteri = async function(ay) {
                 .select('musteri_id, tarife_turu, tek_fiyat, vardiya_fiyat')
         ]);
 
-        const fmt = (n) => '₺' + (n||0).toLocaleString('tr-TR', {minimumFractionDigits:2});
+        const fmt = (n) => bfFormatTL((n||0), 'tr-TR', {minimumFractionDigits:2});
         if (!musteriler || musteriler.length === 0) {
             tbody.innerHTML = '<tr><td colspan="4" class="py-12 text-center text-gray-500 italic">Kayıtlı müşteri bulunamadı.</td></tr>';
             return;
@@ -10193,7 +10196,7 @@ window.fetchRaporCari = async function() {
             window.supabaseClient.from('cari_faturalar').select('cari_id, toplam_tutar'),
             window.supabaseClient.from('cari_odemeler').select('cari_id, tutar')
         ]);
-        const fmt = (n) => '₺' + (n||0).toLocaleString('tr-TR', {minimumFractionDigits:2});
+        const fmt = (n) => bfFormatTL((n||0), 'tr-TR', {minimumFractionDigits:2});
 
         const fatMap = {};
         (faturalar||[]).forEach(f => { fatMap[f.cari_id] = (fatMap[f.cari_id]||0) + parseFloat(f.toplam_tutar||0); });
@@ -10474,7 +10477,7 @@ window.fetchDashboardData = async function() {
             .select('net_hakedis').gte('sefer_tarihi', firstDay).lte('sefer_tarihi', lastDay);
         const totalHakedis = (hakedisler||[]).reduce((s,r) => s + parseFloat(r.net_hakedis||0), 0);
         const taseronEl = document.getElementById('kpi-taseron-hakedis');
-        if (taseronEl) taseronEl.textContent = '₺' + totalHakedis.toLocaleString('tr-TR', {minimumFractionDigits:0});
+        if (taseronEl) taseronEl.textContent = bfFormatTL(totalHakedis, 'tr-TR', {minimumFractionDigits:0});
 
         // Activity Feed
         await window.fetchSonAktiviteler();
@@ -10520,7 +10523,7 @@ window.fetchSonAktiviteler = async function() {
             return;
         }
 
-        const fmt = (n) => n != null ? '₺' + parseFloat(n).toLocaleString('tr-TR', {minimumFractionDigits:2}) : '-';
+        const fmt = (n) => n != null ? bfFormatTL(parseFloat(n), 'tr-TR', {minimumFractionDigits:2}) : '-';
         tbody.innerHTML = top.map(a => {
             const colorClass = typeColors[a.tur] || 'bg-gray-500/10 text-gray-400';
             return `<tr class="hover:bg-white/5 transition-colors border-b border-white/5">
@@ -10675,7 +10678,7 @@ window.fetchSoforMaas = async function() {
             tbody.innerHTML = '<tr><td colspan="6" class="py-12 text-center text-gray-500 italic">Kayıtlı personel bulunamadı.</td></tr>';
             return;
         }
-        const fmt = n => "₺" + parseFloat(n||0).toLocaleString("tr-TR", {minimumFractionDigits:2});
+        const fmt = n => bfFormatTL(parseFloat(n||0), "tr-TR", {minimumFractionDigits:2});
         let tc = 0, tn = 0;
         
         tbody.innerHTML = soforler.map(s => {
@@ -10726,7 +10729,7 @@ window.openAvansKesinti = async function(id, adSoyad) {
             tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-xs text-gray-500">Bu personelin geçmiş verisi yok.</td></tr>';
             return;
         }
-        const fmt = n => "₺" + parseFloat(n||0).toLocaleString("tr-TR", {minimumFractionDigits:2});
+        const fmt = n => bfFormatTL(parseFloat(n||0), "tr-TR", {minimumFractionDigits:2});
         tbody.innerHTML = data.map(r => `<tr class="border-b border-white/5 hover:bg-white/5">
                 <td class="p-3">${r.tarih}</td>
                 <td class="p-3"><span class="px-2 py-0.5 bg-white/10 rounded text-xs font-bold text-gray-300">${r.tur}</span></td>
@@ -10814,7 +10817,7 @@ window.checkVadeAlarmlari = async function() {
                                 <p class="text-[11px] text-gray-400 font-bold">${d} gündür tahsilat bekleniyor. Ödenmemiş Bakiye Riski!</p>
                             </div>
                         </div>
-                        <div class="font-black text-white text-lg tracking-tight">₺${k.toLocaleString("tr-TR", {minimumFractionDigits:2})}</div>
+                        <div class="font-black text-white text-lg tracking-tight">${bfFormatTL(k, "tr-TR", {minimumFractionDigits:2})}</div>
                         <div class="absolute inset-0 bg-red-500/5 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 transition-all"></div>
                     </div>`;
                 }
@@ -11084,7 +11087,7 @@ function renderYakitKmTable(records) {
                         </div>
                         <div class="text-right">
                             <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Toplam Tutar</p>
-                            <p class="text-lg font-black text-white">₺${group.total_tutar.toLocaleString('tr-TR', {minimumFractionDigits: 2})}</p>
+                            <p class="text-lg font-black text-white">${bfFormatTL(group.total_tutar, 'tr-TR', {minimumFractionDigits: 2})}</p>
                         </div>
                         <button onclick="window.printManuelYakitRaporu('${group.plaka}')" class="px-4 py-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-500 rounded-xl font-bold uppercase tracking-widest text-[10px] flex items-center gap-2 transition-all" title="Bu araca özel rapor yazdır">
                             <i data-lucide="printer" class="w-4 h-4"></i> Rapor
