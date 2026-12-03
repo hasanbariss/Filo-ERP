@@ -10288,7 +10288,8 @@ window.exportRaporExcel = async function(tab) {
 // ============================================================
 // RAPORLAR - PDF EXPORT  
 // ============================================================
-window.exportRaporPDF = function(tab) {
+window.exportRaporPDF = async function(tab) {
+    if (!window.jspdf || !window.jspdf.jsPDF.API.autoTable) await window.ensureJsPDF?.();
     if (!window.jspdf) { alert('jsPDF kütüphanesi yüklenemedi.'); return; }
     const ay = document.getElementById('rapor-ay')?.value || 'rapor';
     const tableIds = {

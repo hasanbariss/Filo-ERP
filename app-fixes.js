@@ -576,6 +576,7 @@ function schedulePDFFontLoad() {
 }
 
 window.exportRaporPDF = async function (tab) {
+    if (!window.jspdf || !window.jspdf.jsPDF.API.autoTable) await window.ensureJsPDF?.();
     if (!window.jspdf) { alert('jsPDF yuklenemedi.'); return; }
     await window.loadPDFFont();
 

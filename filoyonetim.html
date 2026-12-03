@@ -44,7 +44,6 @@
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-transparent-192.png?v=2">
     <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-transparent-192.png?v=2">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <!-- Tailwind CSS: tarayıcıda derlenmez; tailwind.css önceden üretilir (npm run build:css) -->
     <!-- Supabase JS -->
@@ -53,9 +52,6 @@
 
     <!-- SheetJS (Excel) -->
 
-    <!-- jsPDF & AutoTable -->
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
     <link rel="stylesheet" href="style.css?v=2.0.6">
     <link rel="stylesheet" href="ios-mobile.css?v=1.0.1">
     <link rel="stylesheet" href="design-system.css?v=2.0.17">
@@ -66,9 +62,6 @@
     <link rel="stylesheet" href="ui-final-pass.css?v=1.0.7">
     <!-- Chart.js -->
 
-    <!-- Leaflet Maps -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <!-- === DOMPurify (XSS KorumasÄ±) === -->
     <style>
@@ -2802,7 +2795,7 @@
 
 
         <script src="excel-logic.js"></script>
-        <script src="pdf-fonts.js"></script>
+        <script src="pdf-fonts.js?v=1.0.1"></script>
         <script src="rota-logic.js"></script>
 
         <!-- AUTH: Inline script - her zaman yuklen (CORS engeline takilmaz) -->
@@ -3001,6 +2994,7 @@
 <script defer src="lucide-fast.js?v=1.0.0"></script>
 <!-- Excel kütüphaneleri (xlsx@0.18.5, exceljs@4.4.0) yalnızca Excel işlemi başlatılınca excel-loader.js ile indirilir -->
 <script defer src="excel-loader.js?v=1.0.0"></script>
+<script defer src="lib-loader.js?v=1.0.0"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
 <!-- 3. CORE APP FILES (defer, SIRA ÖNEMLİ) -->
@@ -3013,12 +3007,12 @@
 <script defer src="report-analytics.js?v=2.0.4"></script>
 <script defer src="interface-polish.js?v=2.0.1"></script>
 <script defer src="vehicle-deletion.js?v=1.0.0"></script>
-<script defer src="data-services.js?v=2.0.42"></script>
+<script defer src="data-services.js?v=2.0.43"></script>
 <script defer src="arac-atama.js?v=1.0.1"></script>
 <script defer src="personel-kart.js?v=1.0.0"></script>
 <script defer src="cari-kart.js?v=1.0.3"></script>
 <script defer src="report-comparison-ui.js?v=2.0.6"></script>
-<script defer src="ui-manager.js?v=2.0.29"></script>
+<script defer src="ui-manager.js?v=2.0.30"></script>
 <script defer src="theme-modes.js?v=1.0.1"></script>
 <script defer src="bf-empty-states.js?v=1.0.0"></script>
 <script defer src="bf-accents.js?v=1.0.0"></script>
@@ -3037,14 +3031,14 @@
 
 <!-- 3. FEATURE MODULES -->
 <script defer src="import-manager.js?v=1.0.1"></script>
-<script defer src="export-manager.js?v=1.0.2"></script>
+<script defer src="export-manager.js?v=1.0.3"></script>
 
 <!-- 4. PAGE MODULES -->
 <!-- puantaj.js removed: belongs exclusively to puantaj.html -->
 
 <!-- 5. FIXES -->
 <script defer src="sidebar-flyout.js?v=1.0.2"></script>
-<script defer src="app-fixes.js?v=2.0.4"></script>
+<script defer src="app-fixes.js?v=2.0.5"></script>
 <script defer src="turkish-month-select.js?v=1.0.1"></script>
 <script defer src="personnel-operations.js?v=1.0.1"></script>
 <script defer src="ios-mobile.js?v=2.0.3"></script>

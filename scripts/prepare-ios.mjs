@@ -30,6 +30,7 @@ const webFiles = [
   'supabase-paging.js',
   'lucide-fast.js',
   'excel-loader.js',
+  'lib-loader.js',
   'company-branding.js',
   'plate-utils.js',
   'puantaj-import-shared.js',

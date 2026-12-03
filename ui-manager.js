@@ -3682,6 +3682,8 @@ window.mainMap = null;
 let mapMarkers = [];
 
 window.initMap = async function () {
+    await window.ensureLeaflet?.();
+    if (!window.L) { console.error('[MAP] Leaflet yüklenemedi'); return; }
 
 
     // Harita konteynerinin görünür olduğundan emin olalım
