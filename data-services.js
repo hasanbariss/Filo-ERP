@@ -438,6 +438,15 @@ window.saveDataAndClose = async function (event, keepOpen = false) {
             }
 
             if (error) throw error;
+            // Güncelleme sessizce hiçbir satırı değiştirmediyse (yetki/kayıt yok) başarı gösterme.
+            const { data: savedRows, error: checkError } = await window.supabaseClient.from('araclar').select('id, vize_bitis, sigorta_bitis, kasko_bitis').eq('id', arac_id);
+            if (!checkError) {
+                const saved = savedRows && savedRows[0];
+                const same = (a, b) => String(a || '').slice(0, 10) === String(b || '').slice(0, 10);
+                if (!saved || !same(saved.vize_bitis, vize_bitis) || !same(saved.sigorta_bitis, sigorta_bitis) || !same(saved.kasko_bitis, kasko_bitis)) {
+                    throw new Error('Tarihler veritabanına yazılamadı (yetki veya araç kaydı bulunamadı). Lütfen tekrar giriş yapıp deneyin.');
+                }
+            }
             if (typeof fetchAraclar === 'function') fetchAraclar();
         } else if (formTitle === 'Müşteriye Araç Tanımla') {
             const musteriSelect = document.getElementById('tanim-musteri');

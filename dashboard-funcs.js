@@ -569,6 +569,42 @@ async function _fetchDashboardData(activeRequest) {
             addPseudoPolicy(a.koltuk_bitis, 'Koltuk Sigortası');
         });
 
+        // Aynı araç + aynı tür için yalnızca en güncel bitiş kalsın. Araç kartındaki
+        // tarih yenilendiyse eski (bitmiş) poliçe kaydı listede kalmasın.
+        const _policyKind = (tur) => {
+            const t = String(tur || '').toLocaleLowerCase('tr-TR');
+            if (t.includes('kasko')) return 'kasko';
+            if (t.includes('koltuk')) return 'koltuk';
+            if (t.includes('muayene') || t.includes('vize')) return 'vize';
+            if (t.includes('trafik') || t.includes('sigort') || t.includes('zorunlu')) return 'trafik';
+            return null;
+        };
+        const latestByKind = {};
+        const noteLatest = (aracId, kind, date) => {
+            if (!aracId || !kind || !date) return;
+            const key = aracId + '|' + kind;
+            const d = String(date).slice(0, 10);
+            if (!latestByKind[key] || d > latestByKind[key]) latestByKind[key] = d;
+        };
+        araclar.forEach(a => {
+            noteLatest(a.id, 'trafik', a.sigorta_bitis);
+            noteLatest(a.id, 'kasko', a.kasko_bitis);
+            noteLatest(a.id, 'vize', a.vize_bitis);
+            noteLatest(a.id, 'koltuk', a.koltuk_bitis);
+        });
+        policelerEnriched.forEach(p => noteLatest(p.arac_id, _policyKind(p.police_turu), p.bitis_tarihi));
+        const seenLatest = {};
+        policelerEnriched = policelerEnriched.filter(p => {
+            const kind = _policyKind(p.police_turu);
+            if (!kind || !p.arac_id || !p.bitis_tarihi) return true;
+            const key = p.arac_id + '|' + kind;
+            if (String(p.bitis_tarihi).slice(0, 10) < latestByKind[key]) return false;
+            // Aynı tarihli gerçek poliçe ile sistem kaydı ikilenmesin (gerçek olan kalır).
+            if (seenLatest[key]) return false;
+            seenLatest[key] = true;
+            return true;
+        });
+
         // Tarihe göre sırala
         policelerEnriched.sort((a, b) => {
             if (a.days === null) return 1;
