@@ -71,6 +71,18 @@ window.sanitizeHTML = function(dirty) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 };
+// onclick="fn('...')" içine metin koymak için: kesme işareti (Ali'nin) ve tırnaklar
+// JS dizesini bozmasın. Önce JS için, sonra HTML niteliği için kaçışlanır.
+window.jsArg = function(value) {
+    return String(value == null ? '' : value)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\r?\n/g, ' ')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+};
 // Objelerin ve array'lerin içindeki string girdilerini XSS'e karşı temizle (Deep Sanitize)
 window.sanitizeDataArray = function(data) {
     if (!data) return data;

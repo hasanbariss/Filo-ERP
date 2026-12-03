@@ -4474,9 +4474,9 @@ async function fetchMusteriler() {
                     <div class="musteri-arac-panel hidden">
                         <div class="factory-vehicle-list">${araclar.length ? araclar.map(buildAracChip).join('') : '<p>Henüz araç atanmamış.</p>'}</div>
                         <div class="factory-assignment-actions">
-                            <button onclick="openMusteriAracTanim('${m.id}','${factoryName}')"><i data-lucide="plus"></i>Ekle</button>
-                            <button onclick="window.openTopluAracEkle('${m.id}','${factoryName}')"><i data-lucide="list-plus"></i>Toplu ekle</button>
-                            <button class="is-danger" onclick="window.openTopluAracSil('${m.id}','${factoryName}')"><i data-lucide="trash-2"></i>Toplu sil</button>
+                            <button onclick="openMusteriAracTanim('${m.id}','${window.jsArg(factoryName)}')"><i data-lucide="plus"></i>Ekle</button>
+                            <button onclick="window.openTopluAracEkle('${m.id}','${window.jsArg(factoryName)}')"><i data-lucide="list-plus"></i>Toplu ekle</button>
+                            <button class="is-danger" onclick="window.openTopluAracSil('${m.id}','${window.jsArg(factoryName)}')"><i data-lucide="trash-2"></i>Toplu sil</button>
                         </div>
                     </div>
                 </div>
@@ -9428,7 +9428,7 @@ window.fetchKrediKartlari = async function () {
                     ${kIslem.count} İşlem
                 </td>
                 <td class="px-6 py-4 text-right space-x-2 whitespace-nowrap">
-                    <button onclick="window.openKrediKartiDetay('${k.id}', '${k.kart_adi}')" class="px-4 py-1.5 text-xs font-bold bg-orange-500/10 text-orange-400 rounded-lg hover:bg-orange-500 hover:text-white transition-all">Detay (Ekstre)</button>
+                    <button onclick="window.openKrediKartiDetay('${k.id}', '${window.jsArg(k.kart_adi)}')" class="px-4 py-1.5 text-xs font-bold bg-orange-500/10 text-orange-400 rounded-lg hover:bg-orange-500 hover:text-white transition-all">Detay (Ekstre)</button>
                     <button onclick="deleteRecord('kredi_kartlari','${k.id}','fetchKrediKartlari')" class="text-danger text-[10px] font-bold hover:underline px-2">Sil</button>
                 </td>
             `;
@@ -10851,7 +10851,7 @@ window.fetchSoforMaas = async function() {
                 <td class="p-4">${kHtml}</td>
                 <td class="p-4 text-lg font-black text-amber-300 text-right">${fmt(net)}</td>
                 <td class="p-4 text-center">
-                    <button onclick="window.openAvansKesinti('${s.id}', '${s.ad_soyad}')" class="px-4 py-2 bg-orange-500/10 hover:bg-orange-500 focus:ring-2 ring-orange-500 text-orange-500 hover:text-white border border-orange-500/50 rounded-lg text-[10px] uppercase tracking-widest font-black transition-all shadow-lg"> + Avans / Ceza </button>
+                    <button onclick="window.openAvansKesinti('${s.id}', '${window.jsArg(s.ad_soyad)}')" class="px-4 py-2 bg-orange-500/10 hover:bg-orange-500 focus:ring-2 ring-orange-500 text-orange-500 hover:text-white border border-orange-500/50 rounded-lg text-[10px] uppercase tracking-widest font-black transition-all shadow-lg"> + Avans / Ceza </button>
                 </td>
             </tr>`;
         }).join("");

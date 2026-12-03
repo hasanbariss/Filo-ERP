@@ -1614,7 +1614,7 @@ window.openModal = function (title, id = null, extra = null) {
                         <div id="tanim-info-box" class="hidden p-4 rounded-xl border text-xs font-semibold leading-relaxed"></div>
 
                         <div class="pt-4">
-                            <button onclick="window.saveAracTanim()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl transition-all shadow-xl shadow-blue-500/10 flex items-center justify-center gap-2">
+                            <button type="button" onclick="document.getElementById('modal-save-btn').click()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl transition-all shadow-xl shadow-blue-500/10 flex items-center justify-center gap-2">
                                 <i data-lucide="check-circle" class="w-5 h-5"></i> Tanımlamayı Tamamla
                             </button>
                         </div>
