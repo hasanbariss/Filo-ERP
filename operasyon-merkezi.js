@@ -453,6 +453,7 @@
             if (type.endsWith('json')) {
                 downloadBlob(JSON.stringify(backup, null, 2), `filo-erp-yedek_${scope}.json`, 'application/json;charset=utf-8');
             } else {
+                await window.ensureXLSX?.();
                 if (!window.XLSX) throw new Error('Excel dışa aktarma kütüphanesi henüz hazır değil.');
                 const book = window.XLSX.utils.book_new();
                 Object.entries(backup).filter(([key]) => key !== 'metadata').forEach(([key, rows]) => {

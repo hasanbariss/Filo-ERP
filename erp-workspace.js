@@ -1457,6 +1457,7 @@
     );
   }
   async function importSales(file) {
+    await window.ensureXLSX?.();
     if (!file) return;
     try {
       if (!window.XLSX) throw Error("Excel okuyucu yüklenmedi.");
@@ -2036,7 +2037,10 @@
       if (name === "movement") return stockMove();
       if (name === "build") return build();
       if (name === "print") return print();
-      if (name === "excel") return excel();
+      if (name === "excel") {
+        await window.ensureXLSX?.();
+        return excel();
+      }
       if (name === "save") {
         if (!S.report) throw Error("Önce dosya hazırlayın.");
         if (S.saved)
@@ -2067,6 +2071,7 @@
         status("Hesap özeti kopyalandı; paylaşımı siz yapabilirsiniz.");
       }
       if (name === "template") {
+        await window.ensureXLSX?.();
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(
           wb,

@@ -28,6 +28,7 @@ const webFiles = [
   'cache-manager.js',
   'config.js',
   'lucide-fast.js',
+  'excel-loader.js',
   'company-branding.js',
   'plate-utils.js',
   'puantaj-import-shared.js',

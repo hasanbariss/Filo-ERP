@@ -46,7 +46,8 @@ window.setFleetView = function(scope, mode) {
         surface.dataset.viewSelected='true';
     }
 };
-window.exportFleetScope = function(scope) {
+window.exportFleetScope = async function(scope) {
+    await window.ensureXLSX?.();
     var prefix=scope==='TAŞERON'?'contractor-':'';
     var table=document.getElementById(prefix+'arac-list-tbody')?.closest('table');
     if(!table||!window.XLSX)return;

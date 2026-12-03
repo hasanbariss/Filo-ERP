@@ -195,6 +195,7 @@
     }
 
     async function readWorkbook(file) {
+        await window.ensureXLSX?.();
         const buffer = await file.arrayBuffer();
         return XLSX.read(buffer, { type: 'array', cellDates: true });
     }
@@ -289,6 +290,7 @@
             notify('Bu import için yalnızca hazırlanan .xlsx fabrika dosyaları kullanılabilir.', 'error');
             return;
         }
+        await window.ensureXLSX?.();
         if (typeof XLSX === 'undefined') {
             notify('Excel okuyucusu yüklenemedi.', 'error');
             return;

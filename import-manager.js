@@ -48,6 +48,7 @@
     //  1. Ham Excel → 2D array okuyucu
     // ══════════════════════════════════════════════════════════════════════
     async function readRawExcel(file) {
+        await window.ensureXLSX?.();
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = (e) => {

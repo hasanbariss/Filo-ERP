@@ -3,12 +3,13 @@
  * Utilty functions for exporting data to Excel and PDF formats.
  */
 
-window.exportTableToExcel = function (tableId, filename) {
+window.exportTableToExcel = async function (tableId, filename) {
     const table = document.getElementById(tableId);
     if (!table) {
         console.error("Table not found:", tableId);
         return;
     }
+    await window.ensureXLSX?.();
 
     // Create worksheet
     const wb = XLSX.utils.table_to_book(table, { sheet: "Data" });

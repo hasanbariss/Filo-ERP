@@ -3056,8 +3056,8 @@
 <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
 <script defer src="https://unpkg.com/lucide@1.75.0/dist/umd/lucide.min.js"></script>
 <script defer src="lucide-fast.js?v=1.0.0"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<!-- Excel kütüphaneleri (xlsx@0.18.5, exceljs@4.4.0) yalnızca Excel işlemi başlatılınca excel-loader.js ile indirilir -->
+<script defer src="excel-loader.js?v=1.0.0"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
 <!-- 3. CORE APP FILES (defer, SIRA ÖNEMLİ) -->
@@ -3070,24 +3070,24 @@
 <script defer src="report-analytics.js?v=2.0.4"></script>
 <script defer src="interface-polish.js?v=2.0.0"></script>
 <script defer src="vehicle-deletion.js?v=1.0.0"></script>
-<script defer src="data-services.js?v=2.0.32"></script>
+<script defer src="data-services.js?v=2.0.33"></script>
 <script defer src="arac-atama.js?v=1.0.0"></script>
 <script defer src="erp-workspace-core.js?v=1.0.0"></script>
 <script defer src="erp-workspace-data.js?v=1.0.0"></script>
-<script defer src="erp-workspace.js?v=1.2.0"></script>
+<script defer src="erp-workspace.js?v=1.2.1"></script>
 <script defer src="report-comparison-ui.js?v=2.0.5"></script>
 <script defer src="ui-manager.js?v=2.0.25"></script>
 <script defer src="fuel-analytics-ui.js?v=2.0.7"></script>
 <script defer src="maintenance-tracking.js?v=1.0.0"></script>
 <script defer src="maintenance-planner.js?v=1.0.0"></script>
 <script defer src="maintenance-workspace.js?v=1.0.0"></script>
-<script defer src="fleet-scope.js?v=1.0.1"></script>
+<script defer src="fleet-scope.js?v=1.0.2"></script>
 <script defer src="fleet-bulk-edit.js?v=1.0.2"></script>
 
 
 <!-- 3. FEATURE MODULES -->
-<script defer src="import-manager.js"></script>
-<script defer src="export-manager.js?v=1.0.1"></script>
+<script defer src="import-manager.js?v=1.0.1"></script>
+<script defer src="export-manager.js?v=1.0.2"></script>
 
 <!-- 4. PAGE MODULES -->
 <!-- puantaj.js removed: belongs exclusively to puantaj.html -->
@@ -3102,11 +3102,11 @@
 <!-- 6. NEW SRP MODULES -->
 <script defer src="evrak-arsivi.js"></script>
 <script defer src="is-emirleri.js"></script>
-<script defer src="manisa-fabrika-import.js"></script>
-<script defer src="manisa-sehir-hastanesi-import.js"></script>
-<script defer src="dikkan-import.js"></script>
+<script defer src="manisa-fabrika-import.js?v=1.0.1"></script>
+<script defer src="manisa-sehir-hastanesi-import.js?v=1.0.1"></script>
+<script defer src="dikkan-import.js?v=1.0.1"></script>
 <script defer src="import-calendar.js?v=1.0.1"></script>
-<script defer src="operasyon-merkezi.js?v=1.0.1"></script>
+<script defer src="operasyon-merkezi.js?v=1.0.2"></script>
 
 <!-- 7. DASHBOARD (en son yüklenir — tüm override'ları kazanır) -->
 <script defer src="dashboard-funcs.js?v=2.0.13"></script>

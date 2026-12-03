@@ -436,6 +436,7 @@
             notify('Yalnızca .xlsx dosyaları desteklenir.', 'error');
             return;
         }
+        await window.ensureXLSX?.();
         if (typeof XLSX === 'undefined') {
             notify('Excel okuyucusu yüklenemedi.', 'error');
             return;

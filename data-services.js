@@ -5874,12 +5874,13 @@ window.loadExcelMusteriler = async function () {
     };
 
     // Excel İndirme
-    window.exportAuditToExcel = function () {
+    window.exportAuditToExcel = async function () {
         if (!auditAraclarCache || !auditAraclarCache.length) {
             notify('Dışa aktarılacak eksik kayıt bulunmuyor.', 'info');
             return;
         }
 
+        await window.ensureXLSX?.();
         if (typeof XLSX === 'undefined') {
             notify('Excel kütüphanesi yüklenemedi.', 'error');
             return;
@@ -6417,6 +6418,7 @@ function formatPlakaForDB(p) {
 window.importYakitExcel = async function(event) {
     const file = event.target.files[0];
     if (!file) return;
+    await window.ensureXLSX?.();
     if (!window.XLSX) { alert("Excel kütüphanesi yüklenemedi!"); return; }
 
     showYakitImportPreview([], "Dosya okunuyor...");
@@ -8645,7 +8647,7 @@ window.puantajMonthNext = function () {
     fetchSoforMaasBordro();
 };
 
-window.puantajExport = function () {
+window.puantajExport = async function () {
     if (typeof window.exportTableToExcel === 'function') {
         // Build a simple export table from the current data
         const donem = document.getElementById('filter-bordro-ay')?.value || 'bordro';
@@ -8661,6 +8663,7 @@ window.puantajExport = function () {
             });
             rows.push({ 'Ad Soyad': name, 'Çalışma Gün': inputs.calisma_gun || '', 'Net Maaş': inputs.net_maas || '', 'Avans': inputs.avans || '', 'Ceza': inputs.ceza || '', 'Haciz': inputs.haciz || '', 'MK Banka': inputs.mk_banka || '', [window.CompanyBranding.currentCompany.shortName + ' Banka']: inputs.ideol_banka || '' });
         });
+        await window.ensureXLSX?.();
         if (window.XLSX) {
             const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
@@ -9175,7 +9178,8 @@ window.filterCariDetailByDate = function () {
     if (window.lucide) window.lucide.createIcons();
 };
 
-window.exportCariEkstreExcel = function () {
+window.exportCariEkstreExcel = async function () {
+    await window.ensureXLSX?.();
     if (typeof XLSX === 'undefined') {
         alert("Excel dışa aktarım kütüphanesi yüklenemedi.");
         return;
@@ -10200,7 +10204,8 @@ window.fetchRaporCari = async function() {
 // ============================================================
 // RAPORLAR - EXCEL EXPORT
 // ============================================================
-window.exportRaporExcel = function(tab) {
+window.exportRaporExcel = async function(tab) {
+    await window.ensureXLSX?.();
     if (!window.XLSX) { alert('SheetJS kütüphanesi yüklenemedi.'); return; }
     const ay = document.getElementById('rapor-ay')?.value || 'rapor';
     const tableIds = {

@@ -11,7 +11,8 @@ window.handleDikkanImport = async function(file) {
     console.log("Dikkan import started:", file?.name);
     if (!file) return;
 
-    // Kütüphane Kontrolü
+    // Kütüphane Kontrolü (gerekirse şimdi indir)
+    await window.ensureXLSX?.();
     if (typeof XLSX === 'undefined') {
         alert("Hata: Excel kütüphanesi (XLSX) henüz yüklenmedi. Lütfen sayfayı yenileyip tekrar deneyin.");
         console.error("XLSX is not defined");
@@ -298,6 +299,7 @@ function parseTurkishDate(str) {
 window.downloadDikkanSample = async function() {
     console.log("downloadDikkanSample called with ExcelJS - 7 Sütun Format");
     try {
+        await window.ensureExcelJS?.();
         if (typeof ExcelJS === 'undefined') {
             alert("Hata: ExcelJS kütüphanesi henüz yüklenmedi. Lütfen sayfayı yenileyip tekrar deneyin.");
             return;
