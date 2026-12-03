@@ -101,16 +101,16 @@ html body.bf-app :is(button, input, select, textarea) { font-family: inherit; }
     --gn-primary-soft: rgba(249, 115, 22, .14);
     --gn-primary-ring: rgba(249, 115, 22, .3);
     --gn-link: #FB923C;
-    --gn-bg: #0F1218;
-    --gn-surface: #171B23;
-    --gn-surface-alt: #1D222C;
-    --gn-text: #E6E8EC;
-    --gn-text-2: #A3AAB7;
-    --gn-muted: #7F8796;
-    --gn-border: #272D38;
-    --gn-border-strong: #343B48;
+    --gn-bg: #141518;
+    --gn-surface: #1C1D21;
+    --gn-surface-alt: #232428;
+    --gn-text: #EDEDEF;
+    --gn-text-2: #A9ABB2;
+    --gn-muted: #84868E;
+    --gn-border: #2C2E33;
+    --gn-border-strong: #3A3C42;
     --gn-glow: 0 4px 14px rgba(249, 115, 22, .3);
-    --gn-topbar-bg: rgba(23, 27, 35, .86);
+    --gn-topbar-bg: rgba(28, 29, 33, .88);
     --gn-shadow-hover: 0 8px 28px rgba(0, 0, 0, .35);
 
     --u-primary-text: #FB923C;
@@ -125,17 +125,36 @@ html body.bf-app :is(button, input, select, textarea) { font-family: inherit; }
 }
 /* Loş: koyu ile açık arası, akşam kullanımı için */
 :root.dark.theme-dim {
-    --gn-bg: #1C2029;
-    --gn-surface: #252A34;
-    --gn-surface-alt: #2B313C;
-    --gn-text: #E4E7EC;
-    --gn-text-2: #B0B6C2;
-    --gn-muted: #8F96A4;
-    --gn-border: #353C49;
-    --gn-border-strong: #434B59;
-    --gn-topbar-bg: rgba(37, 42, 52, .88);
-    --u-backdrop: rgba(10, 12, 16, .5);
+    --gn-bg: #232428;
+    --gn-surface: #2B2C31;
+    --gn-surface-alt: #323338;
+    --gn-text: #EDEDEF;
+    --gn-text-2: #B4B6BC;
+    --gn-muted: #92949B;
+    --gn-border: #3C3E44;
+    --gn-border-strong: #4A4C53;
+    --gn-topbar-bg: rgba(43, 44, 49, .9);
+    --u-backdrop: rgba(10, 10, 12, .5);
 }
+
+/* ── Renk tonları: butonlar, kartlar, hareket türleri ───────────────── */
+[data-tone="blue"], [data-bf-tone="blue"] { --tone: #3B82F6; }
+[data-tone="green"], [data-bf-tone="green"] { --tone: #16A34A; }
+[data-tone="teal"], [data-bf-tone="teal"] { --tone: #0D9488; }
+[data-tone="violet"], [data-bf-tone="violet"] { --tone: #8B5CF6; }
+[data-tone="amber"], [data-bf-tone="amber"] { --tone: #D97706; }
+[data-tone="rose"], [data-bf-tone="rose"] { --tone: #E11D48; }
+[data-tone="red"], [data-bf-tone="red"] { --tone: #DC2626; }
+[data-tone="cyan"], [data-bf-tone="cyan"] { --tone: #0891B2; }
+[data-tone="slate"], [data-bf-tone="slate"] { --tone: #64748B; }
+:root.dark [data-tone="teal"], :root.dark [data-bf-tone="teal"] { --tone: #2DD4BF; }
+:root.dark [data-tone="green"], :root.dark [data-bf-tone="green"] { --tone: #22C55E; }
+:root.dark [data-tone="cyan"], :root.dark [data-bf-tone="cyan"] { --tone: #22D3EE; }
+:root.dark [data-tone="amber"], :root.dark [data-bf-tone="amber"] { --tone: #F59E0B; }
+:root.dark [data-tone="rose"], :root.dark [data-bf-tone="rose"] { --tone: #FB7185; }
+:root.dark [data-tone="red"], :root.dark [data-bf-tone="red"] { --tone: #F87171; }
+:root.dark [data-tone="violet"], :root.dark [data-bf-tone="violet"] { --tone: #A78BFA; }
+:root.dark [data-tone="blue"], :root.dark [data-bf-tone="blue"] { --tone: #60A5FA; }
 
 /* Mod değişirken renkler yumuşakça geçer (theme-modes.js sınıfı ekler) */
 html.bf-theme-switching,
@@ -650,8 +669,7 @@ html.bf-theme-switching *::after {
     body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-operations-band article > strong { font-size: 18px !important; text-align: left !important; }
     body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-operations-band article > small { white-space: normal !important; overflow: visible !important; }
     body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-operations-band article > .report-change { justify-self: start !important; }
-    body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-summary-band .dashboard-card { min-width: 0; border: 1px solid var(--u-border) !important; background: var(--u-surface) !important; }
-    body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-summary-band .dashboard-card:hover { border-color: var(--u-border-strong) !important; box-shadow: var(--u-shadow-sm) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-summary-band .dashboard-card { min-width: 0; }
     body.bf-app:not(#u-a):not(#u-b) #module-raporlar .report-summary-band .dashboard-card small { display: block; white-space: normal !important; }
 
     /* ── 15. Boş liste durumları ───────────────────────── */
@@ -698,6 +716,115 @@ html.bf-theme-switching *::after {
     body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .bf-empty-action:hover { border-color: var(--u-primary); color: var(--u-primary-text); }
     body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .bf-empty-action-wrap { display: block; }
 
+
+
+    /* ── 16. Renkli butonlar (ana buton turuncu kalır) ─────── */
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(button, a):is([data-tone], [data-bf-tone]):not(.btn-primary):not([data-bf-icon]) {
+        border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent) !important;
+        background: color-mix(in srgb, var(--tone) 10%, var(--u-surface)) !important;
+        color: color-mix(in srgb, var(--tone) 80%, var(--u-text)) !important;
+        box-shadow: none !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(button, a):is([data-tone], [data-bf-tone]):not(.btn-primary):not([data-bf-icon]):hover {
+        border-color: color-mix(in srgb, var(--tone) 55%, transparent) !important;
+        background: color-mix(in srgb, var(--tone) 17%, var(--u-surface)) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(button, a):is([data-tone], [data-bf-tone]) svg { color: var(--tone) !important; }
+    /* Tablodaki simge butonları: yalnızca simge renkli */
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(button, a)[data-bf-icon][data-bf-tone] { color: color-mix(in srgb, var(--tone) 85%, var(--u-text)) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #cari-hesap-overlay, #sofor-detay-overlay, .bf-cm-overlay) :is(button, a)[data-bf-icon][data-bf-tone]:hover { background: color-mix(in srgb, var(--tone) 14%, transparent) !important; }
+
+    /* ── 17. Renkli özet kartları ───────────────────────────── */
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is([class*="-kpi-grid"], .bf-cm-stats, .report-summary-band) {
+        gap: 14px !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is([class*="-kpi-grid"], .bf-cm-stats, .report-summary-band) > * { --acc: #3B82F6; }
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is([class*="-kpi-grid"], .bf-cm-stats, .report-summary-band) > :nth-child(6n+2) { --acc: #F59E0B; }
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is([class*="-kpi-grid"], .bf-cm-stats, .report-summary-band) > :nth-child(6n+3) { --acc: #8B5CF6; }
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is([class*="-kpi-grid"], .bf-cm-stats, .report-summary-band) > :nth-child(6n+4) { --acc: #10B981; }
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is([class*="-kpi-grid"], .bf-cm-stats, .report-summary-band) > :nth-child(6n+5) { --acc: #06B6D4; }
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is([class*="-kpi-grid"], .bf-cm-stats, .report-summary-band) > :nth-child(6n+6) { --acc: #F43F5E; }
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is([class*="-kpi-grid"], .bf-cm-stats, .report-summary-band) > :is(article, div) {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--u-border)) !important;
+        border-radius: 16px !important;
+        background: linear-gradient(150deg, color-mix(in srgb, var(--acc) 13%, var(--u-surface)) 0%, var(--u-surface) 62%) !important;
+        box-shadow: var(--u-shadow-xs) !important;
+        transition: transform .2s var(--u-ease), box-shadow .2s var(--u-ease), border-color .2s var(--u-ease);
+    }
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is([class*="-kpi-grid"], .bf-cm-stats, .report-summary-band) > :is(article, div):hover {
+        border-color: color-mix(in srgb, var(--acc) 50%, var(--u-border)) !important;
+        box-shadow: 0 10px 26px -12px color-mix(in srgb, var(--acc) 45%, transparent) !important;
+        transform: translateY(-1px);
+    }
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is([class*="-kpi-grid"], .bf-cm-stats, .report-summary-band) > :is(article, div)::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 4px;
+        background: var(--acc);
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is([class*="-kpi-icon"], .report-summary-band .dashboard-card .w-8.h-8) {
+        display: grid !important;
+        width: 42px !important;
+        height: 42px !important;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 0 !important;
+        border-radius: 12px !important;
+        background: var(--acc) !important;
+        color: #fff !important;
+        box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--acc) 70%, transparent) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is([class*="-kpi-icon"], .report-summary-band .dashboard-card .w-8.h-8) svg { width: 20px !important; height: 20px !important; color: #fff !important; stroke: #fff !important; }
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is([class*="-kpi-grid"], .bf-cm-stats) > * strong { color: var(--u-text) !important; letter-spacing: -.02em; }
+
+    /* ── 18. Cari kartı (sağ panel): geniş ve okunur ─────────── */
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .cari-hesap-kart {
+        width: min(1080px, 74vw) !important;
+        max-width: none !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ios-modal-header { align-items: center !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-head-avatar {
+        display: grid; width: 52px; height: 52px; flex: 0 0 auto; place-items: center;
+        border-radius: 16px; background: var(--u-primary); color: #fff; font-size: 22px; font-weight: 700;
+        box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--u-primary) 70%, transparent);
+    }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ios-modal-header h3 { font-size: 24px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ios-modal-header p { font-size: 13.5px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ios-modal-body { padding: 24px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ios-modal-body > * + * { margin-top: 18px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-hero {
+        --acc: #10B981;
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;
+        padding: 22px 24px;
+        border: 1px solid color-mix(in srgb, var(--acc) 30%, var(--u-border));
+        border-radius: 18px;
+        background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 16%, var(--u-surface)) 0%, var(--u-surface) 70%);
+    }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-hero[data-state="debt"] { --acc: #EF4444; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-hero[data-state="credit"] { --acc: #3B82F6; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-hero-label { display: block; color: var(--u-text-2); font-size: 13.5px; font-weight: 600; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-hero-main strong { display: block; margin-top: 4px; color: color-mix(in srgb, var(--acc) 82%, var(--u-text)) !important; font-size: 34px; font-weight: 750; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-hero-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-hero-stats > div { min-width: 140px; padding: 10px 14px; border: 1px solid var(--u-border); border-radius: 12px; background: var(--u-surface); }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-hero-stats span { display: block; color: var(--u-muted); font-size: 12px; font-weight: 600; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-hero-stats strong { display: block; margin-top: 2px; color: var(--u-text); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-actions { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; gap: 10px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-actions > button { min-height: 52px !important; justify-content: flex-start !important; gap: 10px !important; padding: 0 16px !important; border-radius: 12px !important; font-size: 14.5px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-actions > button svg { width: 20px !important; height: 20px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay table { font-size: 14px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay table td { padding-top: 12px !important; padding-bottom: 12px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay table td .text-white { color: var(--u-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-row-title { display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-tone-dot { width: 10px; height: 10px; flex: 0 0 auto; border-radius: 999px; background: var(--tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 22%, transparent); }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay td .text-\[11px\] { padding-left: 18px; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-plus { color: var(--u-danger-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay .ch-minus { color: var(--u-success-text) !important; }
 
     /* ── 12. Yumuşak geçişler ──────────────────────────────── */
     body.bf-app:not(#u-a):not(#u-b) .main-module:not(.hidden) { animation: u-fade-in .22s ease; }

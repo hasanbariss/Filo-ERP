@@ -3,7 +3,7 @@
 // PWA offline destek + statik asset caching
 // ============================================================
 
-var CACHE_NAME = 'filo-erp-v1.0.90';
+var CACHE_NAME = 'filo-erp-v1.0.91';
 
 var STATIC_ASSETS = [
     '/filoyonetim.html',
@@ -21,7 +21,7 @@ var STATIC_ASSETS = [
     '/puantaj-import-shared.js',
     '/arac-atama.js?v=1.0.1',
     '/personel-kart.js?v=1.0.0',
-    '/cari-kart.js?v=1.0.1',
+    '/cari-kart.js?v=1.0.2',
     '/cari-merkezi.js?v=1.0.0',
     '/cari-merkezi.css?v=1.0.0',
     '/hakedis-calculations.js?v=1.0.1',
@@ -29,8 +29,9 @@ var STATIC_ASSETS = [
     '/fuel-analytics.js?v=2.0.4',
     '/data-services.js?v=2.0.38',
     '/ui-manager.js?v=2.0.27',
-    '/theme-modes.js?v=1.0.0',
+    '/theme-modes.js?v=1.0.1',
     '/bf-empty-states.js?v=1.0.0',
+    '/bf-accents.js?v=1.0.0',
     '/fuel-analytics-ui.js?v=2.0.7',
     '/fleet-bulk-edit.js?v=1.0.2',
     '/fleet-scope.js?v=1.0.2',
@@ -48,8 +49,9 @@ var STATIC_ASSETS = [
     '/hakedis-panel.css?v=2.0.2',
     '/genesis-theme.css?v=1.0.1',
     '/bf-type-scale.css?v=1.0.0',
+    '/bf-dark-fix.css?v=1.0.0',
     '/tailwind.css?v=1.0.4',
-    '/bf-unified.css?v=1.1.0',
+    '/bf-unified.css?v=1.2.0',
     '/interface-polish.js?v=2.0.0',
     '/manifest.json',
     '/icons/icon-transparent-192.png?v=2',

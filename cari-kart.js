@@ -271,8 +271,10 @@
         const phone = String(c.telefon || '').replace(/\D/g, '');
         const waPhone = phone ? (phone.startsWith('90') ? phone : `90${phone.replace(/^0/, '')}`) : '';
 
+        const TONE = { ALIS: 'blue', SATIS: 'green', ODEME: 'violet', TAHSILAT: 'teal', 'Bakım': 'amber', 'Poliçe': 'rose', 'Kart harcaması': 'cyan' };
         const rowHtml = r => {
             const amountClass = r.etki > 0 ? 'ch-plus' : 'ch-minus';
+            const tone = TONE[r.kind] || TONE[r.tur] || 'slate';
             const linkAttr = r.tur === 'Bakım' ? 'data-bakim-edit' : r.tur === 'Poliçe' ? 'data-police-edit' : '';
             const actions = r.editable
                 ? `<button type="button" data-cari-action="edit" data-key="${esc(r.key)}" class="px-2 py-1 rounded-lg text-[11px] font-bold text-white hover:bg-white/10">Düzenle</button><button type="button" data-cari-action="delete" data-key="${esc(r.key)}" class="ch-danger px-2 py-1 rounded-lg text-[11px] font-bold hover:bg-rose-500/15">Sil</button>`
@@ -281,7 +283,7 @@
                     : `<span class="text-[10px] text-gray-500" title="${esc(r.yer)} üzerinden düzenlenir">${esc(r.yer)}</span>`;
             return `<tr class="align-top">
                 <td class="py-2 pr-2 text-gray-400 whitespace-nowrap">${esc(trDate(r.tarih))}</td>
-                <td class="py-2 pr-2"><div class="text-white font-bold">${esc(r.baslik)}</div>${r.aciklama ? `<div class="text-[11px] text-gray-400">${esc(r.aciklama)}</div>` : ''}${r.kalemOzeti ? `<div class="text-[11px] text-gray-500">${esc(r.kalemOzeti)}</div>` : ''}</td>
+                <td class="py-2 pr-2"><div class="text-white font-bold ch-row-title"><span class="ch-tone-dot" data-tone="${tone}" aria-hidden="true"></span>${esc(r.baslik)}</div>${r.aciklama ? `<div class="text-[11px] text-gray-400">${esc(r.aciklama)}</div>` : ''}${r.kalemOzeti ? `<div class="text-[11px] text-gray-500">${esc(r.kalemOzeti)}</div>` : ''}</td>
                 <td class="py-2 pr-2 text-right font-black whitespace-nowrap ${amountClass}">${r.etki > 0 ? '+' : '−'}${money(Math.abs(r.etki))}</td>
                 <td class="py-2 pr-2 text-right text-white whitespace-nowrap">${money(r.bakiye)}</td>
                 <td class="py-2 text-right whitespace-nowrap">${actions}</td>
@@ -290,7 +292,8 @@
 
         const overlay = shell(`
             <div class="ios-modal-header px-6 py-5 border-b border-white/10 flex items-start justify-between gap-4">
-                <div class="min-w-0">
+                <div class="ch-head-avatar" aria-hidden="true">${esc(String(c.unvan || '?').trim().slice(0, 1).toLocaleUpperCase('tr-TR'))}</div>
+                <div class="min-w-0 flex-1">
                     <p class="text-[10px] uppercase tracking-[0.2em] font-black text-gray-400">Cari Hesap</p>
                     <h3 class="text-xl font-black text-white truncate">${esc(c.unvan || 'İsimsiz cari')}</h3>
                     <p class="text-xs text-gray-400 mt-0.5">${esc(c.tur || c.isletme_turu || 'Cari')}${c.telefon ? ' · ' + esc(c.telefon) : ''}</p>
@@ -299,14 +302,24 @@
             </div>
 
             <div class="ios-modal-body overflow-auto p-5 flex-1 space-y-4">
-                <p class="text-lg font-black ${bal.tone}" data-cari-balance>${esc(bal.text)}</p>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <button type="button" data-cari-action="new" data-kind="ALIS" class="btn-secondary justify-center">+ Alış faturası</button>
-                    <button type="button" data-cari-action="new" data-kind="SATIS" class="btn-secondary justify-center">+ Satış faturası</button>
-                    <button type="button" data-cari-action="new" data-kind="ODEME" class="btn-secondary justify-center">+ Ödeme yaptık</button>
-                    <button type="button" data-cari-action="new" data-kind="TAHSILAT" class="btn-secondary justify-center">+ Tahsilat aldık</button>
-                    ${window.CariMerkezi ? `<button type="button" data-cari-action="bakim" class="btn-secondary justify-center">+ Bakım / parça</button>
-                    <button type="button" data-cari-action="police" class="btn-secondary justify-center">+ Sigorta poliçesi</button>` : ''}
+                <section class="ch-hero" data-state="${Math.abs(bakiye) < 0.005 ? 'closed' : bakiye > 0 ? 'debt' : 'credit'}">
+                    <div class="ch-hero-main">
+                        <span class="ch-hero-label">${Math.abs(bakiye) < 0.005 ? 'Hesap durumu' : bakiye > 0 ? 'Bizim borcumuz' : 'Cari bize borçlu'}</span>
+                        <strong class="${bal.tone}" data-cari-balance title="${esc(bal.text)}">${Math.abs(bakiye) < 0.005 ? 'Hesap kapalı' : money(Math.abs(bakiye))}</strong>
+                    </div>
+                    <div class="ch-hero-stats">
+                        <div><span>Bakiyeyi artıran</span><strong>${money(rows.filter(r => r.etki > 0).reduce((t, r) => t + r.etki, 0))}</strong></div>
+                        <div><span>Bakiyeyi azaltan</span><strong>${money(Math.abs(rows.filter(r => r.etki < 0).reduce((t, r) => t + r.etki, 0)))}</strong></div>
+                        <div><span>Hareket</span><strong>${rows.length}</strong></div>
+                    </div>
+                </section>
+                <div class="ch-actions grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button type="button" data-cari-action="new" data-kind="ALIS" data-tone="blue" class="btn-secondary justify-center"><i data-lucide="file-down" aria-hidden="true"></i><span>Alış faturası</span></button>
+                    <button type="button" data-cari-action="new" data-kind="SATIS" data-tone="green" class="btn-secondary justify-center"><i data-lucide="file-up" aria-hidden="true"></i><span>Satış faturası</span></button>
+                    <button type="button" data-cari-action="new" data-kind="ODEME" data-tone="violet" class="btn-secondary justify-center"><i data-lucide="send" aria-hidden="true"></i><span>Ödeme yaptık</span></button>
+                    <button type="button" data-cari-action="new" data-kind="TAHSILAT" data-tone="teal" class="btn-secondary justify-center"><i data-lucide="hand-coins" aria-hidden="true"></i><span>Tahsilat aldık</span></button>
+                    ${window.CariMerkezi ? `<button type="button" data-cari-action="bakim" data-tone="amber" class="btn-secondary justify-center"><i data-lucide="wrench" aria-hidden="true"></i><span>Bakım / parça</span></button>
+                    <button type="button" data-cari-action="police" data-tone="rose" class="btn-secondary justify-center"><i data-lucide="shield-check" aria-hidden="true"></i><span>Sigorta poliçesi</span></button>` : ''}
                 </div>
                 <p class="text-[11px] text-gray-400">Alış faturası ve tahsilat bakiyeyi artırır (+), satış faturası ve ödeme azaltır (−). Artı bakiye bizim borcumuzdur.</p>
 

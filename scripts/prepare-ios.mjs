@@ -41,6 +41,8 @@ const webFiles = [
   'bf-type-scale.css',
   'theme-modes.js',
   'bf-empty-states.js',
+  'bf-accents.js',
+  'bf-dark-fix.css',
   'hakedis-calculations.js',
   'teklif-management.js',
   'fuel-analytics.js',

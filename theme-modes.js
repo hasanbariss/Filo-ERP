@@ -52,7 +52,7 @@
         root.setAttribute('data-theme-mode', mode);
 
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.content = mode === 'dim' ? '#1C2029' : (dark ? '#0F1218' : '#F3F4F7');
+        if (meta) meta.content = mode === 'dim' ? '#232428' : (dark ? '#141518' : '#F3F4F7');
         var lightIcon = document.getElementById('theme-icon-light');
         var darkIcon = document.getElementById('theme-icon-dark');
         if (lightIcon && darkIcon) {
