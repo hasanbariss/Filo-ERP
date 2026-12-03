@@ -4648,7 +4648,7 @@ window.loadExcelMusteriler = async function () {
     function isValidTurkishPlate(raw) {
         if (!raw || typeof raw !== 'string') return false;
         const compact = raw.toLocaleUpperCase('tr-TR').replace(/\s+/g, '');
-        return /^(0[1-9]|[1-7][0-9]|8[01])([A-ZÇĞİÖŞÜ]{1,3})(\d{2,4})$/i.test(compact);
+        return /^(0[1-9]|[1-7][0-9]|8[01])([A-ZÇĞİÖŞÜ]{1,3})(\d{2,5})$/i.test(compact);
     }
 
     window.cleanPlate = cleanPlate;
