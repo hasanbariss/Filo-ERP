@@ -3,7 +3,7 @@
 // PWA offline destek + statik asset caching
 // ============================================================
 
-var CACHE_NAME = 'filo-erp-v1.0.82';
+var CACHE_NAME = 'filo-erp-v1.0.83';
 
 var STATIC_ASSETS = [
     '/filoyonetim.html',
@@ -14,10 +14,6 @@ var STATIC_ASSETS = [
     '/sidebar-flyout.js?v=1.0.1',
     '/sidebar-flyout.css?v=1.0.3',
     '/keyboard-shortcuts.js?v=1.0.1',
-    '/erp-workspace-core.js?v=1.0.0',
-    '/erp-workspace-data.js?v=1.0.0',
-    '/erp-workspace.js?v=1.2.1',
-    '/erp-workspace.css?v=1.2.0',
     '/lucide-fast.js?v=1.0.0',
     '/excel-loader.js?v=1.0.0',
     '/company-branding.js?v=2.0.5',
@@ -27,17 +23,15 @@ var STATIC_ASSETS = [
     '/hakedis-calculations.js?v=1.0.1',
     '/teklif-management.js',
     '/fuel-analytics.js?v=2.0.4',
-    '/data-services.js?v=2.0.33',
-    '/ui-manager.js?v=2.0.25',
+    '/data-services.js?v=2.0.34',
+    '/ui-manager.js?v=2.0.26',
     '/fuel-analytics-ui.js?v=2.0.7',
     '/fleet-bulk-edit.js?v=1.0.2',
     '/fleet-scope.js?v=1.0.2',
     '/maintenance-workspace.js?v=1.0.0',
     '/maintenance-tracking.js?v=1.0.0',
     '/maintenance-planner.js?v=1.0.0',
-    '/import-calendar.js?v=1.0.1',
-    '/operasyon-merkezi.js?v=1.0.2',
-    '/app-fixes.js?v=2.0.3',
+    '/app-fixes.js?v=2.0.4',
     '/ios-mobile.js?v=2.0.3',
     '/dashboard-funcs.js?v=2.0.13',
     '/cache-manager.js',
@@ -47,7 +41,7 @@ var STATIC_ASSETS = [
     '/interface-polish.css?v=1.1.0',
     '/hakedis-panel.css?v=2.0.2',
     '/genesis-theme.css?v=1.0.1',
-    '/tailwind.css?v=1.0.0',
+    '/tailwind.css?v=1.0.1',
     '/interface-polish.js?v=2.0.0',
     '/manifest.json',
     '/icons/icon-transparent-192.png?v=2',

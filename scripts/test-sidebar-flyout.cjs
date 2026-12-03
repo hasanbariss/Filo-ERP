@@ -77,7 +77,7 @@ const fs = require("fs"),
   await page.locator(".bf-content").hover();
   await page.waitForFunction(() => !document.querySelector(".rail-panel-open"));
   const links = await page.locator("#main-nav-buttons .nav-link").count();
-  assert.equal(links, 14);
+  assert.equal(links, 10);
   await page.getByRole("button", { name: "Filo", exact: true }).click();
   const panel = page.locator("#bf-rail-panel-1");
   assert.ok(await panel.isVisible());
@@ -89,14 +89,14 @@ const fs = require("fs"),
   await page.keyboard.press("Escape");
   assert.equal(await page.locator(".rail-panel-open").count(), 0);
   await page.getByRole("button", { name: "Finans", exact: true }).click();
-  await page.locator("[data-target=module-calisma-dosyalari]").click();
+  await page.locator("[data-target=module-raporlar]").click();
   assert.equal(
     await page.evaluate(() => chosen.at(-1)),
-    "module-calisma-dosyalari",
+    "module-raporlar",
   );
   assert.equal(await page.locator(".rail-panel-open").count(), 0);
   await page.getByRole("button", { name: "Diğer", exact: true }).click();
-  assert.ok(await page.locator("[data-target=module-takvim]").isVisible());
+  assert.ok(await page.locator("[data-target=module-teklifler]").isVisible());
   await page.locator(".bf-content").click();
   assert.equal(await page.locator(".rail-panel-open").count(), 0);
   await page.locator("#sidebar-collapse-btn").click();

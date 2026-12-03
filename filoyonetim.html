@@ -114,7 +114,6 @@
         }
         #print-section { display: none; }
     </style>
-<link rel="stylesheet" href="erp-workspace.css?v=1.2.0">
 <link rel="stylesheet" href="sidebar-flyout.css?v=1.0.3">
 <link rel="stylesheet" href="feedback-ui.css?v=1.0.0">
 <link rel="stylesheet" href="interface-polish.css?v=1.1.0">
@@ -126,7 +125,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@500,600,700&display=swap">
 <link rel="stylesheet" href="genesis-theme.css?v=1.0.1">
-<link rel="stylesheet" href="tailwind.css?v=1.0.0">
+<link rel="stylesheet" href="tailwind.css?v=1.0.1">
 </head>
 
 <body class="bf-app">
@@ -223,16 +222,12 @@
                 <h2 class="nav-section-label" id="nav-finance-label">Finans</h2>
                 <button data-target="module-cari" class="nav-link"><i data-lucide="landmark"></i><span data-menu-help="Kimden alacağın, kime borcun var?">Cariler</span></button>
                 <button data-target="module-finans" class="nav-link"><i data-lucide="wallet-cards"></i><span data-menu-help="Yapılan işin dönem ücretini hesapla">Hakediş</span></button>
-                <button data-target="module-calisma-dosyalari" class="nav-link"><i data-lucide="folders"></i><span data-menu-help="Kayıtları birleştir, hesap özeti hazırla">Hesap Hazırla</span></button>
                 <button data-target="module-raporlar" class="nav-link"><i data-lucide="chart-no-axes-combined"></i><span data-menu-help="Gelir, gider ve dönemleri karşılaştır">Raporlar</span></button>
             </section>
             <details class="bf-sidebar-more">
                 <summary><i data-lucide="ellipsis"></i><span>Diğer Modüller</span><i data-lucide="chevron-down" class="bf-sidebar-more-chevron"></i></summary>
                 <div>
                     <button data-target="module-teklifler" class="nav-link"><i data-lucide="file-text"></i><span data-menu-help="Müşteriye vereceğin fiyat teklifleri">Teklifler</span></button>
-                    <button data-target="module-operasyon-merkezi" class="nav-link"><i data-lucide="panel-top"></i><span data-menu-help="Günlük işler ve hızlı kayıt girişi">Operasyon Merkezi</span></button>
-                    <button data-target="module-evrak-arsivi" class="nav-link"><i data-lucide="folder-archive"></i><span data-menu-help="Belgeleri yükle, bul ve incele">Evraklar</span></button>
-                    <button data-target="module-takvim" class="nav-link"><i data-lucide="calendar-range"></i><span data-menu-help="Hangi günün kayıtları tamamlandı?">Operasyon Takvimi</span></button>
                 </div>
             </details>
         </nav>
@@ -252,7 +247,6 @@
                 <h1 id="page-title" class="sr-only">Genel Bakış</h1>
             </div>
             <div class="page-actions">
-                <button type="button" class="bf-topbar-tool" onclick="window.openERPGlobalSearch()" aria-label="Her yerden bul" title="Her yerden bul · Ctrl / Cmd + K"><i data-lucide="search"></i></button>
                 <div class="bf-topbar-date"><i data-lucide="calendar-days" aria-hidden="true"></i><span id="bf-topbar-date">—</span></div>
                 <button type="button" onclick="toggleDarkMode()" class="bf-topbar-tool" aria-label="Temayı değiştir" title="Temayı değiştir">
                     <i data-lucide="moon" id="theme-icon-light"></i>
@@ -268,52 +262,10 @@
         <!-- Main Content -->
         <main class="bf-content max-w-[1920px] w-full mx-auto py-10 px-4 sm:px-6 lg:px-8">
 
-            <!-- Evrak Arsivi Module -->
-            <div id="module-evrak-arsivi" class="main-module hidden stagger-in"></div>
-
             <!-- Is Emirleri Module -->
             <div id="module-is-emirleri" class="main-module hidden stagger-in"></div>
 
 
-
-            <!-- Takvim (Gantt) Module -->
-            <div id="module-takvim" class="main-module hidden stagger-in">
-                <div class="page-header flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-                    <div>
-                        <h2 class="text-3xl font-black tracking-tight text-white mb-1">Operasyon Takvimi</h2>
-                        <p class="page-subtitle text-sm font-medium text-gray-400">Araçların günlük müşteri ve vardiya tahsislerini Gantt formatında inceleyin.</p>
-                    </div>
-                    <div class="page-actions flex items-center gap-3">
-                        <div class="relative w-full max-w-xs md:w-64">
-                            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"></i>
-                            <input type="text" id="takvim-search" placeholder="Plaka veya Müşteri Ara..." oninput="if(window.filterTakvim) window.filterTakvim(this.value)" class="bg-white/5 border border-white/10 text-white text-sm rounded-xl pl-10 pr-4 py-2.5 outline-none focus:border-orange-500 transition-all shadow-xl w-full">
-                        </div>
-                        <select id="takvim-ay-secici" class="bg-[#0d0f11] border border-white/10 text-white text-sm rounded-xl px-4 py-2.5 font-bold outline-none cursor-pointer hover:border-white/20 transition-all shadow-xl" onchange="if(window.fetchTakvim) window.fetchTakvim()">
-                            <!-- JS Dolduracak -->
-                        </select>
-                        <button onclick="if(window.fetchTakvim) window.fetchTakvim()" class="px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-xl font-bold transition-all flex items-center gap-2 shadow-xl shadow-black/20">
-                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                            Yenile
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Lejant -->
-                <div class="flex gap-4 mb-4 text-[10px] font-bold uppercase tracking-widest text-gray-500">
-                    <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-blue-500/20 border border-blue-500/50"></span>VARDİYA TAH.</div>
-                    <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-orange-500/20 border border-orange-500/50"></span>TEK SEFER</div>
-                </div>
-
-                <div class="bg-white/5 border border-white/10 rounded-2xl overflow-hidden shadow-2xl relative">
-                    <div class="overflow-x-auto w-full smooth-scrollbar" id="takvim-scroll-container">
-                        <div id="takvim-grid" class="min-w-max">
-                            <div class="p-12 text-center text-gray-500 font-bold uppercase tracking-widest animate-pulse">
-                                Takvim verileri yükleniyor...
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
             <!-- Management Dashboard — Baris.Flow 2.0 -->
             <div id="module-dashboard" class="main-module block stagger-in bf-dashboard bf-management-dashboard">
@@ -402,7 +354,6 @@
 
             <div id="main-content-area" class="space-y-8">
 
-                <div id="module-operasyon-merkezi" class="main-module hidden stagger-in"></div>
 
                 <!-- YAKIT & KM — InfoMobil destekli ortak analiz yüzeyi -->
                 <div id="module-yakit-km" class="main-module hidden stagger-in bf-fuel-module">
@@ -1991,7 +1942,7 @@
 <section id="maintenance-plan-panel" class="maintenance-plan-panel">
 <h3>Bakım Takibi · GPS</h3><p>Her bakımın kendi kilometre ve gün aralığı vardır. Planlar geçmiş kayıtların dönem filtresinden bağımsızdır.</p>
 <div class="maintenance-record-filters"><label>Araç grubu<select id="maintenance-plan-ownership" onchange="window.loadMaintenancePlans()"><option>ÖZMAL</option><option>TAŞERON</option></select></label><label>Araç<select id="maintenance-plan-vehicle" onchange="window.renderMaintenancePlans()"><option value="">Araç seçin</option></select></label><label>Durum<select id="maintenance-plan-status" onchange="window.renderMaintenancePlans()"><option value="">Tümü</option><option value="due">Gecikenler</option><option value="soon">Yaklaşanlar</option><option value="unknown">Veri bekleyenler</option><option value="current">Güncel</option></select></label></div>
-<div id="maintenance-plan-controls" hidden><button class="btn-secondary" onclick="window.openERPVehicle(document.getElementById('maintenance-plan-vehicle').value,'maintenance')">Birlikte yapılacak işler / PDF</button><button class="btn-secondary" onclick="window.setupMaintenanceGPS()">GPS başlangıcı / kalibrasyon</button><button class="btn-secondary" onclick="window.syncMaintenanceGPS(this)">Şimdi güncelle</button><button class="btn-primary" onclick="window.editMaintenancePlan()">Bakım planı ekle</button><button class="btn-secondary" onclick="window.setupMaintenanceFuel()">Yakıt tahmini ayarları</button></div>
+<div id="maintenance-plan-controls" hidden><button class="btn-secondary" onclick="window.setupMaintenanceGPS()">GPS başlangıcı / kalibrasyon</button><button class="btn-secondary" onclick="window.syncMaintenanceGPS(this)">Şimdi güncelle</button><button class="btn-primary" onclick="window.editMaintenancePlan()">Bakım planı ekle</button><button class="btn-secondary" onclick="window.setupMaintenanceFuel()">Yakıt tahmini ayarları</button></div>
 <p id="maintenance-gps-status" role="status"></p><p id="maintenance-fuel-status"></p><div id="maintenance-plan-results" class="maintenance-plan-grid"></div></section>
 
                         <div class="maintenance-toolbar">
@@ -2199,7 +2150,6 @@
                 </div>
             </div>
             <!-- 6. RAPORLAR MODULU -->
-            <div id="module-calisma-dosyalari" class="main-module hidden stagger-in"></div>
             <div id="module-raporlar" class="main-module hidden stagger-in">
                 <div class="page-header report-page-header flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 px-2">
                     <div>
@@ -2954,12 +2904,6 @@
         <i data-lucide="truck" aria-hidden="true"></i>
         <span>Filo</span>
     </button>
-    <button type="button" class="nav-item" data-module="module-operasyon-merkezi"
-        onclick="document.querySelector('#main-nav-buttons [data-target=\'module-operasyon-merkezi\']').click()"
-        aria-label="Operasyon">
-        <i data-lucide="layout-panel-top" aria-hidden="true"></i>
-        <span>Operasyon</span>
-    </button>
     <button type="button" class="nav-item" data-module="module-finans"
         onclick="document.querySelector('#main-nav-buttons [data-target=\'module-finans\']').click()"
         aria-label="Finans">
@@ -3070,13 +3014,10 @@
 <script defer src="report-analytics.js?v=2.0.4"></script>
 <script defer src="interface-polish.js?v=2.0.0"></script>
 <script defer src="vehicle-deletion.js?v=1.0.0"></script>
-<script defer src="data-services.js?v=2.0.33"></script>
+<script defer src="data-services.js?v=2.0.34"></script>
 <script defer src="arac-atama.js?v=1.0.0"></script>
-<script defer src="erp-workspace-core.js?v=1.0.0"></script>
-<script defer src="erp-workspace-data.js?v=1.0.0"></script>
-<script defer src="erp-workspace.js?v=1.2.1"></script>
 <script defer src="report-comparison-ui.js?v=2.0.5"></script>
-<script defer src="ui-manager.js?v=2.0.25"></script>
+<script defer src="ui-manager.js?v=2.0.26"></script>
 <script defer src="fuel-analytics-ui.js?v=2.0.7"></script>
 <script defer src="maintenance-tracking.js?v=1.0.0"></script>
 <script defer src="maintenance-planner.js?v=1.0.0"></script>
@@ -3094,19 +3035,16 @@
 
 <!-- 5. FIXES -->
 <script defer src="sidebar-flyout.js?v=1.0.1"></script>
-<script defer src="app-fixes.js?v=2.0.3"></script>
+<script defer src="app-fixes.js?v=2.0.4"></script>
 <script defer src="turkish-month-select.js?v=1.0.0"></script>
 <script defer src="personnel-operations.js?v=1.0.1"></script>
 <script defer src="ios-mobile.js?v=2.0.3"></script>
 
 <!-- 6. NEW SRP MODULES -->
-<script defer src="evrak-arsivi.js"></script>
 <script defer src="is-emirleri.js"></script>
 <script defer src="manisa-fabrika-import.js?v=1.0.1"></script>
 <script defer src="manisa-sehir-hastanesi-import.js?v=1.0.1"></script>
 <script defer src="dikkan-import.js?v=1.0.1"></script>
-<script defer src="import-calendar.js?v=1.0.1"></script>
-<script defer src="operasyon-merkezi.js?v=1.0.2"></script>
 
 <!-- 7. DASHBOARD (en son yüklenir — tüm override'ları kazanır) -->
 <script defer src="dashboard-funcs.js?v=2.0.13"></script>

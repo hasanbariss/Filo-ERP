@@ -185,23 +185,14 @@ navButtons.forEach(btn => {
             if (typeof fetchCariler === 'function') loadView('cari:cariler', () => fetchCariler());
         } else if (targetId === 'module-finans') {
             if (typeof fetchFinansDashboard === 'function') loadView('finans:dashboard', () => fetchFinansDashboard());
-        } else if (targetId === 'module-calisma-dosyalari') {
-            if (window.loadERPWorkspace) window.loadERPWorkspace();
         } else if (targetId === 'module-raporlar') {
             const period = getViewPeriod('rapor-ay');
             if (typeof fetchRaporlar === 'function') loadView(`rapor:genel:${period}`, () => fetchRaporlar());
-        } else if (targetId === 'module-takvim') {
-            const period = getViewPeriod('takvim-ay', 'calendar-month');
-            if (typeof fetchTakvim === 'function') loadView(`module:takvim:${period}`, () => fetchTakvim());
         } else if (targetId === 'module-yakit-km') {
             const period = getViewPeriod('fuel-period-anchor', 'yakit-km-ay');
             if (typeof window.fetchFuelAnalytics === 'function') loadView(`module:yakit-km:${period}`, () => window.fetchFuelAnalytics());
-        } else if (targetId === 'module-operasyon-merkezi') {
-            if (typeof window.renderOperasyonMerkezi === 'function') window.renderOperasyonMerkezi();
         } else if (targetId === 'module-is-emirleri') {
             if (typeof window.initIsEmirleriModule === 'function') window.initIsEmirleriModule();
-        } else if (targetId === 'module-evrak-arsivi') {
-            if (typeof window.initEvrakModule === 'function') window.initEvrakModule();
         } else if (targetId === 'module-personel') {
             const ayEl = document.getElementById('personel-ay');
             if (ayEl && !ayEl.value) {
@@ -2651,16 +2642,6 @@ window.openModal = function (title, id = null, extra = null) {
                     </div>
                 `;
         setTimeout(() => loadSelectOptions('kredi-kart-secim', 'kredi_kartlari', 'id', 'kart_adi'), 50);
-    } else if (title === 'Yeni Evrak Ekle') {
-        if (typeof window.getEvrakFormHTML === 'function') {
-            window.getEvrakFormHTML().then(html => {
-                dynamicBody.innerHTML = html;
-                modal.classList.remove('hidden');
-            });
-            return; // Since it's async, we handle render inside and return early
-        } else {
-            content = '<p class="text-red-500 text-sm">Evrak modülü yüklenemedi.</p>';
-        }
     } else if (title === 'Yeni İş Emri') {
         if (typeof window.getIsEmriFormHTML === 'function') {
             window.getIsEmriFormHTML().then(html => {
