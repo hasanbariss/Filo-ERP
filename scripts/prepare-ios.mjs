@@ -37,6 +37,8 @@ const webFiles = [
   'cari-kart.js',
   'cari-merkezi.js',
   'cari-merkezi.css',
+  'bf-unified.css',
+  'bf-type-scale.css',
   'hakedis-calculations.js',
   'teklif-management.js',
   'fuel-analytics.js',

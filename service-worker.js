@@ -3,7 +3,7 @@
 // PWA offline destek + statik asset caching
 // ============================================================
 
-var CACHE_NAME = 'filo-erp-v1.0.88';
+var CACHE_NAME = 'filo-erp-v1.0.89';
 
 var STATIC_ASSETS = [
     '/filoyonetim.html',
@@ -11,7 +11,7 @@ var STATIC_ASSETS = [
     '/design-system.css?v=2.0.17',
     '/fleet-bulk-edit.css?v=1.0.1',
     '/config.js',
-    '/sidebar-flyout.js?v=1.0.1',
+    '/sidebar-flyout.js?v=1.0.2',
     '/sidebar-flyout.css?v=1.0.3',
     '/keyboard-shortcuts.js?v=1.0.1',
     '/lucide-fast.js?v=1.0.0',
@@ -45,7 +45,9 @@ var STATIC_ASSETS = [
     '/interface-polish.css?v=1.1.1',
     '/hakedis-panel.css?v=2.0.2',
     '/genesis-theme.css?v=1.0.1',
+    '/bf-type-scale.css?v=1.0.0',
     '/tailwind.css?v=1.0.4',
+    '/bf-unified.css?v=1.0.0',
     '/interface-polish.js?v=2.0.0',
     '/manifest.json',
     '/icons/icon-transparent-192.png?v=2',

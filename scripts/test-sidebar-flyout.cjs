@@ -47,7 +47,10 @@ const fs = require("fs"),
     });
   } catch {}
   await page.addScriptTag({ path: process.cwd() + "/sidebar-flyout.js" });
-  await page.evaluate(() => initSidebarFlyout());
+  await page.evaluate(() => {
+    localStorage.setItem("baris-flow-sidebar-expanded-v2", "false");
+    initSidebarFlyout();
+  });
   await page.waitForFunction(
     () =>
       Math.abs(

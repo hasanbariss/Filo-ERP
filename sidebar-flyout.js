@@ -153,10 +153,10 @@
     toggle.setAttribute("aria-controls", "main-nav-buttons");
     toggle.innerHTML = '<i data-lucide="menu" aria-hidden="true"></i>';
     sidebar.querySelector(".bf-sidebar-brand").prepend(toggle);
-    let expanded = false;
+    let expanded = true;
     try {
       expanded =
-        localStorage.getItem("baris-flow-sidebar-expanded-v1") === "true";
+        localStorage.getItem("baris-flow-sidebar-expanded-v2") !== "false";
     } catch (_) {}
     function layout() {
       close();
@@ -173,7 +173,7 @@
       expanded = !expanded;
       try {
         localStorage.setItem(
-          "baris-flow-sidebar-expanded-v1",
+          "baris-flow-sidebar-expanded-v2",
           String(expanded),
         );
       } catch (_) {}

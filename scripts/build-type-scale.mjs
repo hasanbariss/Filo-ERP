@@ -1,0 +1,151 @@
+// Generates bf-type-scale.css: a desktop-only layer that raises every tiny
+// font-size (below 12px) declared in the older stylesheets to a readable size.
+//
+// Every font-size declaration of those stylesheets is re-emitted, in the same
+// order, with the same selector, media wrapper and !important flag. The file is
+// loaded right after them (before tailwind.css), so the cascade picks exactly
+// the same winner as before — only sizes under 12px are changed.
+// Rules that can only apply below 769px (mobile) are left out.
+//
+// Usage: node scripts/build-type-scale.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const SOURCES = [
+  'style.css',
+  'design-system.css',
+  'web-premium.css',
+  'web-executive.css',
+  'fleet-bulk-edit.css',
+  'ui-final-pass.css',
+  'sidebar-flyout.css',
+  'feedback-ui.css',
+  'interface-polish.css',
+  'hakedis-panel.css',
+  'genesis-theme.css',
+  'cari-merkezi.css',
+];
+
+// px (original) -> px (new). Anything 12px or larger is kept as-is.
+function scale(px) {
+  if (px >= 12) return null;
+  if (px < 10) return 12;
+  if (px < 10.75) return 12.5;
+  return 13;
+}
+
+function stripComments(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+// Minimal block parser: returns [{type:'rule', selector, body}] and
+// [{type:'at', prelude, children}] nodes.
+function parse(css) {
+  let i = 0;
+  function parseBlock() {
+    const nodes = [];
+    while (i < css.length) {
+      let start = i;
+      let depthParen = 0;
+      let quote = null;
+      while (i < css.length) {
+        const ch = css[i];
+        if (quote) { if (ch === '\\') { i += 2; continue; } if (ch === quote) quote = null; i++; continue; }
+        if (ch === '"' || ch === "'") { quote = ch; i++; continue; }
+        if (ch === '(') depthParen++;
+        else if (ch === ')') depthParen--;
+        else if (depthParen === 0 && (ch === '{' || ch === ';' || ch === '}')) break;
+        i++;
+      }
+      if (i >= css.length) break;
+      const prelude = css.slice(start, i).trim();
+      const ch = css[i];
+      if (ch === '}') { i++; return nodes; }
+      if (ch === ';') { i++; continue; }
+      i++; // '{'
+      if (prelude.startsWith('@')) {
+        if (/^@(media|supports|layer)\b/i.test(prelude)) {
+          nodes.push({ type: 'at', prelude, children: parseBlock() });
+        } else {
+          skipBlock();
+        }
+      } else {
+        const bodyStart = i;
+        skipBlock();
+        nodes.push({ type: 'rule', selector: prelude, body: css.slice(bodyStart, i - 1) });
+      }
+    }
+    return nodes;
+  }
+  function skipBlock() {
+    let depth = 1;
+    let quote = null;
+    while (i < css.length && depth > 0) {
+      const ch = css[i];
+      if (quote) { if (ch === '\\') { i += 2; continue; } if (ch === quote) quote = null; i++; continue; }
+      if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === '{') depth++;
+      else if (ch === '}') depth--;
+      i++;
+    }
+  }
+  return parseBlock();
+}
+
+// Can this media condition be true on a ≥769px screen?
+function desktopMedia(prelude) {
+  const cond = prelude.replace(/^@media\s*/i, '').toLowerCase();
+  if (/\bprint\b/.test(cond) && !/\bscreen\b/.test(cond)) return false;
+  const max = [...cond.matchAll(/max-width\s*:\s*([\d.]+)px/g)].map((m) => Number(m[1]));
+  if (max.length && Math.min(...max) < 769) return false;
+  return true;
+}
+
+function toPx(value) {
+  const m = /^([\d.]+)(px|rem)$/.exec(value);
+  if (!m) return null;
+  return m[2] === 'rem' ? Number(m[1]) * 16 : Number(m[1]);
+}
+
+const out = [];
+let count = 0;
+function walk(nodes, wrappers) {
+  for (const node of nodes) {
+    if (node.type === 'at') {
+      if (/^@media/i.test(node.prelude) && !desktopMedia(node.prelude)) continue;
+      walk(node.children, /^@layer/i.test(node.prelude) ? wrappers : [...wrappers, node.prelude]);
+      continue;
+    }
+    if (!node.selector || /(^|,)\s*(from|to|\d+%)\s*(,|$)/.test(node.selector)) continue;
+    let last = null;
+    for (const m of node.body.matchAll(/(?:^|;)\s*font-size\s*:\s*([^;!]+?)\s*(!important)?\s*(?=;|$)/g)) {
+      last = m;
+    }
+    if (!last) continue;
+    const original = last[1].trim();
+    const px = toPx(original);
+    const scaled = px == null ? null : scale(px);
+    const value = (scaled == null ? original : `${scaled}px`) + (last[2] ? ' !important' : '');
+    const selector = node.selector.replace(/\s+/g, ' ').trim();
+    const decl = `${selector} { font-size: ${value}; }`;
+    out.push(wrappers.length ? wrappers.map((w) => `${w} {`).join(' ') + ' ' + decl + ' ' + '}'.repeat(wrappers.length) : decl);
+    count++;
+  }
+}
+
+for (const file of SOURCES) {
+  const css = stripComments(fs.readFileSync(path.join(root, file), 'utf8'));
+  out.push(`/* ${file} */`);
+  walk(parse(css), []);
+}
+
+const header = `/* GENERATED by scripts/build-type-scale.mjs — do not edit by hand.
+   Desktop (≥769px) readable type floor for the older stylesheets. Re-declares
+   their font sizes in the original order; only sizes under 12px change:
+   under 10px -> 12px, 10–10.75px -> 12.5px, 10.75–12px -> 13px. */\n`;
+fs.writeFileSync(
+  path.join(root, 'bf-type-scale.css'),
+  header + '@media (min-width: 769px) {\n' + out.join('\n') + '\n}\n',
+);
+console.log(`bf-type-scale.css: ${count} rules`);

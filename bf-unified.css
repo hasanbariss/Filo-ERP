@@ -1,0 +1,475 @@
+/* ============================================================
+   Baris.Flow — Ortak arayüz katmanı (yalnızca tasarım)
+   En son yüklenen stil dosyasıdır. Tüm modüllerde aynı:
+     · yazı tipi ve okunur boyutlar (en küçük yazı 12px)
+     · simge boyutları
+     · buton, giriş kutusu, sekme, rozet ve tablo görünümü
+     · açılır pencereler ve menüler
+   İş mantığına ve veri bağlarına dokunmaz. Masaüstüne (≥769px) uygulanır.
+   Kurallar :not(#u-a):not(#u-b) ile güçlendirildi; eski dosyalardaki
+   kimlik (#id) seçicili kuralların üstüne çıkabilmek için.
+   Geri almak için filoyonetim.html'deki bf-unified.css satırını kaldırmak yeterli.
+   ============================================================ */
+
+:root {
+    --u-font: "Inter", "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --gn-font-body: var(--u-font);
+    --gn-font-display: var(--u-font);
+
+    --u-bg: var(--gn-bg, #f7f7f9);
+    --u-surface: var(--gn-surface, #fff);
+    --u-soft: var(--gn-surface-alt, #f4f4f6);
+    --u-border: var(--gn-border, #e8e8ec);
+    --u-border-strong: var(--gn-border-strong, #d6d6dc);
+    --u-text: var(--gn-text, #0a0a0a);
+    --u-text-2: var(--gn-text-2, #5f6368);
+    --u-muted: var(--gn-muted, #8a8f98);
+    --u-primary: var(--gn-primary, #6366f1);
+    --u-primary-hover: var(--gn-primary-hover, #4f46e5);
+    --u-primary-soft: var(--gn-primary-soft, rgba(99, 102, 241, .08));
+    --u-ring: var(--gn-primary-ring, rgba(99, 102, 241, .16));
+
+    --u-r-sm: 8px;
+    --u-r: 10px;
+    --u-r-lg: 14px;
+    --u-r-xl: 20px;
+    --u-ease: cubic-bezier(.2, .8, .2, 1);
+    --u-shadow-xs: 0 1px 2px rgba(16, 24, 40, .05);
+    --u-shadow-sm: 0 1px 3px rgba(16, 24, 40, .07), 0 1px 2px rgba(16, 24, 40, .04);
+    --u-shadow-pop: 0 24px 60px -16px rgba(16, 24, 40, .28), 0 0 0 1px rgba(16, 24, 40, .05);
+    --u-backdrop: rgba(15, 18, 26, .42);
+}
+:root.dark {
+    --u-shadow-xs: 0 1px 2px rgba(0, 0, 0, .35);
+    --u-shadow-sm: 0 1px 3px rgba(0, 0, 0, .45);
+    --u-shadow-pop: 0 28px 70px -14px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .06);
+    --u-backdrop: rgba(0, 0, 0, .6);
+}
+
+html body.bf-app {
+    font-family: var(--u-font);
+    font-feature-settings: "cv11", "ss01", "ss03";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+html body.bf-app :is(button, input, select, textarea) { font-family: inherit; }
+
+@keyframes u-pop-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes u-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes u-drop-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+@media (min-width: 769px) {
+    html body.bf-app:not(#u-a):not(#u-b) { font-size: 14px; background: var(--u-bg); }
+
+    /* ── 1. Okunur yazı tabanı ─────────────────────────────── */
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell,
+    body.bf-app:not(#u-a):not(#u-b) #general-modal { font-size: 14px; line-height: 1.5; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay, #cari-detail-modal, .bf-cm-overlay)
+        :is(.text-\[7px\], .text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\]) { font-size: 12px !important; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell :is(small, .text-xs) { font-size: 12.5px !important; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .text-sm { font-size: 14px !important; }
+
+    /* Üst başlık etiketleri (eyebrow) */
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal) [class*="eyebrow"] {
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        letter-spacing: .06em !important;
+        text-transform: uppercase;
+        color: var(--u-primary) !important;
+    }
+
+    /* Sayfa başlığı */
+    body.bf-app:not(#u-a):not(#u-b) .main-module > .page-header :is(h1, h2),
+    body.bf-app:not(#u-a):not(#u-b) .main-module .page-title {
+        font-size: 28px !important;
+        font-weight: 700 !important;
+        line-height: 1.2 !important;
+        letter-spacing: -.025em !important;
+        color: var(--u-text) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) .main-module > .page-header p:not([class*="eyebrow"]),
+    body.bf-app:not(#u-a):not(#u-b) .main-module .page-subtitle { font-size: 14.5px !important; color: var(--u-text-2) !important; line-height: 1.5; }
+    body.bf-app:not(#u-a):not(#u-b) .main-module > .page-header { padding-bottom: 20px; }
+
+    /* Bölüm başlıkları */
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is(h3, h4):not(.metric-label) { color: var(--u-text); }
+    body.bf-app:not(#u-a):not(#u-b) .main-module section h3,
+    body.bf-app:not(#u-a):not(#u-b) .main-module [class*="-head"] h3,
+    body.bf-app:not(#u-a):not(#u-b) .main-module [class*="panel"] > h3 { font-size: 17px !important; font-weight: 650 !important; letter-spacing: -.01em; }
+    body.bf-app:not(#u-a):not(#u-b) .main-module [class*="-head"] p:not([class*="eyebrow"]) { font-size: 13.5px !important; color: var(--u-text-2) !important; }
+
+    /* Form etiketleri ve filtre adları */
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay) label,
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal) label > span:first-child:not(:only-child),
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal) .erp-advanced-filter-panel span {
+        font-size: 13px !important;
+        letter-spacing: 0 !important;
+        text-transform: none !important;
+        font-weight: 600 !important;
+        color: var(--u-text-2) !important;
+    }
+
+    /* ── 2. Simgeler ────────────────────────────────────────── */
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal) button svg.lucide,
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal) a svg.lucide { width: 18px !important; height: 18px !important; flex: 0 0 auto; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell :is(.table-action, .bf-cm-icon-btn, [class*="row-actions"] button) svg.lucide { width: 17px !important; height: 17px !important; }
+
+    /* ── 3. Butonlar ────────────────────────────────────────── */
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay, .bf-cm-overlay) :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 0 16px !important;
+        border-radius: var(--u-r) !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        letter-spacing: -.005em !important;
+        text-transform: none !important;
+        white-space: nowrap;
+        transition: background-color .16s var(--u-ease), border-color .16s var(--u-ease), color .16s var(--u-ease), box-shadow .16s var(--u-ease), transform .12s var(--u-ease);
+    }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, .bf-cm-overlay) :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger):active { transform: translateY(1px); }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, .bf-cm-overlay) .btn-primary {
+        border: 1px solid transparent !important;
+        background: var(--u-primary) !important;
+        color: #fff !important;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, .12), inset 0 1px 0 rgba(255, 255, 255, .12) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, .bf-cm-overlay) .btn-primary:hover { background: var(--u-primary-hover) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, .bf-cm-overlay) .btn-secondary {
+        border: 1px solid var(--u-border-strong) !important;
+        background: var(--u-surface) !important;
+        color: var(--u-text) !important;
+        box-shadow: var(--u-shadow-xs) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, .bf-cm-overlay) .btn-secondary:hover { border-color: var(--u-muted) !important; background: var(--u-soft) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, .bf-cm-overlay) .btn-ghost { border: 1px solid transparent !important; background: transparent !important; color: var(--u-text-2) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, .bf-cm-overlay) .btn-ghost:hover { background: var(--u-soft) !important; color: var(--u-text) !important; }
+
+    /* Araç çubuklarındaki diğer düğmeler (Liste, Kartlar, Excel, Gelişmiş Filtreler…) */
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is([class*="toolbar"], [class*="filter"], [class*="-actions"]) > :is(button, a):not(.btn-primary):not(.btn-secondary):not(.btn-ghost):not(.btn-danger):not([class*="icon"]):not(.bf-mp-step):not(.bf-mp-trigger),
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .erp-advanced-filters > summary {
+        min-height: 40px;
+        font-size: 13.5px !important;
+        font-weight: 600 !important;
+        letter-spacing: 0 !important;
+        text-transform: none !important;
+        border-radius: var(--u-r) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .erp-advanced-filters > summary { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px !important; border: 1px solid var(--u-border-strong) !important; background: var(--u-surface) !important; color: var(--u-text) !important; cursor: pointer; }
+
+    /* Tablo satırı işlem düğmeleri */
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell :is(.table-action, [class*="row-actions"] > button, td > button:not([class*="btn-"]):empty) {
+        width: 34px; height: 34px; min-height: 34px;
+        border-radius: 9px !important;
+        transition: background-color .15s var(--u-ease), color .15s var(--u-ease);
+    }
+
+    /* ── 4. Giriş kutuları ─────────────────────────────────── */
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]), select) {
+        min-height: 40px;
+        border: 1px solid var(--u-border-strong) !important;
+        border-radius: var(--u-r) !important;
+        background-color: var(--u-surface) !important;
+        color: var(--u-text) !important;
+        font-size: 14px !important;
+        font-weight: 500 !important;
+        box-shadow: var(--u-shadow-xs);
+        transition: border-color .15s var(--u-ease), box-shadow .15s var(--u-ease);
+    }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay) textarea {
+        border: 1px solid var(--u-border-strong) !important;
+        border-radius: var(--u-r) !important;
+        background-color: var(--u-surface) !important;
+        color: var(--u-text) !important;
+        font-size: 14px !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay) :is(input, select, textarea)::placeholder { color: var(--u-muted) !important; font-weight: 400; opacity: 1; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay) :is(input, select, textarea):hover:not(:focus):not(:disabled) { border-color: var(--u-muted) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay, .bf-cm-overlay) :is(input, select, textarea):focus {
+        outline: none !important;
+        border-color: var(--u-primary) !important;
+        box-shadow: 0 0 0 4px var(--u-ring) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal) :is(input[type="checkbox"], input[type="radio"]) { width: 17px; height: 17px; accent-color: var(--u-primary); }
+
+    /* ── 5. Sekmeler (tüm modüllerde aynı) ─────────────────── */
+    html body.bf-app:not(#u-a):not(#u-b) .main-module :is(.fuel-tabs, .bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .progress-tabs, .receivables-tabs, .report-tabs, .om-tabs, .ew-tabs, .evrak-filter-tabs, .fleet-tabs, [id$="-tabs-nav"]) {
+        display: flex !important;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px !important;
+        width: fit-content;
+        max-width: 100%;
+        padding: 4px !important;
+        border: 1px solid var(--u-border) !important;
+        border-radius: 13px !important;
+        background: var(--u-soft) !important;
+        box-shadow: none !important;
+    }
+    html body.bf-app:not(#u-a):not(#u-b) .main-module :is(.fuel-tabs, .bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .progress-tabs, .receivables-tabs, .report-tabs, .om-tabs, .ew-tabs, .evrak-filter-tabs, .fleet-tabs, [id$="-tabs-nav"]) > button {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 8px !important;
+        min-height: 38px !important;
+        height: auto !important;
+        padding: 0 15px !important;
+        border: 0 !important;
+        border-radius: 10px !important;
+        background: transparent !important;
+        color: var(--u-text-2) !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        letter-spacing: -.005em !important;
+        text-transform: none !important;
+        box-shadow: none !important;
+        transition: background-color .18s var(--u-ease), color .18s var(--u-ease), box-shadow .18s var(--u-ease);
+    }
+    html body.bf-app:not(#u-a):not(#u-b) .main-module :is(.fuel-tabs, .bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .progress-tabs, .receivables-tabs, .report-tabs, .om-tabs, .ew-tabs, .evrak-filter-tabs, .fleet-tabs, [id$="-tabs-nav"]) > button:hover { color: var(--u-text) !important; background: color-mix(in srgb, var(--u-surface) 60%, transparent) !important; }
+    html body.bf-app:not(#u-a):not(#u-b) .main-module :is(.fuel-tabs, .bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .progress-tabs, .receivables-tabs, .report-tabs, .om-tabs, .ew-tabs, .evrak-filter-tabs, .fleet-tabs, [id$="-tabs-nav"]) > button:is(.active, .is-active, [aria-selected="true"], .bg-orange-500, .bg-blue-500) {
+        background: var(--u-surface) !important;
+        color: var(--u-text) !important;
+        box-shadow: var(--u-shadow-sm), 0 0 0 1px var(--u-border) !important;
+    }
+    html body.bf-app:not(#u-a):not(#u-b) .main-module :is(.fuel-tabs, .bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .progress-tabs, .receivables-tabs, .report-tabs, .om-tabs, .ew-tabs, .evrak-filter-tabs, .fleet-tabs, [id$="-tabs-nav"]) > button:is(.active, .is-active, [aria-selected="true"], .bg-orange-500, .bg-blue-500) svg { color: var(--u-primary); }
+    html body.bf-app:not(#u-a):not(#u-b) .main-module :is(.fuel-tabs, .bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .progress-tabs, .receivables-tabs, .report-tabs, .om-tabs, .ew-tabs, .evrak-filter-tabs, .fleet-tabs, [id$="-tabs-nav"]) > button svg { width: 17px !important; height: 17px !important; }
+    html body.bf-app:not(#u-a):not(#u-b) .main-module :is(.fuel-tabs, .bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .progress-tabs, .receivables-tabs, .report-tabs, .om-tabs, .ew-tabs, .evrak-filter-tabs, .fleet-tabs, [id$="-tabs-nav"]) > button::after { display: none !important; }
+
+    /* Küçük seçim grupları (Hepsi / IDEOL / DİKKAN, Haftalık / Aylık …) */
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell :is([class*="segment"], [class*="chips"], [class*="pills"], [role="group"]) > button,
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell [id^="police-btn-"], body.bf-app:not(#u-a):not(#u-b) .bf-main-shell [id^="taksit-btn-"] {
+        min-height: 34px !important;
+        padding: 0 13px !important;
+        border-radius: 8px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        letter-spacing: 0 !important;
+        text-transform: none !important;
+    }
+
+    /* ── 6. Rozetler ve durum etiketleri ───────────────────── */
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay) :is([class*="badge"]:not([class*="badges"]), .status-pill, .report-change, [class*="-chip"]:not(button):not([class*="chips"])) {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 24px;
+        padding: 2px 10px !important;
+        border-radius: 999px !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        letter-spacing: 0 !important;
+        text-transform: none !important;
+        line-height: 1.3 !important;
+        white-space: nowrap;
+    }
+
+    /* ── 7. Tablolar ───────────────────────────────────────── */
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay) table { border-collapse: collapse; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay) table > thead > tr > th {
+        height: 44px;
+        padding-top: 10px !important;
+        padding-bottom: 10px !important;
+        border-bottom: 1px solid var(--u-border) !important;
+        background: var(--u-soft) !important;
+        color: var(--u-text-2) !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        letter-spacing: .01em !important;
+        text-transform: none !important;
+        white-space: nowrap;
+    }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay) table > thead > tr > th * { color: inherit !important; font-size: inherit !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(.bf-main-shell, #general-modal, #sofor-detay-overlay, #cari-hesap-overlay) table > tbody > tr > td {
+        font-size: 14px !important;
+        border-color: var(--u-border) !important;
+        vertical-align: middle;
+    }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell table > tbody > tr { transition: background-color .15s var(--u-ease); }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell table > tbody > tr:hover > td { background-color: color-mix(in srgb, var(--u-soft) 70%, transparent); }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell table > tbody > tr > td :is(small, .text-xs) { font-size: 12.5px !important; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell table > tfoot > tr > td { font-size: 14px !important; border-color: var(--u-border) !important; }
+
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell table > tbody > tr > td :is(strong, b) { font-size: 14px !important; font-weight: 600 !important; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .receivables-simple-identity { display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 8px !important; min-width: 0; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .receivables-simple-identity strong { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .receivables-simple-identity .badge-neutral { flex: 0 0 auto; width: auto !important; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .receivables-simple-identity small { flex: 1 0 100%; color: var(--u-muted) !important; }
+
+    /* ── 8. Kartlar ve paneller (yumuşak köşe, ince kenar) ─── */
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is(.dashboard-card, .metric-card, [class*="kpi-card"], [class*="summary-card"]) {
+        border-radius: var(--u-r-lg) !important;
+        transition: box-shadow .2s var(--u-ease), transform .2s var(--u-ease), border-color .2s var(--u-ease);
+    }
+    body.bf-app:not(#u-a):not(#u-b) .main-module :is(.metric-label, [class*="kpi"] span, [class*="stat"] > div > span) { font-size: 12.5px !important; letter-spacing: .01em !important; text-transform: none !important; }
+
+    /* Bakım planı paneli (koyu temada beyaz kalıyordu) */
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .maintenance-plan-panel { border: 1px solid var(--u-border) !important; border-radius: var(--u-r-lg) !important; background: var(--u-surface) !important; color: var(--u-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .maintenance-plan-panel .maintenance-record-filters { border: 1px solid var(--u-border) !important; border-radius: var(--u-r) !important; background: var(--u-soft) !important; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .maintenance-plan-panel p { color: var(--u-text-2) !important; }
+
+    /* Gelişmiş filtre açılır paneli */
+    body.bf-app:not(#u-a):not(#u-b) .bf-main-shell .erp-advanced-filter-panel {
+        padding: 16px !important;
+        border: 1px solid var(--u-border) !important;
+        border-radius: var(--u-r-lg) !important;
+        background: var(--u-surface) !important;
+        box-shadow: var(--u-shadow-pop) !important;
+        animation: u-drop-in .18s var(--u-ease);
+    }
+
+    /* ── 9. Açılır pencereler ──────────────────────────────── */
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-backdrop,
+    body.bf-app:not(#u-a):not(#u-b) :is(#sofor-detay-overlay, #cari-hesap-overlay, .bf-cm-overlay) {
+        background: var(--u-backdrop) !important;
+        backdrop-filter: blur(6px) saturate(120%) !important;
+        -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
+        animation: u-fade-in .18s ease;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal:not(.hidden) .general-modal-sheet,
+    body.bf-app:not(#u-a):not(#u-b) :is(#sofor-detay-overlay, #cari-hesap-overlay) .ios-modal-sheet,
+    body.bf-app:not(#u-a):not(#u-b) .bf-cm-overlay .bf-cm-sheet {
+        border: 1px solid var(--u-border) !important;
+        border-radius: var(--u-r-xl) !important;
+        background: var(--u-surface) !important;
+        box-shadow: var(--u-shadow-pop) !important;
+        animation: u-pop-in .24s var(--u-ease);
+    }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-header {
+        padding: 20px 24px !important;
+        border-bottom: 1px solid var(--u-border) !important;
+        background: var(--u-surface) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-heading { display: flex; align-items: center; gap: 14px; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-icon {
+        display: grid; width: 42px; height: 42px; flex: 0 0 auto; place-items: center;
+        border-radius: 12px !important; background: var(--u-primary-soft) !important; color: var(--u-primary) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-icon svg { width: 20px !important; height: 20px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-eyebrow { font-size: 12px !important; font-weight: 600 !important; letter-spacing: .06em !important; color: var(--u-primary) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal #modal-title { margin-top: 2px; color: var(--u-text) !important; font-size: 19px !important; font-weight: 700 !important; letter-spacing: -.015em !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-close {
+        display: grid; width: 38px; height: 38px; place-items: center;
+        border: 0 !important; border-radius: 10px !important; background: transparent !important; color: var(--u-muted) !important;
+        transition: background-color .15s var(--u-ease), color .15s var(--u-ease);
+    }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-close:hover { background: var(--u-soft) !important; color: var(--u-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-close svg { width: 20px !important; height: 20px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal #modal-dynamic-body { padding: 22px 24px 26px !important; background: var(--u-surface) !important; color: var(--u-text); font-size: 14px; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal #modal-dynamic-body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) { min-height: 42px !important; height: 42px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal #modal-dynamic-body label { display: block; margin-bottom: 7px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal #modal-dynamic-body :is(h3, h4, legend, summary, [class*="section-title"], [class*="section-head"] h3) { color: var(--u-text) !important; font-size: 15px !important; font-weight: 650 !important; letter-spacing: -.005em !important; text-transform: none !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal #modal-dynamic-body p { font-size: 13.5px; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-footer {
+        padding: 16px 24px !important;
+        border-top: 1px solid var(--u-border) !important;
+        background: var(--u-soft) !important;
+        gap: 10px !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-footer button {
+        min-height: 40px;
+        padding: 0 18px !important;
+        border-radius: var(--u-r) !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        letter-spacing: 0 !important;
+        text-transform: none !important;
+        transition: background-color .16s var(--u-ease), border-color .16s var(--u-ease), color .16s var(--u-ease);
+    }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-cancel { border: 1px solid var(--u-border-strong) !important; background: var(--u-surface) !important; color: var(--u-text) !important; box-shadow: var(--u-shadow-xs) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-cancel:hover { background: var(--u-soft) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal :is(.general-modal-save, .general-modal-save-more) { border: 1px solid transparent !important; background: var(--u-primary) !important; color: #fff !important; box-shadow: 0 1px 2px rgba(16, 24, 40, .12) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal :is(.general-modal-save, .general-modal-save-more):hover { background: var(--u-primary-hover) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-save-more:not(.hidden) { background: var(--u-surface) !important; color: var(--u-primary) !important; border-color: var(--u-primary) !important; }
+
+    /* Kart pencereleri (cari hesap, şoför kartı) */
+    body.bf-app:not(#u-a):not(#u-b) :is(#sofor-detay-overlay, #cari-hesap-overlay) .ios-modal-header { padding: 20px 24px !important; background: var(--u-surface) !important; border-color: var(--u-border) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(#sofor-detay-overlay, #cari-hesap-overlay) .ios-modal-header h3 { font-size: 21px !important; letter-spacing: -.015em; }
+    body.bf-app:not(#u-a):not(#u-b) :is(#sofor-detay-overlay, #cari-hesap-overlay) .ios-modal-footer { padding: 14px 24px !important; background: var(--u-soft) !important; border-color: var(--u-border) !important; }
+    body.bf-app:not(#u-a):not(#u-b) :is(#sofor-detay-overlay, #cari-hesap-overlay) :is(.btn-primary, .btn-secondary, .btn-danger) { min-height: 40px; border-radius: var(--u-r) !important; font-size: 14px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay :is(td, th) { font-size: 13.5px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #cari-hesap-overlay td .text-\[11px\] { font-size: 12.5px !important; }
+
+    /* ── 10. Üst çubuk ─────────────────────────────────────── */
+    body.bf-app:not(#u-a):not(#u-b) .bf-topbar { border-bottom: 1px solid var(--u-border) !important; backdrop-filter: saturate(160%) blur(12px); -webkit-backdrop-filter: saturate(160%) blur(12px); }
+    body.bf-app:not(#u-a):not(#u-b) .bf-topbar-company strong { font-size: 15px !important; font-weight: 650 !important; letter-spacing: -.01em; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-topbar-date { font-size: 13.5px !important; color: var(--u-text-2) !important; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-topbar :is(.bf-topbar-tool, .bf-menu-toggle) {
+        display: grid; width: 38px; height: 38px; place-items: center;
+        border-radius: 10px !important; color: var(--u-text-2) !important;
+        transition: background-color .15s var(--u-ease), color .15s var(--u-ease);
+    }
+    body.bf-app:not(#u-a):not(#u-b) .bf-topbar :is(.bf-topbar-tool, .bf-menu-toggle):hover { background: var(--u-soft) !important; color: var(--u-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-topbar :is(.bf-topbar-tool, .bf-menu-toggle) svg { width: 20px !important; height: 20px !important; }
+    body.bf-app:not(#u-a):not(#u-b) .bf-topbar .bf-user-menu {
+        display: grid; width: 38px !important; height: 38px !important; min-width: 0 !important; padding: 0 !important; place-items: center;
+        border: 1px solid color-mix(in srgb, var(--u-primary) 25%, transparent) !important;
+        border-radius: 999px !important;
+        background: var(--u-primary-soft) !important;
+        color: var(--u-primary) !important;
+        font-size: 13px !important; font-weight: 700 !important; letter-spacing: .02em;
+        box-shadow: none !important;
+        transition: background-color .15s var(--u-ease);
+    }
+    body.bf-app:not(#u-a):not(#u-b) .bf-topbar .bf-user-menu:hover { background: color-mix(in srgb, var(--u-primary) 16%, transparent) !important; }
+
+    /* ── 11. Sol menü ──────────────────────────────────────── */
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar { border-right: 1px solid var(--u-border) !important; background: var(--u-surface) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .nav-section-label {
+        margin: 18px 0 6px !important;
+        padding: 0 12px !important;
+        color: var(--u-muted) !important;
+        font-size: 11.5px !important;
+        font-weight: 600 !important;
+        letter-spacing: .08em !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .nav-link span[data-menu-help]::after { display: none !important; }
+    body.bf-app:not(#u-a):not(#u-b).sidebar-menu-expanded #main-sidebar .nav-link,
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-rail-panel .nav-link,
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-sidebar-more > summary {
+        display: flex !important;
+        align-items: center;
+        gap: 12px !important;
+        min-height: 40px !important;
+        margin: 1px 0;
+        padding: 0 12px !important;
+        border-radius: 10px !important;
+        color: var(--u-text-2) !important;
+        font-size: 14px !important;
+        font-weight: 500 !important;
+        line-height: 1.2;
+        transition: background-color .15s var(--u-ease), color .15s var(--u-ease);
+    }
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .nav-link svg,
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-sidebar-more > summary svg { width: 19px !important; height: 19px !important; flex: 0 0 auto; }
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .nav-link:hover,
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-sidebar-more > summary:hover { background: var(--u-soft) !important; color: var(--u-text) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .nav-link.active {
+        background: var(--u-primary-soft) !important;
+        color: var(--u-primary) !important;
+        font-weight: 600 !important;
+        box-shadow: none !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .nav-link.active svg { color: var(--u-primary) !important; stroke: currentColor !important; }
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-rail-item span { font-size: 12px !important; font-weight: 600; }
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-rail-item svg { width: 21px !important; height: 21px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-rail-panel.rail-panel-open {
+        border: 1px solid var(--u-border) !important;
+        border-radius: var(--u-r-lg) !important;
+        background: var(--u-surface) !important;
+        box-shadow: var(--u-shadow-pop) !important;
+        animation: u-drop-in .16s var(--u-ease);
+    }
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-company-context span { font-size: 12px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #main-sidebar .bf-company-context strong { font-size: 14.5px !important; }
+
+    /* ── 12. Yumuşak geçişler ──────────────────────────────── */
+    body.bf-app:not(#u-a):not(#u-b) .main-module:not(.hidden) { animation: u-fade-in .22s ease; }
+    body.bf-app:not(#u-a):not(#u-b) .main-module [id^="content-"]:not(.hidden) { animation: u-fade-in .2s ease; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.bf-app *, body.bf-app *::before, body.bf-app *::after { animation: none !important; transition: none !important; }
+}
