@@ -3449,22 +3449,24 @@ window.openCariHakedisDetay = async function(arac_id) {
     if(window.lucide) window.lucide.createIcons();
 
     try {
-        const { data: musteriler, error: mErr } = await window.supabaseClient.from('musteriler').select('id, ad');
-        if(mErr) console.warn('Musteriler fetch error:', mErr);
-        const musteriMap = {};
-        musteriler?.forEach(m => musteriMap[m.id] = m.ad || '-');
-        
         const [year, m] = month.split('-');
         const startDate = `${year}-${m}-01`;
         const lastDayObj = new Date(parseInt(year), parseInt(m), 0);
         const endDate = `${year}-${m}-${String(lastDayObj.getDate()).padStart(2, '0')}`;
-        const { data: yakitlar } = await window.supabaseClient
-            .from('yakit_takip')
-            .select('*')
-            .eq('arac_id', arac_id)
-            .gte('tarih', startDate)
-            .lte('tarih', endDate)
-            .order('tarih', {ascending: false});
+        // Müşteri adları ve aracın o ayki yakıtları birlikte çekilir
+        const [{ data: musteriler, error: mErr }, { data: yakitlar }] = await Promise.all([
+            window.supabaseClient.from('musteriler').select('id, ad'),
+            window.supabaseClient
+                .from('yakit_takip')
+                .select('*')
+                .eq('arac_id', arac_id)
+                .gte('tarih', startDate)
+                .lte('tarih', endDate)
+                .order('tarih', {ascending: false})
+        ]);
+        if(mErr) console.warn('Musteriler fetch error:', mErr);
+        const musteriMap = {};
+        musteriler?.forEach(m => musteriMap[m.id] = m.ad || '-');
 
         // === ÖZMAL: Bakım ve Sigorta Giderlerini Çek ===
         const isOzmal = (data.mulkiyet_durumu || '').toUpperCase() === 'ÖZMAL';
@@ -4344,37 +4346,20 @@ async function fetchMusteriler() {
     try {
         if (window.supabaseUrl === 'YOUR_SUPABASE_URL') return;
         
-        // Müşterileri çek
-        const { data: must, error: mErr } = await window.supabaseClient
-            .from('musteriler')
-            .select('*')
-            .order('olusturulma_tarihi', { ascending: false });
-
-        if (mErr) throw mErr;
-
-        // Atamaları PAGINATED çek (1000 sınırı aşmak için)
-        let tanimlar = [];
-        let rangeFrom = 0;
-        const rangeStep = 1000;
-        
-        while (true) {
-            const { data: part, error: tErr } = await window.supabaseClient
+        // Müşterileri ve atamaları (PAGINATED, 1000 sınırı aşmak için) birlikte çek
+        const [{ data: must, error: mErr }, tanimlar] = await Promise.all([
+            window.supabaseClient
+                .from('musteriler')
+                .select('*')
+                .order('olusturulma_tarihi', { ascending: false }),
+            fetchPagedRows((from, to) => window.supabaseClient
                 .from('musteri_arac_tanimlari')
                 .select('*, araclar(id, plaka)')
                 .order('id', { ascending: true })
-                .range(rangeFrom, rangeFrom + rangeStep - 1);
-            
-            if (tErr) {
-                console.error('Tanimlar fetch error at range', rangeFrom, tErr);
-                break;
-            }
-            
-            if (!part || part.length === 0) break;
-            
-            tanimlar = tanimlar.concat(part);
-            if (part.length < rangeStep) break;
-            rangeFrom += rangeStep;
-        }
+                .range(from, to), { onErrorLog: tErr => console.error('Tanimlar fetch error:', tErr) })
+        ]);
+
+        if (mErr) throw mErr;
 
         console.log(`[fetchMusteriler] Müşteriler: ${must?.length || 0}, Toplam Atamalar: ${tanimlar?.length || 0}`);
 
@@ -7102,18 +7087,22 @@ async function fetchSoforMaaslar() {
         const startDate = `${year}-${month}-01`;
         const endDate = `${year}-${month}-${new Date(year, month, 0).getDate()}`;
 
-        // Verileri çek
-        let { data: soforler } = await window.supabaseClient.from('soforler').select('*');
+        // Verileri çek (birbirinden bağımsız sorgular paralel)
+        const fetchBordro = async () => {
+            try {
+                const { data: bd, error: be } = await window.supabaseClient.from('sofor_maas_bordro').select('*').eq('donem', filterVal);
+                if (!be) return bd;
+                console.warn("Bordro verisi çekilemedi (donem kolonu eksik olabilir):", be);
+            } catch (e) { console.warn("Bordro fetch hatası:", e); }
+            return [];
+        };
+        let [{ data: soforler }, bordroData, { data: puantajData }, { data: finansData }] = await Promise.all([
+            window.supabaseClient.from('soforler').select('*'),
+            fetchBordro(),
+            window.supabaseClient.from('sofor_puantaj').select('*').gte('tarih', startDate).lte('tarih', endDate),
+            window.supabaseClient.from('sofor_finans').select('*').gte('tarih', startDate).lte('tarih', endDate)
+        ]);
         soforler = window.sanitizeDataArray(soforler || []);
-        let bordroData = [];
-        try {
-            const { data: bd, error: be } = await window.supabaseClient.from('sofor_maas_bordro').select('*').eq('donem', filterVal);
-            if (!be) bordroData = bd;
-            else console.warn("Bordro verisi çekilemedi (donem kolonu eksik olabilir):", be);
-        } catch (e) { console.warn("Bordro fetch hatası:", e); }
-
-        const { data: puantajData } = await window.supabaseClient.from('sofor_puantaj').select('*').gte('tarih', startDate).lte('tarih', endDate);
-        const { data: finansData } = await window.supabaseClient.from('sofor_finans').select('*').gte('tarih', startDate).lte('tarih', endDate);
 
         if (tbodyFinans) tbodyFinans.innerHTML = '';
         if (tbodyCari) tbodyCari.innerHTML = '';
@@ -9333,11 +9322,16 @@ window.fetchKrediKartlari = async function () {
     if (window.supabaseUrl === 'YOUR_SUPABASE_URL') return;
 
     try {
-        // 1. Kartları Çek
-        const { data: kartlar, error: kartErr } = await window.supabaseClient
-            .from('kredi_kartlari')
-            .select('*')
-            .order('id', { ascending: false });
+        // 1. Kartları ve işlemleri birlikte çek (işlemler kart eşleştirmesine bağlı değil)
+        const [{ data: kartlar, error: kartErr }, islemRes] = await Promise.all([
+            window.supabaseClient
+                .from('kredi_kartlari')
+                .select('*')
+                .order('id', { ascending: false }),
+            window.supabaseClient
+                .from('kredi_karti_islemleri')
+                .select('*')
+        ]);
 
         if (kartErr) throw kartErr;
         
@@ -9373,10 +9367,8 @@ window.fetchKrediKartlari = async function () {
 
         const kartlarClean = window.sanitizeDataArray(kartlar || []);
 
-        // 2. İşlemleri Çek
-        const { data: islemler, error: islemErr } = await window.supabaseClient
-            .from('kredi_karti_islemleri')
-            .select('*');
+        // 2. İşlemler (yukarıda paralel çekildi)
+        const { data: islemler, error: islemErr } = islemRes;
 
         if (islemErr) throw islemErr;
 
@@ -9573,21 +9565,19 @@ window.fetchTaksitler = async function (category = 'HEPSİ') {
     if(tfootRow) tfootRow.classList.add('hidden');
 
     try {
-        const { data: cariler } = await window.supabaseClient.from('cariler').select('id, unvan');
-
-        let policeler = [], bakimlar = [], krediIslemleri = [];
-        try {
-            const pRes = await window.supabaseClient.from('arac_policeler').select('*, araclar(plaka)');
-            policeler = pRes.data || [];
-        } catch(e) {}
-        try {
-            const bRes = await window.supabaseClient.from('arac_bakimlari').select('*, araclar(plaka)');
-            bakimlar = bRes.data || [];
-        } catch(e) {}
-        try {
-            const kRes = await window.supabaseClient.from('kredi_karti_islemleri').select('*, kredi_kartlari(kart_adi)');
-            krediIslemleri = kRes.data || [];
-        } catch(e) {}
+        // Bağımsız sorgular paralel; her biri eskisi gibi hata olursa boş listeye düşer.
+        const safeRows = async query => {
+            try {
+                const res = await query;
+                return res.data || [];
+            } catch(e) { return []; }
+        };
+        const [{ data: cariler }, policeler, bakimlar, krediIslemleri] = await Promise.all([
+            window.supabaseClient.from('cariler').select('id, unvan'),
+            safeRows(window.supabaseClient.from('arac_policeler').select('*, araclar(plaka)')),
+            safeRows(window.supabaseClient.from('arac_bakimlari').select('*, araclar(plaka)')),
+            safeRows(window.supabaseClient.from('kredi_karti_islemleri').select('*, kredi_kartlari(kart_adi)'))
+        ]);
 
         let combined = [];
 
@@ -9902,25 +9892,24 @@ window.fetchRaporlar = async function() {
     const fmt = (n) => '₺' + (n || 0).toLocaleString('tr-TR', {minimumFractionDigits:2});
 
     try {
-        // --- Yakıt ---
-        const {data: yakitlar} = await window.supabaseClient.from('yakit_takip')
-            .select('toplam_tutar, arac_id, araclar(plaka)').gte('tarih', firstDay).lte('tarih', lastDay);
-
-        // --- Bakım ---
-        const {data: bakimlar} = await window.supabaseClient.from('arac_bakimlari')
-            .select('toplam_tutar, arac_id, araclar(plaka)').gte('islem_tarihi', firstDay).lte('islem_tarihi', lastDay);
-
-        // --- Poliçe / Sigorta ---
-        const {data: policeler} = await window.supabaseClient.from('arac_policeler')
-            .select('toplam_tutar, arac_id, araclar(plaka)').gte('baslangic_tarihi', firstDay).lte('baslangic_tarihi', lastDay);
-
-        // --- Maaş ---
-        const {data: maaslar} = await window.supabaseClient.from('sofor_maas_bordro')
-            .select('net_maas, avans, ceza, haciz').eq('donem', ay);
-
-        // --- Avans/Kesinti ---
-        const {data: finanslar} = await window.supabaseClient.from('sofor_finans')
-            .select('tutar, islem_turu').gte('tarih', firstDay).lte('tarih', lastDay);
+        // Yakıt, bakım, poliçe, maaş ve avans/kesinti sorguları paralel
+        const [{data: yakitlar}, {data: bakimlar}, {data: policeler}, {data: maaslar}, {data: finanslar}] = await Promise.all([
+            // --- Yakıt ---
+            window.supabaseClient.from('yakit_takip')
+                .select('toplam_tutar, arac_id, araclar(plaka)').gte('tarih', firstDay).lte('tarih', lastDay),
+            // --- Bakım ---
+            window.supabaseClient.from('arac_bakimlari')
+                .select('toplam_tutar, arac_id, araclar(plaka)').gte('islem_tarihi', firstDay).lte('islem_tarihi', lastDay),
+            // --- Poliçe / Sigorta ---
+            window.supabaseClient.from('arac_policeler')
+                .select('toplam_tutar, arac_id, araclar(plaka)').gte('baslangic_tarihi', firstDay).lte('baslangic_tarihi', lastDay),
+            // --- Maaş ---
+            window.supabaseClient.from('sofor_maas_bordro')
+                .select('net_maas, avans, ceza, haciz').eq('donem', ay),
+            // --- Avans/Kesinti ---
+            window.supabaseClient.from('sofor_finans')
+                .select('tutar, islem_turu').gte('tarih', firstDay).lte('tarih', lastDay)
+        ]);
 
         // Toplamlar
         const totalYakit = (yakitlar||[]).reduce((s,r) => s + parseFloat(r.toplam_tutar||0), 0);
@@ -10120,9 +10109,11 @@ window.fetchRaporMusteri = async function(ay) {
     if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-xs text-gray-500">Yükleniyor...</td></tr>';
     try {
-        const {data: musteriler} = await window.supabaseClient.from('musteriler').select('id, ad');
-        const {data: tanimlar} = await window.supabaseClient.from('musteri_arac_tanimlari')
-            .select('musteri_id, tarife_turu, tek_fiyat, vardiya_fiyat');
+        const [{data: musteriler}, {data: tanimlar}] = await Promise.all([
+            window.supabaseClient.from('musteriler').select('id, ad'),
+            window.supabaseClient.from('musteri_arac_tanimlari')
+                .select('musteri_id, tarife_turu, tek_fiyat, vardiya_fiyat')
+        ]);
 
         const fmt = (n) => '₺' + (n||0).toLocaleString('tr-TR', {minimumFractionDigits:2});
         if (!musteriler || musteriler.length === 0) {
@@ -10171,9 +10162,11 @@ window.fetchRaporCari = async function() {
     try {
         const conn = window.checkSupabaseConnection();
         if (!conn.ok) { tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-red-400">Bağlantı hatası</td></tr>'; return; }
-        const {data: cariler} = await window.supabaseClient.from('cariler').select('id, unvan, tur').order('unvan');
-        const {data: faturalar} = await window.supabaseClient.from('cari_faturalar').select('cari_id, toplam_tutar');
-        const {data: odemeler} = await window.supabaseClient.from('cari_odemeler').select('cari_id, tutar');
+        const [{data: cariler}, {data: faturalar}, {data: odemeler}] = await Promise.all([
+            window.supabaseClient.from('cariler').select('id, unvan, tur').order('unvan'),
+            window.supabaseClient.from('cari_faturalar').select('cari_id, toplam_tutar'),
+            window.supabaseClient.from('cari_odemeler').select('cari_id, tutar')
+        ]);
         const fmt = (n) => '₺' + (n||0).toLocaleString('tr-TR', {minimumFractionDigits:2});
 
         const fatMap = {};
@@ -11167,13 +11160,7 @@ window.fetchManuelYakitFisleri = async function() {
     container.innerHTML = '<div class="bg-white/5 border border-white/10 rounded-2xl p-14 text-center text-gray-500 shadow-2xl">Kayıtlar yükleniyor...</div>';
 
     try {
-        const fisler = [];
-        for (let offset = 0; ; offset += 1000) {
-            const {data, error} = await window.supabaseClient.from('manuel_yakit_fisleri').select('*, araclar(plaka)').order('tarih').order('id').range(offset, offset+999);
-            if (error) throw error;
-            fisler.push(...(data || []));
-            if (!data || data.length < 1000) break;
-        }
+        const fisler = await fetchPagedRows((from, to) => window.supabaseClient.from('manuel_yakit_fisleri').select('*, araclar(plaka)').order('tarih').order('id').range(from, to), { onError: 'throw' });
         // Derive intervals from chronology, including after backdated entry or deletion.
         window.allYakitKmRecords = window.FuelAnalytics.mileageIntervals(fisler).reverse();
         renderYakitKmTable(window.allYakitKmRecords);

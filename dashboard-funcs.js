@@ -103,22 +103,31 @@ function _dashboardRowsInPeriod(rows, fields, bounds) {
 
 async function _dashboardFetchPeriodRows(table, columns, dateField, start, end, onPage) {
     const pageSize = 1000;
+    // Sayfaları 4'erli gruplar halinde aynı anda ister, sırayla birleştirir.
+    // Durma kuralı aynı: hata varsa hatayı döndür, eksik sayfada bitir.
+    const concurrency = 4;
     const rows = [];
-    for (let from = 0; ; from += pageSize) {
-        if (onPage) onPage();
-        const response = await window.supabaseClient
-            .from(table)
-            .select(columns)
-            .gte(dateField, start)
-            .lte(dateField, end)
-            .order(dateField, { ascending: true })
-            .range(from, from + pageSize - 1);
-        if (response.error) return response;
-        const batch = response.data || [];
-        rows.push(...batch);
-        if (batch.length < pageSize) break;
+    for (let page = 0; ; page += concurrency) {
+        const requests = [];
+        for (let i = 0; i < concurrency; i += 1) {
+            const from = (page + i) * pageSize;
+            if (onPage) onPage();
+            requests.push(Promise.resolve(window.supabaseClient
+                .from(table)
+                .select(columns)
+                .gte(dateField, start)
+                .lte(dateField, end)
+                .order(dateField, { ascending: true })
+                .range(from, from + pageSize - 1)));
+        }
+        const responses = await Promise.all(requests);
+        for (const response of responses) {
+            if (response.error) return response;
+            const batch = response.data || [];
+            rows.push(...batch);
+            if (batch.length < pageSize) return { data: rows, error: null };
+        }
     }
-    return { data: rows, error: null };
 }
 
 window.shiftDashboardReportingPeriod = function (direction) {

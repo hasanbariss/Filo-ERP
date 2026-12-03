@@ -27,6 +27,7 @@ const webFiles = [
   'ios-mobile.js',
   'cache-manager.js',
   'config.js',
+  'lucide-fast.js',
   'company-branding.js',
   'plate-utils.js',
   'puantaj-import-shared.js',

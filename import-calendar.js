@@ -61,18 +61,27 @@
     }
 
     async function fetchPagedPuantaj(start, end) {
+        // Sayfaları 4'erli gruplar halinde aynı anda iste, sırayla birleştir.
+        const CONCURRENCY = 4;
         const rows = [];
-        for (let offset = 0; ; offset += PAGE_SIZE) {
-            const { data, error } = await window.supabaseClient
-                .from('musteri_servis_puantaj')
-                .select('musteri_id, tarih, bolge')
-                .gte('tarih', start)
-                .lte('tarih', end)
-                .order('tarih', { ascending: false })
-                .range(offset, offset + PAGE_SIZE - 1);
-            if (error) throw new Error(error.message || 'Puantaj kayıtları alınamadı.');
-            rows.push(...(data || []));
-            if (!data || data.length < PAGE_SIZE) return rows;
+        for (let offset = 0; ; offset += PAGE_SIZE * CONCURRENCY) {
+            const requests = [];
+            for (let i = 0; i < CONCURRENCY; i += 1) {
+                const from = offset + i * PAGE_SIZE;
+                requests.push(Promise.resolve(window.supabaseClient
+                    .from('musteri_servis_puantaj')
+                    .select('musteri_id, tarih, bolge')
+                    .gte('tarih', start)
+                    .lte('tarih', end)
+                    .order('tarih', { ascending: false })
+                    .range(from, from + PAGE_SIZE - 1)));
+            }
+            const responses = await Promise.all(requests);
+            for (const { data, error } of responses) {
+                if (error) throw new Error(error.message || 'Puantaj kayıtları alınamadı.');
+                rows.push(...(data || []));
+                if (!data || data.length < PAGE_SIZE) return rows;
+            }
         }
     }
 

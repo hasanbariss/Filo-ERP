@@ -98,14 +98,23 @@
 
     async function fetchRows(table, select, configure) {
         if (!window.supabaseClient) throw new Error('Veri tabanı bağlantısı hazır değil.');
+        // Sayfaları 4'erli gruplar halinde aynı anda iste, sırayla birleştir.
+        const CONCURRENCY = 4;
         const rows = [];
-        for (let offset = 0; ; offset += PAGE_SIZE) {
-            let query = window.supabaseClient.from(table).select(select);
-            if (configure) query = configure(query);
-            const { data, error } = await query.range(offset, offset + PAGE_SIZE - 1);
-            if (error) throw new Error(error.message || `${table} verisi alınamadı.`);
-            rows.push(...(data || []));
-            if (!data || data.length < PAGE_SIZE) return rows;
+        for (let offset = 0; ; offset += PAGE_SIZE * CONCURRENCY) {
+            const requests = [];
+            for (let i = 0; i < CONCURRENCY; i += 1) {
+                const from = offset + i * PAGE_SIZE;
+                let query = window.supabaseClient.from(table).select(select);
+                if (configure) query = configure(query);
+                requests.push(Promise.resolve(query.range(from, from + PAGE_SIZE - 1)));
+            }
+            const responses = await Promise.all(requests);
+            for (const { data, error } of responses) {
+                if (error) throw new Error(error.message || `${table} verisi alınamadı.`);
+                rows.push(...(data || []));
+                if (!data || data.length < PAGE_SIZE) return rows;
+            }
         }
     }
 

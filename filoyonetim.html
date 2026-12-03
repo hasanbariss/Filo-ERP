@@ -658,7 +658,7 @@
                             </div>
                             <div class="page-actions">
                                 <button onclick="window.exportTableToExcel('sofor-table', 'Sofor_Listesi')" class="btn-ghost" title="Excel indir"><i data-lucide="file-spreadsheet"></i><span>Excel</span></button>
-                                <button onclick="window.exportTableToPDF('sofor-table', 'Sofor Listesi')" class="btn-ghost" title="PDF indir"><i data-lucide="file-type-pdf"></i><span>PDF</span></button>
+                                <button onclick="window.exportTableToPDF('sofor-table', 'Sofor Listesi')" class="btn-ghost" title="PDF indir"><i data-lucide="file-text"></i><span>PDF</span></button>
                                 <button onclick="openModal('Yeni Şoför Ekle')" class="btn-primary"><i data-lucide="user-plus"></i><span>Şoför Ekle</span></button>
                             </div>
                         </div>
@@ -3055,6 +3055,7 @@
 <!-- 2. CRITICAL LIBRARIES (exact versions, defer) -->
 <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
 <script defer src="https://unpkg.com/lucide@1.75.0/dist/umd/lucide.min.js"></script>
+<script defer src="lucide-fast.js?v=1.0.0"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -3069,7 +3070,7 @@
 <script defer src="report-analytics.js?v=2.0.4"></script>
 <script defer src="interface-polish.js?v=2.0.0"></script>
 <script defer src="vehicle-deletion.js?v=1.0.0"></script>
-<script defer src="data-services.js?v=2.0.31"></script>
+<script defer src="data-services.js?v=2.0.32"></script>
 <script defer src="arac-atama.js?v=1.0.0"></script>
 <script defer src="erp-workspace-core.js?v=1.0.0"></script>
 <script defer src="erp-workspace-data.js?v=1.0.0"></script>
@@ -3104,11 +3105,11 @@
 <script defer src="manisa-fabrika-import.js"></script>
 <script defer src="manisa-sehir-hastanesi-import.js"></script>
 <script defer src="dikkan-import.js"></script>
-<script defer src="import-calendar.js"></script>
-<script defer src="operasyon-merkezi.js"></script>
+<script defer src="import-calendar.js?v=1.0.1"></script>
+<script defer src="operasyon-merkezi.js?v=1.0.1"></script>
 
 <!-- 7. DASHBOARD (en son yüklenir — tüm override'ları kazanır) -->
-<script defer src="dashboard-funcs.js?v=2.0.12"></script>
+<script defer src="dashboard-funcs.js?v=2.0.13"></script>
 
 <!-- 6. INITIALIZATION SCRIPT -->
 <script>

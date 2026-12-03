@@ -3,7 +3,7 @@
 // PWA offline destek + statik asset caching
 // ============================================================
 
-var CACHE_NAME = 'filo-erp-v1.0.80';
+var CACHE_NAME = 'filo-erp-v1.0.81';
 
 var STATIC_ASSETS = [
     '/filoyonetim.html',
@@ -18,6 +18,7 @@ var STATIC_ASSETS = [
     '/erp-workspace-data.js?v=1.0.0',
     '/erp-workspace.js?v=1.2.0',
     '/erp-workspace.css?v=1.2.0',
+    '/lucide-fast.js?v=1.0.0',
     '/company-branding.js?v=2.0.5',
     '/plate-utils.js',
     '/puantaj-import-shared.js',
@@ -25,7 +26,7 @@ var STATIC_ASSETS = [
     '/hakedis-calculations.js?v=1.0.1',
     '/teklif-management.js',
     '/fuel-analytics.js?v=2.0.4',
-    '/data-services.js?v=2.0.31',
+    '/data-services.js?v=2.0.32',
     '/ui-manager.js?v=2.0.25',
     '/fuel-analytics-ui.js?v=2.0.7',
     '/fleet-bulk-edit.js?v=1.0.2',
@@ -33,11 +34,11 @@ var STATIC_ASSETS = [
     '/maintenance-workspace.js?v=1.0.0',
     '/maintenance-tracking.js?v=1.0.0',
     '/maintenance-planner.js?v=1.0.0',
-    '/import-calendar.js',
-    '/operasyon-merkezi.js',
+    '/import-calendar.js?v=1.0.1',
+    '/operasyon-merkezi.js?v=1.0.1',
     '/app-fixes.js?v=2.0.3',
     '/ios-mobile.js?v=2.0.3',
-    '/dashboard-funcs.js?v=2.0.12',
+    '/dashboard-funcs.js?v=2.0.13',
     '/cache-manager.js',
     '/toast-manager.js?v=3.1.0',
     '/vehicle-deletion.js?v=1.0.0',
