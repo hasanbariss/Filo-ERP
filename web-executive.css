@@ -2797,18 +2797,18 @@
 
     /* Receivables submodules — one compact ledger language across policy, instalment,
        payroll and corporate-card views. Existing ids and event bindings stay intact. */
-    #content-police,
-    #content-taksitler,
+    #content-police:not(.bf-cm-host),
+    #content-taksitler:not(.bf-cm-host),
     #content-maaslar,
-    #content-kredi-kartlari {
+    #content-kredi-kartlari:not(.bf-cm-host) {
         padding: 0 !important;
         color: var(--erp-text);
         background: var(--erp-panel);
     }
-    #content-police > div:first-child,
-    #content-taksitler > div:first-child,
+    #content-police:not(.bf-cm-host) > div:first-child,
+    #content-taksitler:not(.bf-cm-host) > div:first-child,
     #content-maaslar > div:first-child,
-    #content-kredi-kartlari > div:first-child {
+    #content-kredi-kartlari:not(.bf-cm-host) > div:first-child {
         display: flex !important;
         width: 100%;
         min-width: 0;
@@ -2822,19 +2822,19 @@
         border-bottom: 1px solid var(--erp-line);
         background: var(--erp-filter-bar);
     }
-    #content-police > div:first-child > h3,
-    #content-taksitler > div:first-child > h3,
+    #content-police:not(.bf-cm-host) > div:first-child > h3,
+    #content-taksitler:not(.bf-cm-host) > div:first-child > h3,
     #content-maaslar > div:first-child > h3,
-    #content-kredi-kartlari > div:first-child > h3 {
+    #content-kredi-kartlari:not(.bf-cm-host) > div:first-child > h3 {
         margin: 0;
         color: var(--erp-text);
         font-size: 12px !important;
         font-weight: 700;
         line-height: 1.25;
     }
-    #content-police > div:first-child > div,
-    #content-taksitler > div:first-child > div,
-    #content-kredi-kartlari > div:first-child > div {
+    #content-police:not(.bf-cm-host) > div:first-child > div,
+    #content-taksitler:not(.bf-cm-host) > div:first-child > div,
+    #content-kredi-kartlari:not(.bf-cm-host) > div:first-child > div {
         display: flex;
         min-width: 0;
         flex-wrap: wrap;
@@ -2842,8 +2842,8 @@
         justify-content: flex-end;
         gap: 6px !important;
     }
-    #content-police > div:first-child label,
-    #content-taksitler > div:first-child label {
+    #content-police:not(.bf-cm-host) > div:first-child label,
+    #content-taksitler:not(.bf-cm-host) > div:first-child label {
         min-height: 30px;
         padding: 0 8px !important;
         border: 1px solid var(--erp-line);
@@ -2854,15 +2854,15 @@
         font-weight: 600 !important;
         white-space: nowrap;
     }
-    #content-police > div:first-child label input,
-    #content-taksitler > div:first-child label input {
+    #content-police:not(.bf-cm-host) > div:first-child label input,
+    #content-taksitler:not(.bf-cm-host) > div:first-child label input {
         width: 14px;
         height: 14px;
         border-color: var(--erp-line-strong) !important;
         background: var(--erp-panel) !important;
     }
-    #content-police > div:first-child .bg-white\/5,
-    #content-taksitler > div:first-child .bg-white\/5 {
+    #content-police:not(.bf-cm-host) > div:first-child .bg-white\/5,
+    #content-taksitler:not(.bf-cm-host) > div:first-child .bg-white\/5 {
         padding: 2px !important;
         gap: 2px !important;
         border-color: var(--erp-line) !important;
@@ -2870,8 +2870,8 @@
         background: var(--erp-panel-soft) !important;
         box-shadow: none !important;
     }
-    #content-police [id^="police-btn-"],
-    #content-taksitler [id^="taksit-btn-"] {
+    #content-police:not(.bf-cm-host) [id^="police-btn-"],
+    #content-taksitler:not(.bf-cm-host) [id^="taksit-btn-"] {
         min-height: 28px;
         padding: 0 9px !important;
         border: 0 !important;
@@ -2883,14 +2883,14 @@
         font-weight: 650 !important;
         white-space: nowrap;
     }
-    #content-police [id^="police-btn-"].bg-orange-500,
-    #content-taksitler [id^="taksit-btn-"].bg-orange-500 {
+    #content-police:not(.bf-cm-host) [id^="police-btn-"].bg-orange-500,
+    #content-taksitler:not(.bf-cm-host) [id^="taksit-btn-"].bg-orange-500 {
         color: #fff !important;
         background: var(--erp-coral) !important;
     }
-    #content-police > div:first-child > div > button,
+    #content-police:not(.bf-cm-host) > div:first-child > div > button,
     #content-maaslar > div:first-child > button,
-    #content-kredi-kartlari > div:first-child button {
+    #content-kredi-kartlari:not(.bf-cm-host) > div:first-child button {
         display: inline-flex;
         min-height: 32px;
         padding: 0 10px !important;
@@ -2906,38 +2906,38 @@
         font-weight: 650 !important;
         white-space: nowrap;
     }
-    #content-police > div:first-child > div > button:last-child,
+    #content-police:not(.bf-cm-host) > div:first-child > div > button:last-child,
     #content-maaslar > div:first-child > button,
-    #content-kredi-kartlari > div:first-child button:last-child {
+    #content-kredi-kartlari:not(.bf-cm-host) > div:first-child button:last-child {
         color: #fff !important;
         border-color: var(--erp-coral) !important;
         background: var(--erp-coral) !important;
     }
-    #content-police > div:first-child button svg,
+    #content-police:not(.bf-cm-host) > div:first-child button svg,
     #content-maaslar > div:first-child button svg,
-    #content-kredi-kartlari > div:first-child button svg { width: 13px !important; height: 13px !important; }
-    #content-police > .overflow-x-auto,
-    #content-taksitler > .overflow-x-auto,
+    #content-kredi-kartlari:not(.bf-cm-host) > div:first-child button svg { width: 13px !important; height: 13px !important; }
+    #content-police:not(.bf-cm-host) > .overflow-x-auto,
+    #content-taksitler:not(.bf-cm-host) > .overflow-x-auto,
     #content-maaslar > .overflow-x-auto,
-    #content-kredi-kartlari > .overflow-x-auto {
+    #content-kredi-kartlari:not(.bf-cm-host) > .overflow-x-auto {
         margin: 0;
         border: 0;
         border-radius: 0;
         background: var(--erp-panel);
     }
-    #content-police table,
-    #content-taksitler table,
+    #content-police:not(.bf-cm-host) table,
+    #content-taksitler:not(.bf-cm-host) table,
     #content-maaslar table,
-    #content-kredi-kartlari table {
+    #content-kredi-kartlari:not(.bf-cm-host) table {
         width: 100%;
         min-width: 820px;
         table-layout: auto;
         border-collapse: collapse;
     }
-    #content-police th,
-    #content-taksitler th,
+    #content-police:not(.bf-cm-host) th,
+    #content-taksitler:not(.bf-cm-host) th,
     #content-maaslar th,
-    #content-kredi-kartlari th {
+    #content-kredi-kartlari:not(.bf-cm-host) th {
         height: 36px;
         padding: 8px 12px !important;
         color: var(--erp-text-3) !important;
@@ -2949,29 +2949,29 @@
         text-transform: uppercase;
         white-space: nowrap;
     }
-    #content-police td,
-    #content-taksitler td,
+    #content-police:not(.bf-cm-host) td,
+    #content-taksitler:not(.bf-cm-host) td,
     #content-maaslar td,
-    #content-kredi-kartlari td {
+    #content-kredi-kartlari:not(.bf-cm-host) td {
         padding: 10px 12px !important;
         color: var(--erp-text-2);
         font-size: 11px;
         line-height: 1.35;
         vertical-align: middle;
     }
-    #content-police tbody tr,
-    #content-taksitler tbody tr,
+    #content-police:not(.bf-cm-host) tbody tr,
+    #content-taksitler:not(.bf-cm-host) tbody tr,
     #content-maaslar tbody tr,
-    #content-kredi-kartlari tbody tr { border-bottom: 1px solid var(--erp-line) !important; }
-    #content-police tbody tr:hover,
-    #content-taksitler tbody tr:hover,
+    #content-kredi-kartlari:not(.bf-cm-host) tbody tr { border-bottom: 1px solid var(--erp-line) !important; }
+    #content-police:not(.bf-cm-host) tbody tr:hover,
+    #content-taksitler:not(.bf-cm-host) tbody tr:hover,
     #content-maaslar tbody tr:hover,
-    #content-kredi-kartlari tbody tr:hover { background: var(--erp-panel-hover) !important; }
-    #content-taksitler tfoot tr {
+    #content-kredi-kartlari:not(.bf-cm-host) tbody tr:hover { background: var(--erp-panel-hover) !important; }
+    #content-taksitler:not(.bf-cm-host) tfoot tr {
         border-top: 1px solid var(--erp-line-strong) !important;
         background: var(--erp-panel-soft) !important;
     }
-    #content-taksitler tfoot td { color: var(--erp-text) !important; }
+    #content-taksitler:not(.bf-cm-host) tfoot td { color: var(--erp-text) !important; }
 
     :root:not(.dark) body.bf-app .main-module .text-white { color: var(--erp-text); }
     :root:not(.dark) body.bf-app .main-module .text-gray-300,

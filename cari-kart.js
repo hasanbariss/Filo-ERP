@@ -173,7 +173,7 @@
         });
         state.diger.forEach(d => rows.push({
             key: `d:${d.tur}:${d.id}`, id: d.id, kind: null, editable: false,
-            tarih: d.tarih, baslik: d.tur, aciklama: d.aciklama, kalemOzeti: '', etki: d.tutar, yer: d.yer
+            tarih: d.tarih, baslik: d.tur, tur: d.tur, aciklama: d.aciklama, kalemOzeti: '', etki: d.tutar, yer: d.yer
         }));
         // Eskiden yeniye bakiye yürüt, sonra yeniden eskiye göster
         rows.sort((a, b) => isoDate(a.tarih).localeCompare(isoDate(b.tarih)));
@@ -273,9 +273,12 @@
 
         const rowHtml = r => {
             const amountClass = r.etki > 0 ? 'ch-plus' : 'ch-minus';
+            const linkAttr = r.tur === 'Bakım' ? 'data-bakim-edit' : r.tur === 'Poliçe' ? 'data-police-edit' : '';
             const actions = r.editable
                 ? `<button type="button" data-cari-action="edit" data-key="${esc(r.key)}" class="px-2 py-1 rounded-lg text-[11px] font-bold text-white hover:bg-white/10">Düzenle</button><button type="button" data-cari-action="delete" data-key="${esc(r.key)}" class="ch-danger px-2 py-1 rounded-lg text-[11px] font-bold hover:bg-rose-500/15">Sil</button>`
-                : `<span class="text-[10px] text-gray-500" title="${esc(r.yer)} üzerinden düzenlenir">${esc(r.yer)}</span>`;
+                : linkAttr && window.CariMerkezi
+                    ? `<button type="button" ${linkAttr}="${esc(r.id)}" class="px-2 py-1 rounded-lg text-[11px] font-bold text-white hover:bg-white/10">Düzenle</button>`
+                    : `<span class="text-[10px] text-gray-500" title="${esc(r.yer)} üzerinden düzenlenir">${esc(r.yer)}</span>`;
             return `<tr class="align-top">
                 <td class="py-2 pr-2 text-gray-400 whitespace-nowrap">${esc(trDate(r.tarih))}</td>
                 <td class="py-2 pr-2"><div class="text-white font-bold">${esc(r.baslik)}</div>${r.aciklama ? `<div class="text-[11px] text-gray-400">${esc(r.aciklama)}</div>` : ''}${r.kalemOzeti ? `<div class="text-[11px] text-gray-500">${esc(r.kalemOzeti)}</div>` : ''}</td>
@@ -302,6 +305,8 @@
                     <button type="button" data-cari-action="new" data-kind="SATIS" class="btn-secondary justify-center">+ Satış faturası</button>
                     <button type="button" data-cari-action="new" data-kind="ODEME" class="btn-secondary justify-center">+ Ödeme yaptık</button>
                     <button type="button" data-cari-action="new" data-kind="TAHSILAT" class="btn-secondary justify-center">+ Tahsilat aldık</button>
+                    ${window.CariMerkezi ? `<button type="button" data-cari-action="bakim" class="btn-secondary justify-center">+ Bakım / parça</button>
+                    <button type="button" data-cari-action="police" class="btn-secondary justify-center">+ Sigorta poliçesi</button>` : ''}
                 </div>
                 <p class="text-[11px] text-gray-400">Alış faturası ve tahsilat bakiyeyi artırır (+), satış faturası ve ödeme azaltır (−). Artı bakiye bizim borcumuzdur.</p>
 
@@ -463,6 +468,8 @@
                 return;
             }
             if (action === 'cancel') { state.editor = null; render(); return; }
+            if (action === 'bakim') { window.CariMerkezi?.openBakim({ cariId: c.id }); return; }
+            if (action === 'police') { window.CariMerkezi?.openPolice({ cariId: c.id }); return; }
             if (action === 'add-line') {
                 captureEditorFields();
                 state.editor.lines.push(emptyLine());
@@ -534,7 +541,7 @@
     }
 
     // ── Açma ────────────────────────────────────────────────────────────
-    async function open(cariId, ev) {
+    async function open(cariId, ev, options) {
         if (ev && ev.target && (ev.target.closest?.('button') || ev.target.closest?.('a'))) return;
         if (!cariId || !window.supabaseClient) return;
         state.id = cariId;
@@ -542,12 +549,24 @@
         shell('<div class="p-10 text-center text-gray-400 text-sm">Cari hesap yükleniyor…</div>');
         try {
             await loadData(cariId);
+            const kind = options?.newKind;
+            if (kind && KIND[kind]) {
+                state.editor = KIND[kind].table === 'cari_faturalar'
+                    ? { kind, id: null, tarih: today(), fatura_no: '', aciklama: '', lines: [emptyLine()], focusLast: true }
+                    : { kind, id: null, tarih: today(), tutar: '', odeme_turu: 'Banka/Havale', aciklama: '', focusLast: true };
+            }
             render();
         } catch (error) {
             shell(`<div class="p-8 text-center"><p class="ch-danger text-sm mb-4">Cari hesap açılamadı: ${esc(error.message || error)}</p><button type="button" data-cari-close class="btn-secondary">Kapat</button></div>`);
         }
     }
 
+    // Başka ekrandan kayıt değişince açık kartı tazele (editör açıksa dokunma)
+    async function reload() {
+        if (!state.id || !document.getElementById(OVERLAY_ID) || state.editor) return;
+        try { await loadData(state.id); render(); } catch (_) { /* kart açık kalsın */ }
+    }
+
     window.openCariKart = open;
-    window.CariKart = { open, close, sumLines, parseKalemler };
+    window.CariKart = { open, close, reload, sumLines, parseKalemler };
 }());

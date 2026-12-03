@@ -35,6 +35,8 @@ const webFiles = [
   'arac-atama.js',
   'personel-kart.js',
   'cari-kart.js',
+  'cari-merkezi.js',
+  'cari-merkezi.css',
   'hakedis-calculations.js',
   'teklif-management.js',
   'fuel-analytics.js',

@@ -55,7 +55,7 @@
     <link rel="stylesheet" href="ios-mobile.css?v=1.0.1">
     <link rel="stylesheet" href="design-system.css?v=2.0.17">
     <link rel="stylesheet" href="web-premium.css?v=3.2.1">
-    <link rel="stylesheet" href="web-executive.css?v=2.0.19">
+    <link rel="stylesheet" href="web-executive.css?v=2.0.20">
     <link rel="stylesheet" href="fleet-bulk-edit.css?v=1.0.1">
     <link rel="stylesheet" href="auth-v2.css?v=1.0.0">
     <link rel="stylesheet" href="ui-final-pass.css?v=1.0.7">
@@ -125,7 +125,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@500,600,700&display=swap">
 <link rel="stylesheet" href="genesis-theme.css?v=1.0.1">
-<link rel="stylesheet" href="tailwind.css?v=1.0.3">
+<link rel="stylesheet" href="cari-merkezi.css?v=1.0.0">
+<link rel="stylesheet" href="tailwind.css?v=1.0.4">
 </head>
 
 <body class="bf-app">
@@ -1815,6 +1816,7 @@
                         <p class="page-subtitle">Müşteri hesaplarını, bakiye durumlarını ve finansal hareketleri yönetin.</p>
                     </div>
                     <div class="page-actions receivables-page-actions">
+                        <button type="button" onclick="window.openBakimKaydi()" class="btn-secondary"><i data-lucide="wrench"></i><span>Bakım / Parça</span></button>
                         <button onclick="openModal('Yeni Ödeme Kaydı')" class="btn-secondary"><i data-lucide="circle-dollar-sign"></i><span>Ödeme Ekle</span></button>
                         <button onclick="openModal('Yeni Cari Hesap')" class="btn-primary"><i data-lucide="plus"></i><span>Cari Ekle</span></button>
                     </div>
@@ -1876,22 +1878,15 @@
                 <div class="receivables-workspace">
                     <div class="receivables-tabs" id="cari-tabs-nav">
                         <button id="tab-cariler" onclick="switchTab('cari', 'cariler', this)"
-                            class="px-5 py-2 text-sm font-bold rounded-lg bg-orange-500 text-white shadow-lg shadow-orange-500/20 transition-all">Cari Hesaplar</button>
+                            class="px-5 py-2 text-sm font-bold rounded-lg bg-orange-500 text-white shadow-lg shadow-orange-500/20 transition-all"><i data-lucide="building-2" class="bf-cm-tab-icon"></i>Cari Hesaplar</button>
                         <button id="tab-bakim" onclick="switchTab('cari', 'bakim', this)"
-                            class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all">Araç
-                            Bakım & Parça</button>
+                            class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all"><i data-lucide="wrench" class="bf-cm-tab-icon"></i>Bakım &amp; Parça</button>
                         <button id="tab-police" onclick="switchTab('cari', 'police', this)"
-                            class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all">Sigorta
-                            & Kasko</button>
+                            class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all"><i data-lucide="shield-check" class="bf-cm-tab-icon"></i>Sigorta &amp; Kasko</button>
                         <button id="tab-taksitler" onclick="switchTab('cari', 'taksitler', this)"
-                            class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all">Ödeme
-                            Planı / Taksitler</button>
-                        <button id="tab-maaslar" onclick="switchTab('cari', 'maaslar', this)"
-                            class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all">Personel
-                            Maaş & Bordro</button>
+                            class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all"><i data-lucide="calendar-clock" class="bf-cm-tab-icon"></i>Ödeme Planı</button>
                         <button id="tab-kredi-kartlari" onclick="switchTab('cari', 'kredi-kartlari', this)"
-                            class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all">Kredi
-                            Kartları</button>
+                            class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all"><i data-lucide="credit-card" class="bf-cm-tab-icon"></i>Kredi Kartları</button>
                     </div>
 
                     <!-- Cari Kartlar -->
@@ -1945,120 +1940,92 @@
 <div id="maintenance-plan-controls" hidden><button class="btn-secondary" onclick="window.setupMaintenanceGPS()">GPS başlangıcı / kalibrasyon</button><button class="btn-secondary" onclick="window.syncMaintenanceGPS(this)">Şimdi güncelle</button><button class="btn-primary" onclick="window.editMaintenancePlan()">Bakım planı ekle</button><button class="btn-secondary" onclick="window.setupMaintenanceFuel()">Yakıt tahmini ayarları</button></div>
 <p id="maintenance-gps-status" role="status"></p><p id="maintenance-fuel-status"></p><div id="maintenance-plan-results" class="maintenance-plan-grid"></div></section>
 
-                        <div class="maintenance-toolbar">
-                            <div class="maintenance-heading">
-                                <span class="maintenance-eyebrow">Filo Sağlığı</span>
-                                <h3>Bakım ve Onarım Geçmişi</h3>
-                                <p>Servis hareketlerini, kilometre eşiklerini ve maliyetleri tek görünümde izleyin.</p>
+                        <div class="bf-cm-pane">
+                            <div class="bf-cm-pane-head">
+                                <div><span class="bf-cm-eyebrow">Servis ve parça</span><h3>Bakım ve parça kayıtları</h3><p>Her kalem ayrı cariye yazılır. Ödendiyse cari kapanır, vadeliyse cariye borç olarak kalır.</p></div>
+                                <div class="bf-cm-pane-actions">
+                                    <input type="month" id="filter-bakim-ay" onchange="fetchBakimlar()" aria-label="Bakım kayıt dönemi">
+                                    <button type="button" onclick="window.openBakimKaydi()" class="btn-primary"><i data-lucide="plus"></i>Bakım / Parça Ekle</button>
+                                </div>
                             </div>
-                            <div class="maintenance-toolbar-actions">
-                                <input type="month" id="filter-bakim-ay" onchange="fetchBakimlar()"
-                                    class="form-control" aria-label="Bakım kayıt dönemi">
-                                <button onclick="openModal('Yeni Bakım/Parça Kaydı')"
-                                    class="btn-primary">
-                                    <i data-lucide="plus"></i> Bakım Ekle
-                                </button>
+                            <div class="bf-cm-stats" aria-label="Bakım özeti">
+                                <div><span>Kayıt</span><strong id="bakim-summary-count">0</strong></div>
+                                <div><span>Bu ay yapılan</span><strong id="bakim-summary-month">0</strong></div>
+                                <div><span>Toplam maliyet</span><strong id="bakim-summary-cost">₺0</strong></div>
+                                <div class="is-warn"><span>Vadeli · cariye borç</span><strong id="bakim-summary-vadeli">₺0</strong></div>
                             </div>
-                        </div>
-                        <div class="maintenance-record-filters">
-<label>Plaka, işlem veya servis<input id="maintenance-search" type="search" oninput="window.filterMaintenanceRecords()" placeholder="Bakım kayıtlarında ara"></label>
-<label>Mülkiyet<select id="maintenance-ownership" onchange="window.filterMaintenanceRecords()"><option value="">Tüm araçlar</option><option>ÖZMAL</option><option>TAŞERON</option></select></label>
-<label>İşlem kilometresi<select id="maintenance-status" onchange="window.filterMaintenanceRecords()"><option value="">Tümü</option><option value="has-km">KM kayıtlı</option><option value="no-km">KM eksik</option></select></label>
-<button type="button" class="btn-secondary" onclick="window.clearMaintenanceFilters()">Filtreleri temizle</button>
-<p id="maintenance-filtered-totals" role="status"></p>
-<small>Geçmiş işlem kayıtları. Bakıma kalan mesafe ve süreyi yukarıdaki Bakım Takibi bölümünden izleyin.</small>
-</div>
-<div class="maintenance-summary" aria-label="Bakım özeti">
-                            <div><span>Görüntülenen Kayıt</span><strong id="bakim-summary-count">0</strong></div>
-                            <div><span>Bu Ay Yapılan</span><strong id="bakim-summary-month">0</strong></div>
-
-
-                            <div class="is-cost"><span>Toplam Maliyet</span><strong id="bakim-summary-cost">₺0</strong></div>
-                        </div>
-                        <div class="maintenance-table-wrap">
-                            <table class="premium-table maintenance-table" id="bakim-table">
-                                <thead>
-                                    <tr>
-                                        <th>Tarih</th>
-                                        <th>Araç</th>
-                                        <th>İşlem / Açıklama</th>
-                                        <th>KM Durumu</th>
-                                        <th>Tedarikçi & Tutar</th>
-                                        <th class="text-right">İşlemler</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="bakim-tbody"></tbody>
-                            </table>
+                            <div class="bf-cm-toolbar">
+                                <label class="bf-cm-search"><i data-lucide="search" aria-hidden="true"></i><input id="maintenance-search" type="search" oninput="window.filterMaintenanceRecords()" placeholder="Plaka, işlem veya cari ara" aria-label="Bakım kayıtlarında ara"></label>
+                                <select id="maintenance-ownership" onchange="window.filterMaintenanceRecords()" aria-label="Araç grubu"><option value="">Tüm araçlar</option><option>ÖZMAL</option><option>TAŞERON</option></select>
+                                <select id="maintenance-status" onchange="window.filterMaintenanceRecords()" aria-label="Kilometre durumu"><option value="">KM: tümü</option><option value="has-km">KM girilmiş</option><option value="no-km">KM eksik</option></select>
+                                <button type="button" class="btn-ghost" onclick="window.clearMaintenanceFilters()"><i data-lucide="rotate-ccw"></i>Temizle</button>
+                                <p id="maintenance-filtered-totals" class="bf-cm-toolbar-note" role="status"></p>
+                            </div>
+                            <div class="bf-cm-table-wrap">
+                                <table class="bf-cm-table" id="bakim-table">
+                                    <thead><tr><th>Tarih</th><th>Araç</th><th>İşlem / kalemler</th><th>Cari / ödeme</th><th class="bf-cm-num">Tutar</th><th class="bf-cm-actions">İşlemler</th></tr></thead>
+                                    <tbody id="bakim-tbody"></tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Poliçe -->
-                    <div id="content-police" class="hidden p-6">
-                        <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-                            <h3 class="text-lg font-bold">Sigorta & Kasko Takibi</h3>
-                            <div class="flex flex-wrap items-center gap-4">
-                                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-gray-400 hover:text-white">
-                                    <input type="checkbox" id="police-detay-toggle" onchange="window.isDetailedViewPolice = this.checked; fetchPoliceler()" class="rounded bg-black/50 border border-white/20 text-orange-500 w-4 h-4 cursor-pointer focus:ring-orange-500">
-                                    Detaylı Liste
-                                </label>
-                                <div class="flex gap-2 bg-white/5 p-1 rounded-xl border border-white/5 hidden md:flex">
-                                    <button onclick="filterPoliceler('HEPSİ')" class="px-4 py-1.5 text-xs font-bold rounded-lg bg-orange-500 text-white transition-all" id="police-btn-all">Hepsi</button>
-                                    <button onclick="filterPoliceler('Trafik Sigortası')" class="px-4 py-1.5 text-xs font-bold rounded-lg text-gray-500 hover:text-white transition-all" id="police-btn-trafik">Trafik Sig.</button>
-                                    <button onclick="filterPoliceler('Kasko')" class="px-4 py-1.5 text-xs font-bold rounded-lg text-gray-500 hover:text-white transition-all" id="police-btn-kasko">Kasko</button>
-                                    <button onclick="filterPoliceler('Koltuk Sigortası')" class="px-4 py-1.5 text-xs font-bold rounded-lg text-gray-500 hover:text-white transition-all" id="police-btn-koltuk">Koltuk Ferdi Kaz.</button>
+                    <div id="content-police" class="hidden bf-cm-host">
+                        <div class="bf-cm-pane">
+                            <div class="bf-cm-pane-head">
+                                <div><span class="bf-cm-eyebrow">Sigorta</span><h3>Sigorta ve kasko poliçeleri</h3><p>Prim acente carisine yazılır. Bitişine 30 gün kalanlar otomatik işaretlenir.</p></div>
+                                <div class="bf-cm-pane-actions">
+                                    <button type="button" onclick="openModal('Toplu Poliçe Kaydı')" class="btn-secondary"><i data-lucide="layers"></i>Toplu poliçe</button>
+                                    <button type="button" onclick="window.openPoliceKaydi()" class="btn-primary"><i data-lucide="plus"></i>Poliçe Ekle</button>
                                 </div>
-                                <button onclick="openModal('Toplu Poliçe Kaydı')"
-                                    class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-4 rounded-xl text-sm transition-all shadow-lg shadow-purple-500/20 flex items-center gap-2">
-                                    <i data-lucide="layers" class="w-4 h-4"></i> Toplu Poliçe Ekle
-                                </button>
-                                <button onclick="openModal('Yeni Poliçe Kaydı')"
-                                    class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-xl text-sm transition-all shadow-lg shadow-blue-500/20 w-full md:w-auto">
-                                    + Tekli Kayıt
-                                </button>
                             </div>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="premium-table" id="police-table">
-                                <thead id="police-thead">
-                                    <tr>
-                                        <th>Araç Plaka</th>
-                                        <th>Poliçe Tipi & Acente</th>
-                                        <th>Geçerlilik D.</th>
-                                        <th>Tutar & Taksit</th>
-                                        <th class="text-right">İşlemler</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="police-tbody"></tbody>
-                            </table>
+                            <div class="bf-cm-stats" aria-label="Poliçe özeti">
+                                <div><span>Aktif poliçe</span><strong id="police-stat-active">0</strong></div>
+                                <div class="is-warn"><span>30 gün içinde bitecek</span><strong id="police-stat-soon">0</strong></div>
+                                <div class="is-danger"><span>Süresi dolan</span><strong id="police-stat-expired">0</strong></div>
+                                <div><span>Aktif prim toplamı</span><strong id="police-stat-total">₺0</strong></div>
+                            </div>
+                            <div class="bf-cm-toolbar">
+                                <div class="bf-cm-segment" role="group" aria-label="Poliçe türü">
+                                    <button type="button" id="police-btn-all" data-police-filter="HEPSİ" aria-pressed="true" onclick="filterPoliceler('HEPSİ')">Hepsi</button>
+                                    <button type="button" id="police-btn-trafik" data-police-filter="Trafik Sigortası" aria-pressed="false" onclick="filterPoliceler('Trafik Sigortası')">Trafik</button>
+                                    <button type="button" id="police-btn-kasko" data-police-filter="Kasko" aria-pressed="false" onclick="filterPoliceler('Kasko')">Kasko</button>
+                                    <button type="button" id="police-btn-koltuk" data-police-filter="Koltuk Sigortası" aria-pressed="false" onclick="filterPoliceler('Koltuk Sigortası')">Koltuk</button>
+                                </div>
+                                <label class="bf-cm-search"><i data-lucide="search" aria-hidden="true"></i><input id="police-search" type="search" placeholder="Plaka, acente veya not ara" aria-label="Poliçelerde ara"></label>
+                                <select id="police-durum" aria-label="Poliçe durumu"><option value="">Tüm durumlar</option><option value="active">Geçerli</option><option value="soon">30 gün içinde bitecek</option><option value="expired">Süresi doldu</option></select>
+                                <span class="bf-cm-toolbar-note"><b id="police-visible-count">—</b> poliçe</span>
+                            </div>
+                            <div class="bf-cm-table-wrap">
+                                <table class="bf-cm-table" id="police-table">
+                                    <thead id="police-thead"><tr><th>Araç</th><th>Poliçe</th><th>Acente (cari)</th><th>Geçerlilik</th><th class="bf-cm-num">Prim</th><th class="bf-cm-actions">İşlemler</th></tr></thead>
+                                    <tbody id="police-tbody"></tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Taksitler & Ödeme Planı -->
-                    <div id="content-taksitler" class="hidden p-6">
-                        <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-                            <h3 class="text-lg font-bold">Aylık Ödeme Planı & Taksitler</h3>
-                            <div class="flex gap-2 bg-white/5 p-1 rounded-xl border border-white/5 flex-wrap items-center">
-                                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-gray-400 hover:text-white px-2">
-                                    <input type="checkbox" id="taksitler-detay-toggle" onchange="window.isDetailedViewTaksit = this.checked; if(typeof fetchTaksitler === 'function') fetchTaksitler(window.currentTaksitFilter || 'HEPSİ')" class="rounded bg-black/50 border border-white/20 text-orange-500 w-4 h-4 cursor-pointer focus:ring-orange-500">
-                                    Detaylı Liste
-                                </label>
-                                <div class="w-px h-6 bg-white/10 hidden md:block mx-1"></div>
-                                <button onclick="filterTaksitler('HEPSİ')"
-                                    class="px-4 py-1.5 text-xs font-bold rounded-lg bg-orange-500 text-white transition-colors"
-                                    id="taksit-btn-all">Hepsi</button>
-                                <button onclick="filterTaksitler('Police')"
-                                    class="px-4 py-1.5 text-xs font-bold rounded-lg text-gray-500 hover:text-white transition-colors"
-                                    id="taksit-btn-police">Poliçeler</button>
-                                <button onclick="filterTaksitler('Bakim')"
-                                    class="px-4 py-1.5 text-xs font-bold rounded-lg text-gray-500 hover:text-white transition-colors"
-                                    id="taksit-btn-bakim">Bakım/Tamir</button>
-                                <button onclick="filterTaksitler('KrediKarti')"
-                                    class="px-4 py-1.5 text-xs font-bold rounded-lg text-gray-500 hover:text-white transition-colors"
-                                    id="taksit-btn-kredi">Kredi Kartı</button>
-                            </div>
+                    <div id="content-taksitler" class="hidden bf-cm-host">
+                        <div class="bf-cm-pane">
+                        <div class="bf-cm-pane-head">
+                            <div><span class="bf-cm-eyebrow">Ödeme planı</span><h3>Taksitler ve aylık yük</h3><p>Poliçe, bakım ve kredi kartı taksitlerinin bu aya düşen tutarı.</p></div>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="premium-table">
+                        <div class="bf-cm-toolbar">
+                            <div class="bf-cm-segment" role="group" aria-label="Taksit türü">
+                                <button type="button" onclick="filterTaksitler('HEPSİ')" class="bg-orange-500 text-white" id="taksit-btn-all">Hepsi</button>
+                                <button type="button" onclick="filterTaksitler('Police')" id="taksit-btn-police">Poliçeler</button>
+                                <button type="button" onclick="filterTaksitler('Bakim')" id="taksit-btn-bakim">Bakım / Tamir</button>
+                                <button type="button" onclick="filterTaksitler('KrediKarti')" id="taksit-btn-kredi">Kredi Kartı</button>
+                            </div>
+                            <label class="bf-cm-check">
+                                <input type="checkbox" id="taksitler-detay-toggle" onchange="window.isDetailedViewTaksit = this.checked; if(typeof fetchTaksitler === 'function') fetchTaksitler(window.currentTaksitFilter || 'HEPSİ')">
+                                Detaylı liste
+                            </label>
+                        </div>
+                        <div class="bf-cm-table-wrap">
+                            <table class="bf-cm-table">
                                 <thead id="taksitler-thead">
                                     <tr>
                                         <th>Cari / Unvan / Kart</th>
@@ -2084,52 +2051,20 @@
                         </div>
                     </div>
 
-                    <!-- Personel Maaş & Bordro -->
-                    <div id="content-maaslar" class="hidden p-6">
-                        <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-                            <h3 class="text-lg font-bold">Personel Maaş &amp; Finansal Durum</h3>
-                            <button onclick="openModal('Yeni Finans İşlemi')" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-xl text-sm transition-all shadow-lg shadow-blue-500/20 flex items-center gap-2">
-                                <i data-lucide="plus" class="w-4 h-4"></i>
-                                Yeni Ödeme / Avans
-                            </button>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="premium-table">
-                                <thead>
-                                    <tr>
-                                        <th>Personel (Şoför) Adı</th>
-                                        <th>Aylık Maaş (₺)</th>
-                                        <th>Ödenen Toplam (₺)</th>
-                                        <th>Kesintiler (₺)</th>
-                                        <th class="text-right">Kalan Bakiye (₺)</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="maaslar-tbody">
-                                    <tr>
-                                        <td colspan="5" class="py-12 text-center text-gray-500 italic">Veriler yükleniyor...</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
                     </div>
 
                     <!-- Kredi Kartları -->
-                    <div id="content-kredi-kartlari" class="hidden p-6">
-                        <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-                            <h3 class="text-lg font-bold">Şirket Kredi Kartları</h3>
-                            <div class="flex gap-2">
-                                <button onclick="openModal('Yeni Kart İşlemi')" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-6 rounded-xl text-sm transition-all shadow-lg shadow-orange-500/20 flex items-center gap-2">
-                                    <i data-lucide="receipt" class="w-4 h-4"></i>
-                                    Harcama Ekle
-                                </button>
-                                <button onclick="openModal('Yeni Kredi Kartı')" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-xl text-sm transition-all shadow-lg shadow-blue-500/20 flex items-center gap-2">
-                                    <i data-lucide="credit-card" class="w-4 h-4"></i>
-                                    Kart Ekle
-                                </button>
+                    <div id="content-kredi-kartlari" class="hidden bf-cm-host">
+                        <div class="bf-cm-pane">
+                        <div class="bf-cm-pane-head">
+                            <div><span class="bf-cm-eyebrow">Kartlar</span><h3>Şirket kredi kartları</h3><p>Kartla ödenen bakım ve poliçe harcamaları kartın carisine borç olarak yazılır.</p></div>
+                            <div class="bf-cm-pane-actions">
+                                <button type="button" onclick="openModal('Yeni Kart İşlemi')" class="btn-secondary"><i data-lucide="receipt"></i>Harcama Ekle</button>
+                                <button type="button" onclick="openModal('Yeni Kredi Kartı')" class="btn-primary"><i data-lucide="credit-card"></i>Kart Ekle</button>
                             </div>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="premium-table">
+                        <div class="bf-cm-table-wrap">
+                            <table class="bf-cm-table">
                                 <thead>
                                     <tr>
                                         <th>Kart Adı / Banka</th>
@@ -2145,6 +2080,7 @@
                                     </tr>
                                 </tbody>
                             </table>
+                        </div>
                         </div>
                     </div>
                 </div>
@@ -3014,16 +2950,17 @@
 <script defer src="report-analytics.js?v=2.0.4"></script>
 <script defer src="interface-polish.js?v=2.0.0"></script>
 <script defer src="vehicle-deletion.js?v=1.0.0"></script>
-<script defer src="data-services.js?v=2.0.37"></script>
+<script defer src="data-services.js?v=2.0.38"></script>
 <script defer src="arac-atama.js?v=1.0.1"></script>
 <script defer src="personel-kart.js?v=1.0.0"></script>
-<script defer src="cari-kart.js?v=1.0.0"></script>
+<script defer src="cari-kart.js?v=1.0.1"></script>
 <script defer src="report-comparison-ui.js?v=2.0.6"></script>
 <script defer src="ui-manager.js?v=2.0.27"></script>
 <script defer src="fuel-analytics-ui.js?v=2.0.7"></script>
 <script defer src="maintenance-tracking.js?v=1.0.0"></script>
 <script defer src="maintenance-planner.js?v=1.0.0"></script>
 <script defer src="maintenance-workspace.js?v=1.0.0"></script>
+<script defer src="cari-merkezi.js?v=1.0.0"></script>
 <script defer src="fleet-scope.js?v=1.0.2"></script>
 <script defer src="fleet-bulk-edit.js?v=1.0.2"></script>
 

@@ -9739,7 +9739,7 @@ window.fetchTaksitler = async function (category = 'HEPSİ') {
         }
         // Borclu cari sayisini hesapla
         const borcluEl = document.getElementById('ozet-cari-borclu');
-        if (borcluEl) {
+        if (borcluEl && typeof carilerClean !== 'undefined') {
             let borcluCount = 0;
             carilerClean.forEach(c => {
                 const borFat = (faturalar || []).filter(x => x.cari_id === c.id).reduce((s, x) => s + (Number(x.toplam_tutar) || 0), 0);
