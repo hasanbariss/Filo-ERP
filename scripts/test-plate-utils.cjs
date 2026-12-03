@@ -7,6 +7,8 @@ assert.strictEqual(P.canonical('45 J0642'), '45 J 0642');
 assert.strictEqual(P.canonical('06 cyu 078'), '06 CYU 078');
 assert.strictEqual(P.canonical('OFİS MALZEMELERİ'), 'OFİS MALZEMELERİ');
 assert.strictEqual(P.isStandard('4 J 1480'), false);
+assert.strictEqual(P.isStandard('45 J 10213'), false);
+assert.notStrictEqual(P.key('35 S 95572'), P.key('35 S 95571'));
 assert.strictEqual(P.key('45j1051'), P.key('45 J 1051'));
 
 const index = P.buildVehicleIndex([{ id: 1, plaka: '45J0642' }, { id: 2, plaka: '45 J 0642' }, { id: 3, plaka: '45 J 1051' }]);

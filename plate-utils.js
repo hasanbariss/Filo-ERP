@@ -7,7 +7,7 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     'use strict';
 
-    const PLATE_PATTERN = /^0?(\d{2})([A-ZÇĞİÖŞÜ]{1,3})(\d{2,5})$/;
+    const PLATE_PATTERN = /^0?(\d{2})([A-ZÇĞİÖŞÜ]{1,3})(\d{2,4})$/;
 
     function compact(value) {
         return String(value || '')
