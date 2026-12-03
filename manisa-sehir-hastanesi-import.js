@@ -77,6 +77,7 @@
         if (!raw || typeof raw !== 'string') return '';
         let s = raw.toLocaleUpperCase('tr-TR').replace(/\s+/g,' ').trim();
         if (!s || !/\d/.test(s)) return '';
+        if (window.PlateUtils && window.PlateUtils.isStandard(s)) return window.PlateUtils.canonical(s);
         // Compact et: tüm boşlukları kaldır
         const compact = s.replace(/\s+/g,'');
         // Standart Türk plaka: 2 rakam + 1-3 harf + 2-4 rakam
@@ -347,6 +348,7 @@
 
         const customers = new Map(custRows.map(c => [norm(c.ad), c]));
         const vehicles  = new Map(vehRows.map(v => [norm(normalizePlate(v.plaka)), v]));
+        const vehicleIndex = window.PlateUtils ? window.PlateUtils.buildVehicleIndex(vehRows) : null;
         const assignments = new Set(asgRows.map(r => assignKey(r.musteri_id, r.arac_id)));
         const curMap = new Map(curRows.map(r => [`${r.tarih}|${r.arac_id}|${r.musteri_id}|${r.bolge||REGION}`, r.id]));
 
@@ -359,7 +361,7 @@
                 errors.push(`"${FACTORY_NAME}" adına fabrika kartı sistemde yok. Lütfen önce Fabrikalar menüsünden ekleyin.`);
             }
 
-            const vehicle = vehicles.get(norm(record.plate));
+            const vehicle = (vehicleIndex && window.PlateUtils.findVehicle(vehicleIndex, record.plate)) || vehicles.get(norm(record.plate));
             if (!vehicle) errors.push(`"${record.plate}" plakası sistemde bulunamadı.`);
 
             if (customer && vehicle && !assignments.has(assignKey(customer.id, vehicle.id))) {

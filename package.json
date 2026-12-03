@@ -10,6 +10,7 @@
     "test": "electron .",
     "build": "echo 'No build step needed'",
     "test:hakedis": "node scripts/test-hakedis-calculations.cjs",
+    "test:plates": "node scripts/test-plate-utils.cjs",
     "test:teklif": "node scripts/test-teklif-management.cjs",
     "test:fuel": "node scripts/test-fuel-analytics.cjs",
     "test:dashboard": "node scripts/test-dashboard-period.cjs",

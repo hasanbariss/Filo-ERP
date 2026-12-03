@@ -28,6 +28,7 @@ const webFiles = [
   'cache-manager.js',
   'config.js',
   'company-branding.js',
+  'plate-utils.js',
   'hakedis-calculations.js',
   'teklif-management.js',
   'fuel-analytics.js',

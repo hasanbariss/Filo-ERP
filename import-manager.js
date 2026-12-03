@@ -241,7 +241,9 @@
             const plakalar = timeCols.map(tc => {
                 const val = String(row[tc.colIdx] || '').trim();
                 // Hücre plaka formatında mı? Harf+rakam içeriyorsa plaka kabul et
-                return val && /[A-Z0-9]/.test(val.toUpperCase()) ? val.toUpperCase() : '';
+                if (!val || !/[A-Z0-9]/.test(val.toUpperCase())) return '';
+                // "45j1051", "45 j1051" gibi yazılışları "45 J 1051" standardına çevir
+                return window.PlateUtils ? window.PlateUtils.canonical(val) : val.toUpperCase();
             });
 
             // Hiç plaka yoksa bu satırı atla
@@ -344,6 +346,7 @@
         if (aracRes.error)   throw new Error('Araç listesi alınamadı: ' + aracRes.error.message);
         if (musteriRes.error) throw new Error('Müşteri listesi alınamadı: ' + musteriRes.error.message);
 
+        const plakaIndex = window.PlateUtils ? window.PlateUtils.buildVehicleIndex(aracRes.data || []) : null;
         const plakaMap   = Object.fromEntries((aracRes.data || []).map(a => [a.plaka.toUpperCase().trim(), a]));
         const musteriMap = Object.fromEntries((musteriRes.data || []).map(m => [m.ad.toUpperCase().trim(), m]));
         // ⭐ key'e bolge eklendi: aynı plaka+tarih+fabrika İzmir için ayrı, Manisa için ayrı kayıt
@@ -354,7 +357,7 @@
             const errors   = [];
             const warnings = [];
 
-            const arac    = plakaMap[k.plaka] || null;
+            const arac    = (plakaIndex ? window.PlateUtils.findVehicle(plakaIndex, k.plaka) : plakaMap[k.plaka]) || null;
             const musteri = musteriMap[k.musteriAdi.toUpperCase().trim()] || null;
 
             if (!arac)    warnings.push(`Plaka "${k.plaka}" sistemde yok — otomatik eklenecek.`);
@@ -563,7 +566,9 @@
                         const { data: yeniArac, error: aErr } = await supabase
                             .from('araclar')
                             .insert({ 
-                                plaka: row.plaka
+                                plaka: row.plaka,
+                                // Diğer aktarımlarla aynı: yeni araç "Atama Bekliyor" listesine düşsün
+                                mulkiyet_durumu: 'ATAMA_BEKLIYOR'
                             })
                             .select('id')
                             .single();

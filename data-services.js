@@ -93,6 +93,23 @@ window.createFuelRecord = async function (payload, currentKm, options = {}) {
     return insertData;
 };
 
+// Plakayı standart yazıma çevirir ("45j1051" -> "45 J 1051") ve aynı aracın
+// farklı yazılışla zaten kayıtlı olup olmadığını kontrol eder.
+async function prepareUniquePlate(rawPlate, excludeId) {
+    const utils = window.PlateUtils;
+    if (!utils) return String(rawPlate || '').trim();
+    const plaka = utils.canonical(rawPlate);
+    const { data, error } = await window.supabaseClient.from('araclar').select('id, plaka');
+    if (error) throw error;
+    const plateKey = utils.key(plaka);
+    // Düzenlemede plaka değişmediyse diğer alanların kaydedilmesini engelleme.
+    const self = excludeId ? (data || []).find(a => String(a.id) === String(excludeId)) : null;
+    if (self && utils.key(self.plaka) === plateKey) return plaka;
+    const duplicate = (data || []).find(a => String(a.id) !== String(excludeId || '') && utils.key(a.plaka) === plateKey);
+    if (duplicate) throw new Error(`Bu plaka zaten kayıtlı: ${duplicate.plaka}`);
+    return plaka;
+}
+
 window.saveDataAndClose = async function (event, keepOpen = false) {
     const btn = event.currentTarget;
     const originalHTML = btn.innerHTML;
@@ -109,13 +126,14 @@ window.saveDataAndClose = async function (event, keepOpen = false) {
         }
 
         if (formTitle === 'Yeni Araç Ekle') {
-            const plaka = document.getElementById('arac-plaka').value;
+            let plaka = document.getElementById('arac-plaka').value;
             const marka = document.getElementById('arac-marka').value;
             const mulkiyet = document.getElementById('arac-mulkiyet').value;
             const arac_sinifi = document.getElementById('arac-sinifi')?.value || null;
             const belge_turu = document.getElementById('arac-belge').value;
             const sirket = document.getElementById('arac-sirket').value;
             if (!plaka) throw new Error("Plaka zorunludur.");
+            plaka = await prepareUniquePlate(plaka);
             let { error } = await window.supabaseClient.from('araclar').insert([{ plaka, marka_model: marka, mulkiyet_durumu: mulkiyet, arac_sinifi, belge_turu, sirket }]);
             if (error && /arac_sinifi|column|schema cache/i.test(error.message || '')) {
                 const fallback = await window.supabaseClient.from('araclar').insert([{ plaka, marka_model: marka, mulkiyet_durumu: mulkiyet, belge_turu, sirket }]);
@@ -125,7 +143,7 @@ window.saveDataAndClose = async function (event, keepOpen = false) {
             if (typeof fetchAraclar === 'function') fetchAraclar();
         } else if (formTitle === 'Araç Güncelle') {
             const id = document.getElementById('edit-arac-id').value;
-            const plaka = document.getElementById('edit-arac-plaka').value;
+            let plaka = document.getElementById('edit-arac-plaka').value;
             const marka = document.getElementById('edit-arac-marka').value;
             const mulkiyet = document.getElementById('edit-arac-mulkiyet').value;
             const arac_sinifi = document.getElementById('edit-arac-sinifi')?.value || null;
@@ -134,6 +152,7 @@ window.saveDataAndClose = async function (event, keepOpen = false) {
             const firma_adi = document.getElementById('edit-arac-firma')?.value || null;
 
             if (!plaka || !id) throw new Error("Plaka zorunludur.");
+            plaka = await prepareUniquePlate(plaka, id);
 
             // Önce firma_adi dahil güncellemeyi dene (sütun yoksa graceful fallback)
             let updatePayload = { plaka, marka_model: marka, mulkiyet_durumu: mulkiyet, arac_sinifi, belge_turu, sirket, firma_adi };
@@ -275,13 +294,14 @@ window.saveDataAndClose = async function (event, keepOpen = false) {
             if (error) throw error;
             if (typeof fetchTaseronFinans === 'function') fetchTaseronFinans();
         } else if (formTitle === 'Yeni Taşeron Kaydı') {
-            const plaka = document.getElementById('taseron-yeni-plaka').value;
+            let plaka = document.getElementById('taseron-yeni-plaka').value;
             const firma_adi = document.getElementById('taseron-yeni-firma').value;
             const marka_model = document.getElementById('taseron-yeni-marka').value;
             const kira_bedeli = parseFloat(document.getElementById('taseron-yeni-kira').value) || 0;
             const sofor_id = document.getElementById('taseron-yeni-sofor').value;
 
             if (!plaka || !firma_adi) throw new Error("Plaka ve firma adı zorunludur.");
+            plaka = await prepareUniquePlate(plaka);
             const { error } = await window.supabaseClient.from('araclar').insert([{
                 plaka, firma_adi, marka_model, kira_bedeli, sofor_id: sofor_id || null, mulkiyet_durumu: 'TAŞERON'
             }]);
@@ -4611,6 +4631,7 @@ window.loadExcelMusteriler = async function () {
 (function () {
     function cleanPlate(raw) {
         if (!raw || typeof raw !== 'string') return '';
+        if (window.PlateUtils) return window.PlateUtils.canonical(raw);
         const s = raw.toLocaleUpperCase('tr-TR').replace(/\s+/g, ' ').trim();
         const compact = s.replace(/\s+/g, '');
         const m = compact.match(/^(\d{2})([A-ZÇĞİÖŞÜ]{1,3})(\d{2,4})$/);
@@ -6400,6 +6421,7 @@ function formatTurkishDate(iso) {
 // Plaka formatlama yardımcısı (0 siral, boşluklu)
 function formatPlakaForDB(p) {
     if (!p) return "";
+    if (window.PlateUtils) return window.PlateUtils.canonical(p);
     let clean = window.FuelAnalytics
         ? window.FuelAnalytics.normalizePlate(p)
         : String(p).replace(/[^A-Z0-9ÇĞİÖŞÜ]/gi, '').toLocaleUpperCase('tr-TR');
@@ -6502,6 +6524,7 @@ window.importYakitExcel = async function(event) {
                 const range = XLSX.utils.decode_range(ws['!ref']);
                 const { data: araclar } = await window.supabaseClient.from('araclar').select('id, plaka');
                 const cleanPlaka = (p) => {
+                    if (window.PlateUtils) return window.PlateUtils.key(p);
                     const normalized = window.FuelAnalytics
                         ? window.FuelAnalytics.normalizePlate(p)
                         : String(p || "").replace(/[^A-Z0-9ÇĞİÖŞÜ]/gi, '').toLocaleUpperCase('tr-TR');

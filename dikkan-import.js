@@ -76,7 +76,10 @@ window.handleDikkanImport = async function(file) {
             const saat21Plaka   = String(row[6] || '').trim().toUpperCase(); // G: 21:00 → Mesai
 
             const processPlate = (plate, type) => {
-                if (plate && plate.length > 5 && plate.includes(' ')) {
+                const PU = window.PlateUtils;
+                // "45j1051" gibi boşluksuz yazılışlar da plaka sayılır ve standarda çevrilir
+                if (PU && PU.isStandard(plate)) plate = PU.canonical(plate);
+                if (plate && plate.length > 5 && (plate.includes(' ') || (PU && PU.isStandard(plate)))) {
                     if (!plateResults[plate]) plateResults[plate] = { tek: 0, cikis_8: 0, giris_2030: 0, mesai: 0 };
                     plateResults[plate][type]++;
                 }
@@ -93,13 +96,19 @@ window.handleDikkanImport = async function(file) {
         if (plates.length === 0) throw new Error("Excel'de geçerli plaka bulunamadı.");
 
         // 4. Plakaları ID'ye Çevir & Doğrula
-        const { data: dbAraclar } = await window.supabaseClient
-            .from('araclar')
-            .select('id, plaka')
-            .in('plaka', plates);
+        const PU = window.PlateUtils;
+        let araclarQuery = window.supabaseClient.from('araclar').select('id, plaka');
+        // PlateUtils varsa tüm araçları çekip yazılış farkını yok sayarak eşleştir
+        if (!PU) araclarQuery = araclarQuery.in('plaka', plates);
+        const { data: dbAraclar } = await araclarQuery;
         
         const plateMap = {};
-        dbAraclar?.forEach(a => plateMap[a.plaka] = a.id);
+        if (PU) {
+            const index = PU.buildVehicleIndex(dbAraclar || []);
+            plates.forEach(plaka => { const arac = PU.findVehicle(index, plaka); if (arac) plateMap[plaka] = arac.id; });
+        } else {
+            dbAraclar?.forEach(a => plateMap[a.plaka] = a.id);
+        }
 
         // Preview Rows Oluştur
         const previewRows = plates.map(plaka => {

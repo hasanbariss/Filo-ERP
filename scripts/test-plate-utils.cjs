@@ -1,0 +1,16 @@
+const assert = require('assert');
+const P = require('../plate-utils.js');
+
+['45j1051', '45 j1051', '45J 1051', '045 J 1051', ' 45 J  1051 '].forEach(v => assert.strictEqual(P.canonical(v), '45 J 1051', v));
+assert.strictEqual(P.canonical('45 J 642'), '45 J 0642');
+assert.strictEqual(P.canonical('45 J0642'), '45 J 0642');
+assert.strictEqual(P.canonical('06 cyu 078'), '06 CYU 078');
+assert.strictEqual(P.canonical('OFİS MALZEMELERİ'), 'OFİS MALZEMELERİ');
+assert.strictEqual(P.isStandard('4 J 1480'), false);
+assert.strictEqual(P.key('45j1051'), P.key('45 J 1051'));
+
+const index = P.buildVehicleIndex([{ id: 1, plaka: '45J0642' }, { id: 2, plaka: '45 J 0642' }, { id: 3, plaka: '45 J 1051' }]);
+assert.strictEqual(P.findVehicle(index, '45 j 642').id, 2);
+assert.strictEqual(P.findVehicle(index, '45j1051').id, 3);
+assert.strictEqual(P.findVehicle(index, '45 J 9999'), null);
+console.log('plate-utils: tüm testler geçti');

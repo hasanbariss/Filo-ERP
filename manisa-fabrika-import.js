@@ -70,6 +70,7 @@
     function normalizePlate(value) {
         const raw = text(value).toLocaleUpperCase('tr-TR');
         if (!raw || !/\d/.test(raw)) return '';
+        if (window.PlateUtils && window.PlateUtils.isStandard(raw)) return window.PlateUtils.canonical(raw);
         const compactValue = raw.replace(/\s+/g, '');
         const strict = compactValue.match(/^(\d{2})([A-Z]{1,3})(\d{2,4})$/);
         if (strict) return `${strict[1]} ${strict[2]} ${strict[3]}`;
@@ -211,6 +212,7 @@
 
         const customers = new Map(customersRows.map(customer => [normalized(customer.ad), customer]));
         const vehicles = new Map(vehiclesRows.map(vehicle => [normalized(normalizePlate(vehicle.plaka)), vehicle]));
+        const vehicleIndex = window.PlateUtils ? window.PlateUtils.buildVehicleIndex(vehiclesRows) : null;
         const assignments = new Set(assignmentRows.map(row => assignmentKey(row.musteri_id, row.arac_id)));
         const currentRowMap = new Map(currentRows.map(row => [`${row.tarih}|${row.arac_id}|${row.musteri_id}|${row.bolge || REGION}`, row.id]));
 
@@ -218,7 +220,7 @@
             const errors = [];
             const warnings = [];
             const customer = customers.get(normalized(record.factory));
-            const vehicle = vehicles.get(normalized(record.plate));
+            const vehicle = (vehicleIndex && window.PlateUtils.findVehicle(vehicleIndex, record.plate)) || vehicles.get(normalized(record.plate));
             if (!customer) errors.push(`"${record.factory}" adına ait bir fabrika kartı sistemde bulunamadı.`);
             if (!vehicle) errors.push(`"${record.plate}" plakası sistemde bulunamadı; yeni araç otomatik açılmayacak.`);
             if (customer && vehicle && !assignments.has(assignmentKey(customer.id, vehicle.id))) {
