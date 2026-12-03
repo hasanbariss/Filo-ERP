@@ -321,3 +321,51 @@ body.bf-app:not(#u-a):not(#u-b):not(#u-c) .main-module .bf-unassigned-banner { b
     body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-raporlar .report-operations-band > article > small { color: var(--u-muted, #6b7280); font-size: 11px; }
     body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-raporlar .report-operations-band > article > em { justify-self: start; font-size: 11px; font-style: normal; font-weight: 700; }
 }
+
+/* 13. Yükleniyor → iskelet görünüm (bf-skeleton.js işaretler) */
+:root { --bf-skel: #E9EDF3; --bf-skel-hi: rgba(255, 255, 255, .65); }
+:root.dark { --bf-skel: #262A33; --bf-skel-hi: rgba(255, 255, 255, .06); }
+tr.bf-skel-row > td[data-bf-skel],
+.bf-skel-block {
+    position: relative !important; overflow: hidden !important;
+    padding: 18px 18px !important; text-align: left !important;
+    color: transparent !important; font-size: 0 !important; line-height: 0 !important;
+    border: 0 !important; background: transparent !important; box-shadow: none !important; min-height: 0 !important;
+}
+tr.bf-skel-row > td[data-bf-skel] > *,
+.bf-skel-block > * { display: none !important; }
+tr.bf-skel-row > td[data-bf-skel]::before,
+.bf-skel-block::before {
+    content: ""; display: block; height: 150px;
+    background:
+        linear-gradient(var(--bf-skel), var(--bf-skel)) 0 0 / 34px 34px no-repeat,
+        linear-gradient(var(--bf-skel), var(--bf-skel)) 48px 3px / 32% 12px no-repeat,
+        linear-gradient(var(--bf-skel), var(--bf-skel)) 48px 22px / 18% 9px no-repeat,
+        linear-gradient(var(--bf-skel), var(--bf-skel)) 100% 10px / 14% 12px no-repeat,
+        linear-gradient(var(--bf-skel), var(--bf-skel)) 0 58px / 34px 34px no-repeat,
+        linear-gradient(var(--bf-skel), var(--bf-skel)) 48px 61px / 26% 12px no-repeat,
+        linear-gradient(var(--bf-skel), var(--bf-skel)) 48px 80px / 22% 9px no-repeat,
+        linear-gradient(var(--bf-skel), var(--bf-skel)) 100% 68px / 11% 12px no-repeat,
+        linear-gradient(var(--bf-skel), var(--bf-skel)) 0 116px / 34px 34px no-repeat,
+        linear-gradient(var(--bf-skel), var(--bf-skel)) 48px 119px / 36% 12px no-repeat,
+        linear-gradient(var(--bf-skel), var(--bf-skel)) 48px 138px / 15% 9px no-repeat,
+        linear-gradient(var(--bf-skel), var(--bf-skel)) 100% 126px / 16% 12px no-repeat;
+    border-radius: 6px;
+}
+tr.bf-skel-row > td[data-bf-skel]::after,
+.bf-skel-block::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(100deg, transparent 20%, var(--bf-skel-hi) 50%, transparent 80%);
+    transform: translateX(-100%); animation: bf-skel-shine 1.3s ease-in-out infinite;
+    pointer-events: none;
+}
+@keyframes bf-skel-shine { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+    tr.bf-skel-row > td[data-bf-skel]::after, .bf-skel-block::after { animation: none; display: none; }
+}
+
+/* 14. Mobil alt menü: tam opak, belirgin üst çizgi */
+@media (max-width: 768px) {
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #mobile-nav { background: var(--u-surface, #fff) !important; border-top: 1px solid var(--u-border, #e5e7eb) !important; box-shadow: 0 -6px 18px rgba(15, 23, 42, .06) !important; }
+    :root.dark body.bf-app:not(#u-a):not(#u-b):not(#u-c) #mobile-nav { background: #17191F !important; box-shadow: 0 -6px 18px rgba(0, 0, 0, .35) !important; }
+}

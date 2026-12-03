@@ -24,7 +24,8 @@
     "build-win": "electron-builder --win --x64",
     "build-portable": "electron-builder --win portable --x64",
     "test:workflows": "node scripts/test-erp-workflows.cjs",
-    "test:paging": "node scripts/test-supabase-paging.cjs"
+    "test:paging": "node scripts/test-supabase-paging.cjs",
+    "test:search": "node scripts/test-global-search.cjs"
   },
   "build": {
     "appId": "com.ideol.filoerpm",
