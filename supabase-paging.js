@@ -10,6 +10,8 @@
  * (bugünkü davranış). Tam 1000 satır gelirse sorgu, sıralaması sabitlenerek
  * (mevcut order + id) sayfa sayfa yeniden çekilir ve tüm satırlar birleştirilir.
  * Herhangi bir sayfada hata olursa ilk sayfanın sonucu döner (bugünkü davranış).
+ * Ayrıca aynı anda giden birebir aynı okuma sorguları tek istekte birleştirilir
+ * (aşağıda proto.then açıklamasına bakın).
  */
 (function () {
     'use strict';
@@ -65,6 +67,23 @@
         return c;
     }
 
+    var inflight = new Map();
+
+    function dedupeKey(b) {
+        if (!b || b.method !== 'GET' || !b.url || b.signal || b.__bfNoPaging) return null;
+        try {
+            return b.url.toString() + '|' + JSON.stringify(b.headers || {}) + '|' + (b.schema || '') +
+                '|' + (b.isMaybeSingle ? 1 : 0) + '|' + (b.shouldThrowOnError ? 1 : 0);
+        } catch (e) { return null; }
+    }
+
+    function cloneResult(r) {
+        try {
+            if (typeof structuredClone === 'function') return structuredClone(r);
+            return JSON.parse(JSON.stringify(r));
+        } catch (e) { return r; }
+    }
+
     function install(proto) {
         if (!proto || proto.__bfPagingInstalled) return;
         var originalThen = proto.then;
@@ -96,9 +115,37 @@
             return Object.assign({}, first, { data: rows });
         }
 
+        // Aynı anda giden birebir aynı okuma sorguları (aynı tablo, kolon, filtre,
+        // başlık) tek istekte birleştirilir; her çağırana kendi kopyası verilir.
+        // Önbellek değildir: istek bitince kayıt silinir, sonraki sorgu yine sunucuya
+        // gider. Bir yazma (insert/update/delete/rpc) başlayınca ve bitince bekleyen
+        // birleştirmeler bırakılır, böylece kaydetme sonrası yenileme eski veri almaz.
+        function execute(builder) {
+            return isEligible(builder) ? fetchAll(builder) : runOriginal(builder);
+        }
+
         proto.then = function (onFulfilled, onRejected) {
-            if (!isEligible(this)) return originalThen.call(this, onFulfilled, onRejected);
-            return fetchAll(this).then(onFulfilled, onRejected);
+            var key = dedupeKey(this);
+            if (!key) {
+                if (this && this.method && this.method !== 'GET' && this.method !== 'HEAD') {
+                    inflight.clear();
+                    return runOriginal(this).then(function (r) { inflight.clear(); return r; },
+                        function (e) { inflight.clear(); throw e; }).then(onFulfilled, onRejected);
+                }
+                if (!isEligible(this)) return originalThen.call(this, onFulfilled, onRejected);
+                return fetchAll(this).then(onFulfilled, onRejected);
+            }
+            var entry = inflight.get(key);
+            if (entry) {
+                entry.n++;
+            } else {
+                entry = { n: 1 };
+                entry.p = execute(this).then(
+                    function (r) { if (inflight.get(key) === entry) inflight.delete(key); return r; },
+                    function (e) { if (inflight.get(key) === entry) inflight.delete(key); throw e; });
+                inflight.set(key, entry);
+            }
+            return entry.p.then(function (r) { return entry.n > 1 ? cloneResult(r) : r; }).then(onFulfilled, onRejected);
         };
         proto.__bfPagingInstalled = true;
     }
@@ -110,6 +157,6 @@
         return true;
     }
 
-    window.bfSupabasePaging = { install: install, isEligible: isEligible, PAGE: PAGE };
+    window.bfSupabasePaging = { install: install, isEligible: isEligible, PAGE: PAGE, _inflight: inflight };
     init();
 })();

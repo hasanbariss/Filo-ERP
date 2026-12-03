@@ -58,7 +58,7 @@ const client = {
     }
 };
 
-const ctx = vm.createContext({ window: { supabaseClient: client }, URL, Promise, Object, Array, String, Number });
+const ctx = vm.createContext({ window: { supabaseClient: client }, URL, Promise, Object, Array, String, Number, Map, JSON, structuredClone });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'supabase-paging.js'), 'utf8'), ctx);
 
 (async () => {
@@ -97,6 +97,37 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'supabase-paging.js')
     calls.length = 0;
     await client.from('big').select('*', { count: 'exact', head: true });
     assert.strictEqual(calls.length, 1); assert(calls[0].startsWith('HEAD'));
+
+    // Aynı anda giden birebir aynı sorgular tek istekte birleşir, herkes kendi kopyasını alır
+    calls.length = 0;
+    const dup = await Promise.all([client.from('small').select('*'), client.from('small').select('*'), client.from('small').select('*')]);
+    assert.strictEqual(calls.length, 1, 'aynı anda giden aynı sorgu tek istek olmalı');
+    assert.strictEqual(dup[2].data.length, 40);
+    assert.notStrictEqual(dup[0].data, dup[1].data, 'her çağırana ayrı kopya');
+    dup[0].data.length = 0;
+    assert.strictEqual(dup[1].data.length, 40, 'bir kopyayı değiştirmek diğerini etkilememeli');
+
+    calls.length = 0;
+    await Promise.all([client.from('small').select('*').eq('id', 1), client.from('small').select('*').eq('id', 2)]);
+    assert.strictEqual(calls.length, 2, 'farklı filtreler birleşmez');
+
+    calls.length = 0;
+    await client.from('small').select('*');
+    await client.from('small').select('*');
+    assert.strictEqual(calls.length, 2, 'biten sorgu önbelleklenmez');
+
+    calls.length = 0;
+    const before = client.from('small').select('*').then(x => x);
+    const write = client.from('small').insert({ a: 1 }).select().then(x => x);
+    const after = client.from('small').select('*').then(x => x);
+    await Promise.all([before, write, after]);
+    assert.strictEqual(calls.filter(c => c.startsWith('GET')).length, 2, 'yazma başladıktan sonraki okuma eskisine katılmaz');
+
+    calls.length = 0;
+    const big = await Promise.all([client.from('big').select('*').order('tarih'), client.from('big').select('*').order('tarih')]);
+    assert.strictEqual(big[1].data.length, 2500, 'sayfalı sorgu da birleşir');
+    assert.strictEqual(calls.length, 4, 'ilk sayfa + 3 sayfa, bir kez');
+    assert.strictEqual(ctx.window.bfSupabasePaging._inflight.size, 0, 'bekleyen kayıt kalmamalı');
 
     console.log('supabase-paging: tüm testler geçti');
 })().catch(err => { console.error(err); process.exit(1); });

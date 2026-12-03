@@ -28,6 +28,7 @@ const webFiles = [
   'cache-manager.js',
   'config.js',
   'supabase-paging.js',
+  'lucide-subset.js',
   'lucide-fast.js',
   'excel-loader.js',
   'lib-loader.js',

@@ -393,7 +393,8 @@ body.bf-app:not(#u-a):not(#u-b):not(#u-c) .bf-alert-card[data-tone="amber"], .bf
 body.bf-app:not(#u-a):not(#u-b):not(#u-c) .bf-alert-card[data-tone="violet"], .bf-alert-card[data-tone="violet"] { --acc: #8B5CF6; }
 body.bf-app:not(#u-a):not(#u-b):not(#u-c) .bf-alert-card[data-tone="blue"], .bf-alert-card[data-tone="blue"] { --acc: #3B82F6; }
 .bf-alert-icon { display: grid; flex: none; width: 36px; height: 36px; place-items: center; border-radius: 10px; color: #fff; background: var(--acc); }
-.bf-alert-icon svg { width: 18px; height: 18px; }
+.bf-alert-icon svg,
+body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .bf-alert-card .bf-alert-icon svg { width: 18px; height: 18px; color: #fff !important; stroke: currentColor !important; }
 .bf-alert-body { display: grid; flex: 1; gap: 4px; min-width: 0; }
 .bf-alert-title { color: var(--u-text, #111827); font-size: 14px; font-weight: 650; line-height: 1.3; }
 .bf-alert-title b { color: var(--acc); font-size: 18px; font-weight: 800; }
