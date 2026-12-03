@@ -13,7 +13,8 @@ const PIS = global.PuantajImportShared;
     assert.strictEqual(yeni.willCreate, true);
     const bozuk = PIS.vehicleCheck('SERVİS YOK', null);
     assert.strictEqual(bozuk.ok, false);
-    assert.strictEqual(PIS.vehicleCheck('4 J 1480', null).ok, false);
+    assert.strictEqual(PIS.vehicleCheck('4 J 1480', null).willCreate, true); // 45 J 1480 olarak tanınır
+    assert.strictEqual(PIS.vehicleCheck('4 X 1480', null).ok, false);
 
     // Sahte veritabanı
     const araclar = [{ id: 'a1', plaka: '45 J 1051', mulkiyet_durumu: 'ÖZMAL' }];

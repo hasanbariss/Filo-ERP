@@ -8,6 +8,9 @@
     'use strict';
 
     const PLATE_PATTERN = /^0?(\d{2})([A-ZÇĞİÖŞÜ]{1,3})(\d{2,5})$/;
+    // İl kodu bozuk/eksik yazılmış Manisa plakaları: "4 J 1480", "J 1480", "475 J 1242" -> "45 J ...."
+    // (J'den sonra 4 hane varsa ve il kodu 2 haneli değilse 45 kabul edilir)
+    const MANISA_J_PATTERN = /^(\d?|\d{3,})J(\d{4})$/;
 
     function compact(value) {
         return String(value || '')
@@ -16,8 +19,12 @@
     }
 
     function parse(value) {
-        const match = compact(value).match(PLATE_PATTERN);
-        if (!match) return null;
+        const compactValue = compact(value);
+        const match = compactValue.match(PLATE_PATTERN);
+        if (!match) {
+            const manisa = compactValue.match(MANISA_J_PATTERN);
+            return manisa ? { province: '45', letters: 'J', digits: manisa[2] } : null;
+        }
         const province = match[1];
         const letters = match[2];
         const digits = letters.length === 1 && match[3].length < 4 ? match[3].padStart(4, '0') : match[3];
