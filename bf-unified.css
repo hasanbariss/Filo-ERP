@@ -204,6 +204,10 @@ html.bf-theme-switching *::after {
 .bf-theme-menu button[aria-checked="true"] { background: var(--gn-primary-soft); color: var(--u-primary-text); font-weight: 600; }
 .bf-theme-menu button[aria-checked="true"] svg { color: var(--u-primary-text); }
 
+/* Panelden açılan evrak penceresinde tıklanan tarih kutusu kısa süre vurgulanır */
+@keyframes u-field-pulse { 0%, 100% { box-shadow: 0 0 0 4px var(--gn-primary-ring); } 50% { box-shadow: 0 0 0 7px var(--gn-primary-ring); } }
+body.bf-app #general-modal input.bf-field-highlight { border-color: var(--gn-primary) !important; animation: u-field-pulse 1.2s ease 2; }
+
 @keyframes u-pop-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes u-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes u-drop-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }

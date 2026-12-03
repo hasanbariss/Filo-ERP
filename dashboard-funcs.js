@@ -812,6 +812,21 @@ window.openDashboardPolicyDetail = function (policyId, vehicleId, isVehicleRecor
             return;
         }
         if (vehicleId) {
+            // Tıklanan evrakın tarih kutusunu bul; pencere dolunca o kutuya odaklanılır.
+            const type = String(policyId || '').toLocaleLowerCase('tr-TR');
+            const fieldId = type.includes('koltuk') ? 'evrak-koltuk'
+                : type.includes('kasko') ? 'evrak-kasko'
+                : type.includes('vize') || type.includes('muayene') ? 'evrak-vize'
+                : type.includes('sigorta') || type.includes('trafik') ? 'evrak-sigorta' : '';
+            window._focusEvrakField = fieldId ? function () {
+                window._focusEvrakField = null;
+                const input = document.getElementById(fieldId);
+                if (!input) return;
+                input.classList.add('bf-field-highlight');
+                input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                input.focus({ preventScroll: true });
+                setTimeout(() => input.classList.remove('bf-field-highlight'), 2400);
+            } : null;
             window.openModal('Araç Evrak Güncelle', vehicleId);
             return;
         }

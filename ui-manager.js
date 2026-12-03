@@ -952,6 +952,9 @@ window.openModal = function (title, id = null, extra = null) {
     modal.classList.toggle('bf-fuel-modal', title === 'Yeni Yakıt Kaydı');
     const dynamicBody = document.getElementById('modal-dynamic-body');
     const btnSaveContinue = document.getElementById('btn-save-continue');
+    // Yeni açılan pencerede Kaydet her zaman kullanılabilir olmalı (önceki bir akış kilitli bırakmış olabilir).
+    const generalSaveBtn = document.getElementById('modal-save-btn');
+    if (generalSaveBtn) generalSaveBtn.disabled = false;
     
     if (btnSaveContinue) {
         if (title === 'Yeni Yakıt/KM Fişi') {
@@ -2713,6 +2716,12 @@ window.openModal = function (title, id = null, extra = null) {
                         document.getElementById('evrak-sigorta-url').value = data.sigorta_dosya_url || '';
                         document.getElementById('evrak-kasko').value = data.kasko_bitis || '';
                         document.getElementById('evrak-kasko-url').value = data.kasko_dosya_url || '';
+                        // Koltuk alanları da doldurulmalı; aksi halde kayıtta boş gidip mevcut tarihi siler.
+                        const koltukInput = document.getElementById('evrak-koltuk');
+                        const koltukUrlInput = document.getElementById('evrak-koltuk-url');
+                        if (koltukInput) koltukInput.value = data.koltuk_bitis || '';
+                        if (koltukUrlInput) koltukUrlInput.value = data.koltuk_dosya_url || '';
+                        if (typeof window._focusEvrakField === 'function') window._focusEvrakField();
                     }
                 });
             } else if (title === 'Yeni Fatura Kaydı') {
@@ -3429,6 +3438,7 @@ window.saveTopluPolice = async function() {
             window.supabaseClient.from('araclar').update(u.payload).eq('id', u.arac_id)
         ));
 
+        if (btn) { btn.disabled = false; btn.textContent = 'Kaydet'; }
         closeModal();
         if (typeof fetchPoliceler === 'function') fetchPoliceler();
         if (typeof fetchAraclar === 'function') fetchAraclar();
