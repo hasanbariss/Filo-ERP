@@ -182,6 +182,15 @@
             birim_fiyat: Math.abs(num(k?.birim_fiyat)), kdv_orani: num(k?.kdv_orani)
         }));
     }
+    // Yapıldığı / takıldığı yer (ör. parça bir cariden alındı, başka bir yerde takıldı)
+    function kalemYer(raw) {
+        let value = raw;
+        if (typeof value === 'string') { try { value = JSON.parse(value); } catch (_) { value = null; } }
+        if (!Array.isArray(value)) return '';
+        const found = value.find(k => k && k.yer);
+        return found ? String(found.yer).trim() : '';
+    }
+    const YER_PREFIX = 'Yapıldığı yer: ';
     function lineSummary(lines) {
         return lines.map(l => {
             const name = l.aciklama || l.tur;
@@ -229,7 +238,7 @@
                 ed = {
                     id: row.id, row, links,
                     tarih: isoDate(row.islem_tarihi) || today(), arac_id: row.arac_id || '', islem_turu: row.islem_turu || 'Bakım/İşçilik',
-                    km: row.km ?? '', not: '',
+                    km: row.km ?? '', not: '', yer: kalemYer(row.kalemler),
                     lines: kalemler.map(k => ({ ...k, cari_id: row.cari_id || '' })),
                     pay: { [row.cari_id ? String(row.cari_id) : '']: { mode, kart_id: kart?.kart_id || '' } },
                     dosya_url: row.dosya_url || null
@@ -238,13 +247,17 @@
                 if (parseKalemler(row.kalemler)) {
                     const text = String(row.aciklama || ''), summary = lineSummary(kalemler);
                     if (text.endsWith(' · ' + summary)) ed.not = text.slice(0, -(summary.length + 3));
+                    else if (text === summary) ed.not = '';
+                    const yerText = ed.yer ? YER_PREFIX + ed.yer : '';
+                    if (yerText && ed.not === yerText) ed.not = '';
+                    else if (yerText && ed.not.endsWith(' · ' + yerText)) ed.not = ed.not.slice(0, -(yerText.length + 3));
                 }
             } else {
                 const cari = options.cariId || '';
                 const tur = options.islemTuru || 'Bakım/İşçilik';
                 ed = {
                     id: null, row: null, links: null,
-                    tarih: today(), arac_id: options.aracId || '', islem_turu: tur, km: '', not: '',
+                    tarih: today(), arac_id: options.aracId || '', islem_turu: tur, km: '', not: '', yer: '',
                     lines: [emptyLine(cari, defaultLineType(tur))], pay: {}, dosya_url: null
                 };
             }
@@ -307,6 +320,8 @@
                         <label>İşlem türü<select id="bakim-tur">${[...new Set([...ISLEM_TURLERI, ed.islem_turu])].map(t => `<option value="${esc(t)}" ${t === ed.islem_turu ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
                         <label>Kilometre<input type="number" id="bakim-km" min="0" step="1" value="${esc(ed.km)}" placeholder="Örn. 125000"></label>
                         <label class="is-wide">Not (isteğe bağlı)<input type="text" id="bf-cm-not" value="${esc(ed.not)}" placeholder="Örn. 10.000 km periyodik bakım"></label>
+                        <label class="is-wide">Yapıldığı / takıldığı yer (isteğe bağlı)<input type="text" id="bf-cm-yer" list="bf-cm-yer-list" value="${esc(ed.yer || '')}" placeholder="Örn. Karataş'ta takıldı — parça başka cariden alındıysa yazın"></label>
+                        <datalist id="bf-cm-yer-list">${lists.cariler.map(c => `<option value="${esc(c.unvan)}"></option>`).join('')}</datalist>
                     </div>
                 </section>
                 <section class="bf-cm-section">
@@ -372,6 +387,7 @@
         ed.islem_turu = v('bakim-tur') ?? ed.islem_turu;
         ed.km = v('bakim-km') ?? ed.km;
         ed.not = v('bf-cm-not') ?? ed.not;
+        ed.yer = v('bf-cm-yer') ?? ed.yer;
     }
 
     function onBakimInput(event) {
@@ -531,6 +547,7 @@
         if (file && typeof window.uploadDosya === 'function') dosya_url = await window.uploadDosya(file, 'bakimlar');
 
         const not = String(ed.not || '').trim();
+        const yer = String(ed.yer || '').trim().slice(0, 120);
         const hints = new Set();
         // Düzenlemede asıl satır, kendi carisinin grubunu (yoksa ilk grubu) taşır
         let ownIndex = 0;
@@ -544,10 +561,10 @@
             const payload = {
                 islem_tarihi: ed.tarih, arac_id: ed.arac_id, islem_turu: ed.islem_turu,
                 cari_id: g.cari_id || null,
-                aciklama: not ? `${not} · ${summary}` : summary,
+                aciklama: [not, yer ? YER_PREFIX + yer : '', summary].filter(Boolean).join(' · '),
                 toplam_tutar: g.toplam,
                 dosya_url,
-                kalemler: g.lines.map(({ cari_id, ...k }) => k)
+                kalemler: g.lines.map(({ cari_id, ...k }) => (yer ? { ...k, yer } : k))
             };
             const isOwn = ed.id && i === ownIndex;
             if (isOwn) {
@@ -641,11 +658,12 @@
                 if (isVadeli) vadeli += tutar;
                 const status = !b.cari_id ? (payState ? `<span class="bf-cm-chip is-ok">${esc(payState)}</span>` : '<span class="bf-cm-chip">Cari yok</span>')
                     : payState ? `<span class="bf-cm-chip is-ok">${icon('check')}Ödendi · ${esc(payState)}</span>` : `<span class="bf-cm-chip is-warn">${icon('clock')}Vadeli · cariye borç</span>`;
-                const search = [b.araclar?.plaka, b.islem_turu, b.aciklama, b.cariler?.unvan].filter(Boolean).join(' ').toLocaleLowerCase('tr-TR');
+                const yer = kalemYer(b.kalemler);
+                const search = [b.araclar?.plaka, b.islem_turu, b.aciklama, b.cariler?.unvan, yer].filter(Boolean).join(' ').toLocaleLowerCase('tr-TR');
                 return `<tr class="maintenance-row bf-cm-row" data-maintenance-search="${esc(search)}" data-maintenance-ownership="${esc(b.araclar?.mulkiyet_durumu || '')}" data-maintenance-status="${b.km != null ? 'has-km' : 'no-km'}" data-maintenance-cost="${tutar}" data-maintenance-vehicle="${esc(b.arac_id || b.id)}" data-bakim-id="${esc(b.id)}">
                     <td data-label="Tarih"><span class="bf-cm-date">${esc(trDate(b.islem_tarihi))}</span></td>
                     <td data-label="Araç"><strong class="bf-cm-plate">${esc(b.araclar?.plaka || '—')}</strong><small>${b.km != null ? Number(b.km).toLocaleString('tr-TR') + ' km' : 'KM girilmemiş'}</small></td>
-                    <td data-label="İşlem"><strong>${esc(b.islem_turu || 'Bakım')}</strong><small>${esc(kalemler ? lineSummary(kalemler) : (b.aciklama || 'Açıklama yok'))}</small>${kalemler && kalemler.length > 1 ? `<small class="bf-cm-faint">${kalemler.length} kalem</small>` : ''}</td>
+                    <td data-label="İşlem"><strong>${esc(b.islem_turu || 'Bakım')}</strong><small>${esc(kalemler ? lineSummary(kalemler) : (b.aciklama || 'Açıklama yok'))}</small>${kalemler && kalemler.length > 1 ? `<small class="bf-cm-faint">${kalemler.length} kalem</small>` : ''}${yer ? `<small class="bf-cm-faint">${icon('map-pin')}Yapıldığı yer: ${esc(yer)}</small>` : ''}</td>
                     <td data-label="Cari"><strong>${esc(b.cariler?.unvan || '—')}</strong>${status}</td>
                     <td data-label="Tutar" class="bf-cm-num"><strong>${money(tutar)}</strong></td>
                     <td data-label="İşlemler" class="bf-cm-actions">
