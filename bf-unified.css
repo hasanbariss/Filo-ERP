@@ -490,6 +490,17 @@ body.bf-app #general-modal input.bf-field-highlight { border-color: var(--gn-pri
         box-shadow: var(--u-shadow-pop) !important;
         animation: u-pop-in .24s var(--u-ease);
     }
+    body.bf-app:not(#u-a):not(#u-b) .bf-cm-overlay.bf-cm-inline {
+        background: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        animation: none;
+    }
+    body.bf-app:not(#u-a):not(#u-b) .bf-cm-overlay.bf-cm-inline .bf-cm-sheet {
+        border-color: color-mix(in srgb, var(--u-primary) 35%, var(--u-border)) !important;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--u-primary) 10%, transparent) !important;
+        animation: u-fade-in .18s ease;
+    }
     body.bf-app:not(#u-a):not(#u-b) #general-modal .general-modal-header {
         padding: 20px 24px !important;
         border-bottom: 1px solid var(--u-border) !important;

@@ -188,6 +188,8 @@
     const sectionClass = 'rounded-2xl border border-white/10 bg-white/[0.03] p-4';
 
     function shell(inner) {
+        // Kart yeniden çizilirken içerideki bakım / poliçe formu da kapanır.
+        if (state.cmOpen) window.CariMerkezi?.closeForm?.();
         document.getElementById(OVERLAY_ID)?.remove();
         const overlay = document.createElement('div');
         overlay.id = OVERLAY_ID;
@@ -200,7 +202,18 @@
         return overlay;
     }
 
+    // Bakım / poliçe formu kartın içinde (fatura formu gibi) açılsın diye yer hazırla.
+    function formHost() {
+        if (state.editor) { state.editor = null; render(); }
+        const host = document.querySelector(`#${OVERLAY_ID} [data-cm-slot]`);
+        if (!host) return null;
+        state.cmOpen = true;
+        setTimeout(() => host.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 60);
+        return { host, onClose: () => { state.cmOpen = false; } };
+    }
+
     function close() {
+        if (state.cmOpen) window.CariMerkezi?.closeForm?.();
         state.editor = null;
         document.getElementById(OVERLAY_ID)?.remove();
     }
@@ -324,6 +337,7 @@
                 <p class="text-[11px] text-gray-400">Alış faturası ve tahsilat bakiyeyi artırır (+), satış faturası ve ödeme azaltır (−). Artı bakiye bizim borcumuzdur.</p>
 
                 ${editorHtml()}
+                <div data-cm-slot class="cari-hesap-cm-slot"></div>
 
                 <section class="${sectionClass}">
                     <div class="flex items-center justify-between gap-3 mb-3"><h4 class="text-sm font-black text-white">Hareketler</h4><span class="text-[11px] text-gray-400">${rows.length} kayıt</span></div>
@@ -481,8 +495,8 @@
                 return;
             }
             if (action === 'cancel') { state.editor = null; render(); return; }
-            if (action === 'bakim') { window.CariMerkezi?.openBakim({ cariId: c.id }); return; }
-            if (action === 'police') { window.CariMerkezi?.openPolice({ cariId: c.id }); return; }
+            if (action === 'bakim') { window.CariMerkezi?.openBakim({ cariId: c.id, ...(formHost() || {}) }); return; }
+            if (action === 'police') { window.CariMerkezi?.openPolice({ cariId: c.id, ...(formHost() || {}) }); return; }
             if (action === 'add-line') {
                 captureEditorFields();
                 state.editor.lines.push(emptyLine());
@@ -576,10 +590,10 @@
 
     // Başka ekrandan kayıt değişince açık kartı tazele (editör açıksa dokunma)
     async function reload() {
-        if (!state.id || !document.getElementById(OVERLAY_ID) || state.editor) return;
+        if (!state.id || !document.getElementById(OVERLAY_ID) || state.editor || state.cmOpen) return;
         try { await loadData(state.id); render(); } catch (_) { /* kart açık kalsın */ }
     }
 
     window.openCariKart = open;
-    window.CariKart = { open, close, reload, sumLines, parseKalemler };
+    window.CariKart = { open, close, reload, formHost, sumLines, parseKalemler };
 }());

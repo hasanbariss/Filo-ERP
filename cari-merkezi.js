@@ -126,7 +126,21 @@
 
     // ── Pencere ─────────────────────────────────────────────────────────
     let onKey = null;
+    // Cari kartının içinde açılan form (ayrı pencere yerine): { host, onClose }
+    let inline = null;
+    function useInline(options) {
+        const target = options && options.host && options.host.isConnected ? { host: options.host, onClose: options.onClose } : null;
+        if (!target || (inline && inline.host !== target.host)) closeSheet();
+        if (target) inline = target;
+    }
     function openSheet(html, wide) {
+        if (inline && inline.host.isConnected) {
+            inline.host.innerHTML = `<div class="bf-cm-overlay bf-cm-inline"><div class="bf-cm-sheet${wide ? ' is-wide' : ''}" role="region">${html}</div></div>`;
+            const box = inline.host.firstElementChild;
+            box.addEventListener('click', event => { if (event.target.closest('[data-cm-close]')) closeSheet(); });
+            paintIcons();
+            return box;
+        }
         closeSheet();
         const overlay = document.createElement('div');
         overlay.id = OVERLAY_ID;
@@ -141,6 +155,12 @@
         return overlay;
     }
     function closeSheet() {
+        if (inline) {
+            const done = inline;
+            inline = null;
+            done.host.innerHTML = '';
+            if (typeof done.onClose === 'function') done.onClose();
+        }
         document.getElementById(OVERLAY_ID)?.remove();
         if (onKey) document.removeEventListener('keydown', onKey);
         onKey = null;
@@ -223,6 +243,7 @@
 
     async function openBakim(options = {}) {
         if (!sb()) return;
+        useInline(options);
         openSheet(`${header('Bakım / Parça', 'Yükleniyor…')}<div class="bf-cm-body"><p class="bf-cm-muted">Bilgiler hazırlanıyor…</p></div>`, true);
         try {
             await loadLists();
@@ -707,6 +728,7 @@
 
     async function openPolice(options = {}) {
         if (!sb()) return;
+        useInline(options);
         openSheet(`${header('Sigorta / Poliçe', 'Yükleniyor…')}<div class="bf-cm-body"><p class="bf-cm-muted">Bilgiler hazırlanıyor…</p></div>`);
         try {
             await loadLists();
@@ -980,9 +1002,11 @@
         event.preventDefault();
         event.stopPropagation();
         const fail = error => notify(error.message || 'İşlem tamamlanamadı.', 'error');
-        if (t.dataset.bakimEdit) openBakim({ id: t.dataset.bakimEdit });
+        // Cari kartındaki satırlar düzenlenirken form kartın içinde açılır.
+        const host = (t.dataset.bakimEdit || t.dataset.policeEdit) && t.closest('#cari-hesap-overlay') && window.CariKart?.formHost ? window.CariKart.formHost() : null;
+        if (t.dataset.bakimEdit) openBakim({ id: t.dataset.bakimEdit, ...(host || {}) });
         else if (t.dataset.bakimDelete) deleteBakim(t.dataset.bakimDelete, false).catch(fail);
-        else if (t.dataset.policeEdit) openPolice({ id: t.dataset.policeEdit });
+        else if (t.dataset.policeEdit) openPolice({ id: t.dataset.policeEdit, ...(host || {}) });
         else if (t.dataset.policeDelete) deletePolice(t.dataset.policeDelete, false).catch(fail);
     });
     document.addEventListener('input', event => {
@@ -998,7 +1022,7 @@
     window.fetchBakimlar = fetchBakimlar;
     window.fetchPoliceler = fetchPoliceler;
     window.filterPoliceler = filterPoliceler;
-    window.CariMerkezi = { openBakim, openPolice, deleteBakim, deletePolice, groups, sumLines, lineSummary, parseKalemler };
+    window.CariMerkezi = { openBakim, openPolice, deleteBakim, deletePolice, closeForm: closeSheet, groups, sumLines, lineSummary, parseKalemler };
 
     // Eski pencere başlıkları yeni ekranlara yönlenir; diğerleri aynen çalışır.
     const originalOpenModal = window.openModal;
