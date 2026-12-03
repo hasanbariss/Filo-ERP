@@ -1909,10 +1909,8 @@
                     t,
                   )
                 ? q.or(
-                    "donem.eq." +
+                    "donem.lte." +
                       $("ew-month").value +
-                      ",donem.eq." +
-                      bounds.previous +
                       ",donem.is.null",
                   )
                 : q,

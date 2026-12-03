@@ -11,6 +11,7 @@
     };
 
     const normalizedRegion = value => value || 'Manisa';
+    const PERIOD_PATTERN = /^\d{4}-\d{2}$/;
 
     function selectPriceDefinition(definitions, { musteriId, aracId, bolge, donem }) {
         const rows = Array.isArray(definitions) ? definitions : [];
@@ -20,10 +21,21 @@
         const isGlobal = row => !row.donem;
 
         return rows.find(row => samePair(row) && sameRegion(row) && row.donem === donem)
+            || latestEarlierPeriod(rows.filter(row => samePair(row) && sameRegion(row)), donem)
             || rows.find(row => samePair(row) && sameRegion(row) && isGlobal(row))
             || rows.find(row => samePair(row) && row.donem === donem)
+            || latestEarlierPeriod(rows.filter(samePair), donem)
             || rows.find(row => samePair(row) && isGlobal(row))
             || null;
+    }
+
+    // Bir ayda güncellenen fiyat, yeni bir güncelleme yapılana kadar sonraki
+    // aylarda da geçerlidir. Geçmiş aylar etkilenmez (yalnızca donem < seçili ay).
+    function latestEarlierPeriod(rows, donem) {
+        if (!PERIOD_PATTERN.test(donem || '')) return null;
+        return rows
+            .filter(row => PERIOD_PATTERN.test(row.donem || '') && row.donem < donem)
+            .sort((a, b) => (a.donem < b.donem ? 1 : a.donem > b.donem ? -1 : 0))[0] || null;
     }
 
     function periodOverride(definition, field, { bolge, donem, fallback }) {

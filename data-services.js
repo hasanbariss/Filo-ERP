@@ -2842,7 +2842,7 @@ async function fetchTaseronFinans() {
             pFrom += pStep;
         }
 
-        // Pagination for tanimlar (Fetch current period + Global defaults)
+        // Pagination for tanimlar (Fetch current + earlier periods + Global defaults)
         let tanimlar = [];
         let rFrom = 0;
         const rStep = 1000;
@@ -2850,7 +2850,7 @@ async function fetchTaseronFinans() {
             const { data: pTanim, error: tErr } = await window.supabaseClient
                 .from('musteri_arac_tanimlari')
                 .select('*')
-                .or(`donem.eq.${filterAy},donem.is.null`)
+                .or(`donem.lte.${filterAy},donem.is.null`)
                 .order('id', { ascending: true })
                 .range(rFrom, rFrom + rStep - 1);
             if (tErr || !pTanim || pTanim.length === 0) break;

@@ -80,10 +80,11 @@
         return 'Manisa';
     }
 
-    function periodMatches(value, month) {
-        if (!value) return true;
-        const normalized = String(value).trim().replaceAll('.', '-').replaceAll('/', '-');
-        return normalized === month || normalized === `${month.slice(5)}-${month.slice(0, 4)}`;
+    function periodKey(value) {
+        const normalized = String(value || '').trim().replaceAll('.', '-').replaceAll('/', '-');
+        if (/^\d{4}-\d{2}$/.test(normalized)) return normalized;
+        if (/^\d{2}-\d{4}$/.test(normalized)) return `${normalized.slice(3)}-${normalized.slice(0, 2)}`;
+        return '';
     }
 
     function notify(type, message) {
@@ -175,15 +176,17 @@
             .filter(item => String(item.musteri_id) === String(row.musteri_id) && String(item.arac_id) === String(row.arac_id))
             .map(item => {
                 const itemRegion = item.bolge ? normalizeRegion(item.bolge, customerName) : '';
-                const itemPeriod = item.donem ? periodMatches(item.donem, data.month) : true;
-                if (!itemPeriod || (itemRegion && itemRegion !== rowRegion)) return null;
+                // Güncellenen fiyat sonraki aylarda da geçerli; geçmiş ayları etkilemez.
+                const itemPeriod = item.donem ? periodKey(item.donem) : '';
+                if (item.donem && !(itemPeriod && itemPeriod <= data.month)) return null;
+                if (itemRegion && itemRegion !== rowRegion) return null;
                 let score = 10;
                 if (itemRegion === rowRegion) score += 4;
                 if (item.donem) score += 3;
-                return { item, score };
+                return { item, score, period: itemPeriod };
             })
             .filter(Boolean)
-            .sort((a, b) => b.score - a.score);
+            .sort((a, b) => b.score - a.score || (a.period < b.period ? 1 : a.period > b.period ? -1 : 0));
         const tariff = candidates[0]?.item;
         if (!tariff) return { amount: 0, source: '' };
         const amount =

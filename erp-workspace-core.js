@@ -37,9 +37,22 @@
     const region = (d) => (d.bolge || "Manisa") === (row.bolge || "Manisa");
     return (
       defs.find((d) => same(d) && region(d) && d.donem === month) ||
+      latestEarlier(defs.filter((d) => same(d) && region(d)), month) ||
       defs.find((d) => same(d) && region(d) && !d.donem) ||
       defs.find((d) => same(d) && d.donem === month) ||
+      latestEarlier(defs.filter(same), month) ||
       defs.find((d) => same(d) && !d.donem) ||
+      null
+    );
+  }
+  // Güncellenen fiyat, yeni güncellemeye kadar sonraki aylarda da geçerlidir.
+  function latestEarlier(defs, month) {
+    const valid = (v) => /^\d{4}-\d{2}$/.test(v || "");
+    if (!valid(month)) return null;
+    return (
+      defs
+        .filter((d) => valid(d.donem) && d.donem < month)
+        .sort((a, b) => (a.donem < b.donem ? 1 : a.donem > b.donem ? -1 : 0))[0] ||
       null
     );
   }
