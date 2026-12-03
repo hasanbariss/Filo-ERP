@@ -21,13 +21,14 @@ window.exportTableToExcel = async function (tableId, filename) {
 window.exportTableToPDF = async function (tableId, title) {
     await window.ensureJsPDF?.();
     if (!window.jspdf) { alert('PDF kütüphanesi yüklenemedi.'); return; }
+    if (typeof window.loadPDFFont === 'function') await window.loadPDFFont();
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF('p', 'pt', 'a4');
 
     // Register fonts if available (Turkish support)
-    let robotoReady = false;
+    let pdfFont = false;
     if (typeof window.registerPdfFonts === 'function') {
-        robotoReady = window.registerPdfFonts(doc) === true;
+        pdfFont = window.registerPdfFonts(doc);
     }
 
     const table = document.getElementById(tableId);
@@ -57,8 +58,8 @@ window.exportTableToPDF = async function (tableId, title) {
         margin: { top: 68 },
         // Use custom font for Turkish
         didParseCell: function (data) {
-            if (robotoReady) {
-                data.cell.styles.font = 'Roboto';
+            if (pdfFont) {
+                data.cell.styles.font = pdfFont;
             }
         }
     });
