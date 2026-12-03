@@ -1,0 +1,329 @@
+/* Baris.Flow — Yakıt & KM ekranı (yalnızca görünüm, masaüstü)
+   Cariler ekranıyla aynı dil: renkli özet kartları, ayrık yumuşak kutular,
+   tek komut çubuğu ve okunur analiz tablosu. Tema değişkenleri bf-unified.css'ten gelir. */
+@media (min-width: 769px) {
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km {
+        --f-blue: #3B82F6; --f-cyan: #06B6D4; --f-amber: #F59E0B; --f-violet: #8B5CF6;
+        --f-green: #10B981; --f-red: #EF4444; --f-slate: #64748B;
+    }
+
+    /* Çalışma alanı: tek büyük beyaz kutu yerine ayrı kartlar */
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-workspace {
+        overflow: visible !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-panel { padding: 0 !important; margin-top: 18px; }
+
+    /* Sekmeler: Cariler'deki gibi hap biçimli */
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-tabs {
+        display: inline-flex !important;
+        width: auto !important;
+        margin-bottom: 14px;
+        padding: 5px !important;
+        gap: 4px !important;
+        border: 1px solid var(--u-border) !important;
+        border-radius: 14px !important;
+        background: var(--u-surface) !important;
+        box-shadow: var(--u-shadow-xs) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-tab {
+        min-height: 38px !important;
+        padding: 0 16px !important;
+        border: 0 !important;
+        border-radius: 10px !important;
+        color: var(--u-text-2) !important;
+        background: transparent !important;
+        font-weight: 650 !important;
+        box-shadow: none !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-tab:hover { color: var(--u-text) !important; background: var(--u-soft) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-tab.is-active {
+        color: #fff !important;
+        background: var(--u-primary) !important;
+        box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--u-primary) 80%, transparent) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-tab.is-active svg { color: #fff !important; stroke: #fff !important; }
+
+    /* Komut çubuğu */
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-toolbar {
+        flex-wrap: wrap;
+        min-height: 0 !important;
+        padding: 12px 16px !important;
+        gap: 10px !important;
+        border: 1px solid var(--u-border) !important;
+        border-radius: 16px !important;
+        background: var(--u-surface) !important;
+        box-shadow: var(--u-shadow-xs) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-search { flex: 1 1 220px; width: auto !important; max-width: 360px; margin-left: auto; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-provider-status { flex: 0 1 auto; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-provider-status.is-ready { border-color: color-mix(in srgb, var(--f-green) 35%, var(--u-border)) !important; background: color-mix(in srgb, var(--f-green) 9%, var(--u-surface)) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-provider-status.is-warning { border-color: color-mix(in srgb, var(--f-amber) 40%, var(--u-border)) !important; background: color-mix(in srgb, var(--f-amber) 10%, var(--u-surface)) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-provider-status.is-error { border-color: color-mix(in srgb, var(--f-red) 40%, var(--u-border)) !important; background: color-mix(in srgb, var(--f-red) 9%, var(--u-surface)) !important; }
+
+    /* Seçili dönem */
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-period-summary { align-items: center !important; margin: 0 2px 14px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-period-summary div { display: flex !important; align-items: baseline; gap: 10px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-period-summary span { color: var(--u-muted) !important; font-size: 12px !important; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-period-summary strong { color: var(--u-text) !important; font-size: 20px !important; font-weight: 750; font-variant-numeric: tabular-nums; }
+
+    /* Renkli özet kartları (eski kural gizliyordu) */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-kpi-grid {
+        display: grid !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        margin-bottom: 14px !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-kpi-grid > :nth-child(1) { --acc: var(--f-blue); }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-kpi-grid > :nth-child(2) { --acc: var(--f-cyan); }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-kpi-grid > :nth-child(3) { --acc: var(--f-amber); }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-kpi-grid > :nth-child(4) { --acc: var(--f-violet); }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-kpi-grid > :nth-child(5) { --acc: var(--f-green); }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-kpi-grid > article {
+        min-height: 96px !important;
+        padding: 16px 14px 16px 18px !important;
+        gap: 12px !important;
+        border-top-width: 1px !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-kpi-grid small {
+        color: var(--u-text-2) !important;
+        font-size: 11.5px !important;
+        font-weight: 700 !important;
+        letter-spacing: .05em !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-kpi-grid strong {
+        overflow: visible !important;
+        font-size: 19px !important;
+        font-weight: 750 !important;
+        line-height: 1.25;
+        text-overflow: clip !important;
+        white-space: normal !important;
+        font-variant-numeric: tabular-nums;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-yakit-km .fuel-kpi-grid .fuel-kpi-icon { width: 38px !important; height: 38px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-yakit-km .fuel-kpi-grid .fuel-kpi-icon svg { width: 18px !important; height: 18px !important; }
+
+    /* Öne çıkanlar: dört ayrı renkli kutu */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-insights {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+        margin-bottom: 14px !important;
+        overflow: visible !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-insights > div {
+        --acc: var(--f-blue);
+        position: relative;
+        display: grid !important;
+        grid-template-columns: 36px minmax(0, 1fr);
+        align-items: center;
+        column-gap: 12px !important;
+        row-gap: 2px !important;
+        padding: 12px 14px !important;
+        border: 1px solid color-mix(in srgb, var(--acc) 24%, var(--u-border)) !important;
+        border-radius: 14px !important;
+        background: color-mix(in srgb, var(--acc) 7%, var(--u-surface)) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-insights > [data-insight="cost"] { --acc: var(--f-amber); }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-insights > [data-insight="high"] { --acc: var(--f-red); }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-insights > [data-insight="low"] { --acc: var(--f-green); }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-insights .fuel-insight-icon {
+        grid-row: span 2;
+        width: 36px !important;
+        height: 36px !important;
+        padding: 8px;
+        border-radius: 10px;
+        color: var(--acc) !important;
+        background: color-mix(in srgb, var(--acc) 16%, var(--u-surface));
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-insights span { color: var(--u-text-2) !important; font-size: 11.5px !important; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-insights strong { color: var(--u-text) !important; font-size: 14px !important; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* "Verimlilik nasıl okunur?" — isteyene açılır */
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-guide-details { margin-bottom: 14px; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-guide-details > summary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border: 1px solid var(--u-border);
+        border-radius: 999px;
+        color: var(--u-text-2);
+        background: var(--u-surface);
+        font-size: 13px;
+        font-weight: 650;
+        list-style: none;
+        cursor: pointer;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-guide-details > summary::-webkit-details-marker { display: none; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-guide-details > summary svg { width: 15px; height: 15px; color: var(--u-primary); }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-guide-details > summary small { color: var(--u-muted); font-size: 12px; font-weight: 500; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-guide-details > summary:hover { border-color: var(--u-border-strong); color: var(--u-text); }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-guide-details[open] > summary { margin-bottom: 10px; color: var(--u-text); }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-guide-details .fuel-efficiency-guide { margin-bottom: 0 !important; border-radius: 14px !important; }
+
+    /* Analiz kutusu */
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-analysis-surface {
+        border: 1px solid var(--u-border) !important;
+        border-radius: 16px !important;
+        background: var(--u-surface) !important;
+        box-shadow: var(--u-shadow-xs) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-section-head {
+        padding: 16px 20px !important;
+        border-bottom: 1px solid var(--u-border) !important;
+        background: var(--u-surface) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-section-head h2 { color: var(--u-text) !important; font-size: 18px !important; font-weight: 750 !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-section-head p { color: var(--u-muted) !important; font-size: 13px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km :is(#fuel-analysis-count, #fuel-record-count) {
+        padding: 5px 12px !important;
+        border: 0 !important;
+        border-radius: 999px !important;
+        color: var(--u-primary) !important;
+        background: var(--u-primary-soft) !important;
+        font-size: 12.5px !important;
+        font-weight: 700 !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-analysis-filters {
+        padding: 14px 20px !important;
+        border-bottom: 1px solid var(--u-border) !important;
+        background: var(--u-soft) !important;
+    }
+
+    /* Tablo üstü not + filo ortalaması */
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-table-note {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 20px;
+        border-bottom: 1px solid var(--u-border);
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-table-note .personnel-operation-note { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; color: var(--u-muted) !important; font-size: 12px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-avg-chip {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        color: color-mix(in srgb, var(--f-violet) 80%, var(--u-text));
+        background: color-mix(in srgb, var(--f-violet) 12%, var(--u-surface));
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-avg-chip svg { width: 15px; height: 15px; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-avg-chip b { font-weight: 750; font-variant-numeric: tabular-nums; }
+
+    /* Tablo */
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-table { min-width: 1080px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-table th {
+        height: 46px !important;
+        padding: 0 18px !important;
+        color: var(--u-muted) !important;
+        background: var(--u-soft) !important;
+        font-size: 11.5px !important;
+        font-weight: 700 !important;
+        letter-spacing: .05em !important;
+        text-transform: uppercase !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-table th small { color: var(--u-muted); font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-table td {
+        height: auto !important;
+        padding: 14px 18px !important;
+        border-bottom: 1px solid var(--u-border) !important;
+        vertical-align: middle;
+        font-variant-numeric: tabular-nums;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-table tbody tr { transition: background .15s ease; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-table tbody tr:hover { background: color-mix(in srgb, var(--u-primary) 4%, var(--u-surface)) !important; }
+
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-plate {
+        display: inline-block;
+        padding: 4px 10px;
+        border: 1px solid var(--u-border-strong);
+        border-radius: 8px;
+        color: var(--u-text) !important;
+        background: var(--u-surface);
+        font-size: 14px;
+        font-weight: 750 !important;
+        letter-spacing: .03em;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-owner {
+        --acc: var(--f-slate);
+        display: table;
+        margin-top: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        color: color-mix(in srgb, var(--acc) 85%, var(--u-text)) !important;
+        background: color-mix(in srgb, var(--acc) 13%, var(--u-surface));
+        font-size: 10.5px !important;
+        font-weight: 700;
+        letter-spacing: .05em;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-owner[data-owner="ÖZMAL"] { --acc: var(--f-blue); }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-owner[data-owner="TAŞERON"] { --acc: var(--f-violet); }
+
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-stacked-value strong { display: block; color: var(--u-text) !important; font-size: 15px !important; font-weight: 700 !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-stacked-value > span:not(.fuel-bar) { display: block; margin-top: 4px; color: var(--u-muted) !important; font-size: 12px !important; }
+
+    /* Kıyas çubukları */
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-bar {
+        --acc: var(--f-blue);
+        display: block;
+        width: 130px;
+        height: 6px;
+        margin: 7px 0 0 auto;
+        overflow: hidden;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--acc) 14%, var(--u-soft));
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-bar.is-cost { --acc: var(--f-amber); }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--acc); }
+
+    /* Tüketim hücresi: filo ortalamasına göre renk */
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-efficiency-cell { --acc: var(--u-text); gap: 6px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-efficiency-cell[data-tone="good"] { --acc: var(--f-green); }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-efficiency-cell[data-tone="mid"] { --acc: var(--f-amber); }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-efficiency-cell[data-tone="bad"] { --acc: var(--f-red); }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-efficiency-primary { display: flex !important; align-items: baseline; gap: 6px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-efficiency-primary strong { color: color-mix(in srgb, var(--acc) 85%, var(--u-text)) !important; font-size: 18px !important; font-weight: 750 !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-efficiency-primary > span { color: var(--u-muted) !important; font-size: 12px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-avg-note {
+        margin-left: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        color: color-mix(in srgb, var(--acc) 85%, var(--u-text));
+        background: color-mix(in srgb, var(--acc) 13%, var(--u-surface));
+        font-size: 11px;
+        font-style: normal;
+        font-weight: 700;
+    }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-efficiency-breakdown { gap: 14px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-efficiency-breakdown span { color: var(--u-text-2) !important; font-size: 12.5px !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-efficiency-breakdown b { margin-right: 4px; color: var(--u-muted) !important; font-weight: 600 !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-efficiency-previous { color: var(--u-muted) !important; font-size: 12px !important; }
+
+    /* Değişim rozetleri */
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-change { min-width: 64px !important; min-height: 26px !important; padding: 0 10px; font-size: 12.5px !important; font-weight: 750 !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-change.is-increase { color: color-mix(in srgb, var(--f-blue) 85%, var(--u-text)) !important; background: color-mix(in srgb, var(--f-blue) 13%, var(--u-surface)) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-change.is-decrease { color: var(--u-text-2) !important; background: var(--u-soft) !important; }
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-change-detail small { color: var(--u-muted) !important; font-size: 11.5px !important; }
+
+    /* Kayıt ve ekleme sekmeleri de aynı kart dilinde */
+    body.bf-app:not(#u-a):not(#u-b) #module-yakit-km .fuel-entry-card {
+        border: 1px solid var(--u-border) !important;
+        border-radius: 16px !important;
+        background: var(--u-surface) !important;
+        box-shadow: var(--u-shadow-xs) !important;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1280px) {
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-yakit-km .fuel-insights { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}

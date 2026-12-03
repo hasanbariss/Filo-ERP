@@ -134,6 +134,23 @@
             if (window.lucide) window.lucide.createIcons();
             return;
         }
+        // Görsel kıyas: en yüksek KM / gidere göre çubuk, filo ortalamasına göre tüketim rengi.
+        var maxKm = visible.reduce(function (max, row) { return Math.max(max, Number(row.km) || 0); }, 0);
+        var maxCost = visible.reduce(function (max, row) { return Math.max(max, Number(row.cost) || 0); }, 0);
+        var avgPool = visible.filter(function (row) { return row.km > 0 && row.receiptCount > 0; });
+        var avgKm = avgPool.reduce(function (sum, row) { return sum + row.km; }, 0);
+        var avgLiters = avgPool.reduce(function (sum, row) { return sum + row.liters; }, 0);
+        var fleetAvg = avgKm > 0 ? avgLiters / avgKm * 100 : null;
+        function bar(value, max, tone) {
+            var width = max > 0 ? Math.max(3, Math.round((Number(value) || 0) / max * 100)) : 0;
+            return '<span class="fuel-bar is-' + tone + '" aria-hidden="true"><span style="width:' + width + '%"></span></span>';
+        }
+        function consumptionTone(value) {
+            if (fleetAvg === null || value === null) return 'mid';
+            if (value <= fleetAvg * 0.95) return 'good';
+            if (value >= fleetAvg * 1.1) return 'bad';
+            return 'mid';
+        }
         var tableRows = visible.map(function (row) {
             function changeBadge(change, metric) {
                 var isConsumption = metric === 'consumption';
@@ -155,24 +172,28 @@
             } else if (row.receiptCount === 0) {
                 efficiency = '<div class="fuel-efficiency-cell is-missing"><span class="badge badge-neutral">Yakıt kaydı yok</span><small>Bu dönem hesaplanamaz</small></div>';
             } else {
-                efficiency = '<div class="fuel-efficiency-cell">' +
-                    '<div class="fuel-efficiency-primary"><strong>' + fmtNumber(row.litersPer100Km, 2) + '</strong><span>L / 100 km</span></div>' +
+                var tone = consumptionTone(row.litersPer100Km);
+                var avgNote = fleetAvg === null ? '' : '<em class="fuel-avg-note is-' + tone + '">' + (tone === 'good' ? 'Ortalamadan iyi' : tone === 'bad' ? 'Ortalamanın üstünde' : 'Ortalama civarı') + '</em>';
+                efficiency = '<div class="fuel-efficiency-cell" data-tone="' + tone + '">' +
+                    '<div class="fuel-efficiency-primary"><strong>' + fmtNumber(row.litersPer100Km, 2) + '</strong><span>L / 100 km</span>' + avgNote + '</div>' +
                     '<div class="fuel-efficiency-breakdown"><span><b>KM maliyeti</b>' + (row.costPerKm !== null ? fmtMoney(row.costPerKm) + ' / km' : '—') + '</span>' +
                     '<span><b>Ort. litre</b>' + (row.averageUnitPrice !== null ? fmtMoney(row.averageUnitPrice) + ' / L' : '—') + '</span></div>' +
                     '<small class="fuel-efficiency-previous">' + previousPeriodLabel + ': ' + (row.previousLitersPer100Km !== null ? fmtNumber(row.previousLitersPer100Km, 2) + ' L / 100 km' : 'karşılaştırma verisi yok') + '</small>' +
                     '</div>';
             }
             return '<tr>' +
-                '<td><strong class="fuel-plate">' + esc(row.plate) + '</strong><span class="fuel-owner">' + esc(row.ownership) + '</span></td>' +
-                '<td class="is-number">' + (row.km > 0 ? fmtNumber(row.km, 1) + ' km' : '—') + '</td>' +
-                '<td class="is-number fuel-stacked-value"><strong>' + fmtMoney(row.cost) + '</strong><span>' + fmtNumber(row.liters, 2) + ' L · ' + row.receiptCount + ' kayıt</span></td>' +
+                '<td><strong class="fuel-plate">' + esc(row.plate) + '</strong><span class="fuel-owner" data-owner="' + esc(row.ownership) + '">' + esc(row.ownership) + '</span></td>' +
+                '<td class="is-number fuel-stacked-value"><strong>' + (row.km > 0 ? fmtNumber(row.km, 1) + ' km' : '—') + '</strong>' + (row.km > 0 ? bar(row.km, maxKm, 'km') : '') + '</td>' +
+                '<td class="is-number fuel-stacked-value"><strong>' + fmtMoney(row.cost) + '</strong>' + (row.cost > 0 ? bar(row.cost, maxCost, 'cost') : '') + '<span>' + fmtNumber(row.liters, 2) + ' L · ' + row.receiptCount + ' kayıt</span></td>' +
                 '<td class="fuel-efficiency-column">' + efficiency + '</td>' +
                 '<td class="is-number">' + changeBadge(row.kmChangePercent, 'km') + '</td>' +
                 '<td class="is-number">' + changeBadge(row.consumptionChangePercent, 'consumption') + '</td>' +
                 '</tr>';
         }).join('');
         var comparisonLabel = state.period === 'month' ? 'Önceki aya göre' : 'Önceki haftaya göre';
-        container.innerHTML = '<p class="personnel-operation-note">Dönemsel yakıt alımı / 100 km: depo seviyesi bilinmediği için gerçek tüketimden farklı olabilir. Devam eden dönem, tamamlanmış önceki dönemle karşılaştırılır.</p><div class="fuel-table-wrap"><table class="fuel-table fuel-efficiency-table"><thead><tr><th>Araç</th><th class="is-number">Toplam KM</th><th class="is-number">Yakıt</th><th><span class="fuel-column-label">Tüketim ve KM Maliyeti<small>Seçili dönem değerleri</small></span></th><th class="is-number"><span class="fuel-column-label">KM Değişimi<small>' + comparisonLabel + '</small></span></th><th class="is-number"><span class="fuel-column-label">Tüketim Değişimi<small>' + comparisonLabel + '</small></span></th></tr></thead><tbody>' + tableRows + '</tbody></table></div>';
+        var avgLine = fleetAvg === null ? '' : '<span class="fuel-avg-chip"><i data-lucide="gauge"></i>Filo ortalaması <b>' + fmtNumber(fleetAvg, 2) + ' L / 100 km</b></span>';
+        container.innerHTML = '<div class="fuel-table-note">' + avgLine + '<p class="personnel-operation-note">Dönemsel yakıt alımı / 100 km: depo seviyesi bilinmediği için gerçek tüketimden farklı olabilir. Devam eden dönem, tamamlanmış önceki dönemle karşılaştırılır.</p></div><div class="fuel-table-wrap"><table class="fuel-table fuel-efficiency-table"><thead><tr><th>Araç</th><th class="is-number">Toplam KM</th><th class="is-number">Yakıt gideri</th><th><span class="fuel-column-label">Tüketim ve KM Maliyeti<small>Seçili dönem değerleri</small></span></th><th class="is-number"><span class="fuel-column-label">KM Değişimi<small>' + comparisonLabel + '</small></span></th><th class="is-number"><span class="fuel-column-label">Tüketim Değişimi<small>' + comparisonLabel + '</small></span></th></tr></thead><tbody>' + tableRows + '</tbody></table></div>';
+        if (window.lucide) window.lucide.createIcons();
     }
 
     function renderKpis(rows, fuelRows) {

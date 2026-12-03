@@ -135,6 +135,7 @@
 <link rel="stylesheet" href="bf-dark-fix.css?v=1.0.0">
 <link rel="stylesheet" href="tailwind.css?v=1.0.4">
 <link rel="stylesheet" href="bf-unified.css?v=1.2.2">
+<link rel="stylesheet" href="bf-fuel.css?v=1.0.0">
 </head>
 
 <body class="bf-app">
@@ -407,8 +408,8 @@
                                 <article><span class="fuel-kpi-icon"><i data-lucide="gauge"></i></span><div><small>100 KM'de Tüketim</small><strong id="fuel-kpi-consumption">—</strong></div></article>
                                 <article><span class="fuel-kpi-icon"><i data-lucide="circle-dollar-sign"></i></span><div><small>1 KM'nin Yakıt Maliyeti</small><strong id="fuel-kpi-cost-per-km">—</strong></div></article>
                             </div>
-                            <div class="fuel-insights"><div><span>En çok KM</span><strong id="fuel-kpi-top-km">—</strong></div><div><span>En yüksek gider</span><strong id="fuel-kpi-top-cost">—</strong></div><div><span>En yüksek tüketim</span><strong id="fuel-kpi-top-consumption">—</strong></div><div><span>En düşük tüketim</span><strong id="fuel-kpi-low-consumption">—</strong></div></div>
-                            <aside class="fuel-efficiency-guide" aria-label="Yakıt verimliliği açıklaması">
+                            <div class="fuel-insights"><div data-insight="km"><i data-lucide="trophy" class="fuel-insight-icon"></i><span>En çok KM</span><strong id="fuel-kpi-top-km">—</strong></div><div data-insight="cost"><i data-lucide="trending-up" class="fuel-insight-icon"></i><span>En yüksek gider</span><strong id="fuel-kpi-top-cost">—</strong></div><div data-insight="high"><i data-lucide="flame" class="fuel-insight-icon"></i><span>En yüksek tüketim</span><strong id="fuel-kpi-top-consumption">—</strong></div><div data-insight="low"><i data-lucide="leaf" class="fuel-insight-icon"></i><span>En düşük tüketim</span><strong id="fuel-kpi-low-consumption">—</strong></div></div>
+                            <details class="fuel-guide-details"><summary><i data-lucide="info"></i>Verimlilik nasıl okunur?<small>L/100 KM, TL/KM ve değişim oranlarının anlamı</small></summary><aside class="fuel-efficiency-guide" aria-label="Yakıt verimliliği açıklaması">
                                 <div class="fuel-efficiency-guide-title"><span><i data-lucide="info"></i></span><div><strong>Verimlilik nasıl okunur?</strong><p>Değerler seçili dönem ile bir önceki eşdeğer dönem arasında karşılaştırılır.</p></div></div>
                                 <div class="fuel-efficiency-guide-items">
                                     <div><b>L/100 KM</b><span>Aracın 100 kilometrede tükettiği yakıt. Değer düştükçe tüketim iyileşir.</span></div>
@@ -416,7 +417,7 @@
                                     <div><b>Değişim</b><span>Tüketimde düşüş olumlu, artış ise daha fazla yakıt kullanıldığını gösterir.</span></div>
                                     <div><b>Doğru kıyas</b><span>27'lik, 16'lık ve taksi gibi farklı araç sınıflarını kendi sınıfı içinde değerlendirin.</span></div>
                                 </div>
-                            </aside>
+                            </aside></details>
                             <div class="fuel-analysis-surface">
                                 <div class="fuel-section-head"><div><h2>Araç Bazlı Analiz</h2><p>Tüketim ve kilometre maliyeti yalnızca aynı dönemde hem yakıt hem GPS kilometresi bulunan araçlarda hesaplanır.</p></div><span id="fuel-analysis-count" class="badge badge-neutral">0 araç</span></div>
                                 <div class="fuel-analysis-filters" aria-label="Araç analizi filtreleri">
@@ -2965,7 +2966,7 @@
 <script defer src="theme-modes.js?v=1.0.1"></script>
 <script defer src="bf-empty-states.js?v=1.0.0"></script>
 <script defer src="bf-accents.js?v=1.0.0"></script>
-<script defer src="fuel-analytics-ui.js?v=2.0.7"></script>
+<script defer src="fuel-analytics-ui.js?v=2.0.8"></script>
 <script defer src="maintenance-tracking.js?v=1.0.0"></script>
 <script defer src="maintenance-planner.js?v=1.0.0"></script>
 <script defer src="maintenance-workspace.js?v=1.0.0"></script>
