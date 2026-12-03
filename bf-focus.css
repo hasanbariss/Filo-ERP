@@ -1,0 +1,253 @@
+/*
+ * Baris.Flow — Odak katmanı (yalnızca görünüm)
+ * Her menüye kendi rengi, sade başlıklar, görünür renkli özet kartları,
+ * renkli sekmeler, açılır pencereler. İş mantığına dokunmaz; en son yüklenir.
+ */
+
+/* ── 1. Menü renkleri ─────────────────────────────────────── */
+:root {
+    --mod-dashboard: #F97316;
+    --mod-filo: #3B82F6;
+    --mod-taseron: #8B5CF6;
+    --mod-musteri: #14B8A6;
+    --mod-personel: #EC4899;
+    --mod-yakit: #F59E0B;
+    --mod-cari: #10B981;
+    --mod-finans: #6366F1;
+    --mod-raporlar: #06B6D4;
+    --mod-fiyat: #F43F5E;
+    --mod-teklif: #0EA5E9;
+    --mod-other: #64748B;
+}
+#module-dashboard, [data-target="module-dashboard"] { --mod: var(--mod-dashboard); }
+#module-filo, [data-target="module-filo"] { --mod: var(--mod-filo); }
+#module-taseron, [data-target="module-taseron"] { --mod: var(--mod-taseron); }
+#module-musteri, [data-target="module-musteri"] { --mod: var(--mod-musteri); }
+#module-personel, [data-target="module-personel"] { --mod: var(--mod-personel); }
+#module-yakit-km, [data-target="module-yakit-km"] { --mod: var(--mod-yakit); }
+#module-cari, [data-target="module-cari"] { --mod: var(--mod-cari); }
+#module-finans, [data-target="module-finans"] { --mod: var(--mod-finans); }
+#module-raporlar, [data-target="module-raporlar"] { --mod: var(--mod-raporlar); }
+#module-fiyat-analizi, [data-target="module-fiyat-analizi"] { --mod: var(--mod-fiyat); }
+#module-teklifler, [data-target="module-teklifler"] { --mod: var(--mod-teklif); }
+.main-module:not([id="module-dashboard"]):not([id="module-filo"]):not([id="module-taseron"]):not([id="module-musteri"]):not([id="module-personel"]):not([id="module-yakit-km"]):not([id="module-cari"]):not([id="module-finans"]):not([id="module-raporlar"]):not([id="module-fiyat-analizi"]):not([id="module-teklifler"]) { --mod: var(--mod-other); }
+
+/* ── 2. Kenar menü: her bölüm kendi renginde ──────────────── */
+body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #main-sidebar .nav-link[data-target] svg {
+    color: var(--mod, currentColor) !important;
+    stroke: currentColor !important;
+}
+body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #main-sidebar .nav-link[data-target]:hover {
+    background: color-mix(in srgb, var(--mod) 9%, transparent) !important;
+}
+body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #main-sidebar .nav-link[data-target].active {
+    color: color-mix(in srgb, var(--mod) 78%, var(--u-text, #111827)) !important;
+    background: color-mix(in srgb, var(--mod) 14%, transparent) !important;
+    box-shadow: inset 3px 0 0 var(--mod) !important;
+}
+body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #main-sidebar .nav-link[data-target].active svg { color: var(--mod) !important; }
+:root.dark body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #main-sidebar .nav-link[data-target].active {
+    color: color-mix(in srgb, var(--mod) 55%, #fff) !important;
+    background: color-mix(in srgb, var(--mod) 20%, transparent) !important;
+}
+body.bf-app .bf-sidebar .nav-link.active::before { background: var(--mod, var(--erp-coral)) !important; }
+
+/* ── 3. Sayfa başlıkları: kısa ve renkli ─────────────────── */
+/* Açıklama cümleleri kaldırıldı: başlık + gerekirse küçük etiket yeter */
+.main-module .page-header .page-subtitle,
+.main-module .page-header-identity > p:not([class*="eyebrow"]),
+#module-dashboard .dashboard-page-header > div > p,
+#module-dashboard #dashboard-date-label,
+#report-period-copy,
+.bf-page-header > div > p,
+#module-musteri .factory-page-header p,
+/* Panel başlıklarındaki açıklama satırları */
+.dashboard-panel-head > div > p,
+.progress-panel-head > div > p,
+.fuel-section-head > div > p,
+.fuel-period-summary > small,
+.fleet-result-note,
+.tk-toolbar > div > p,
+.fr-note,
+/* Satır satır tekrar eden ipuçları */
+.receivables-simple-identity > small,
+.cari-card-context {
+    display: none !important;
+}
+
+body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.receivables-eyebrow, .fuel-eyebrow, .report-eyebrow, .bf-page-eyebrow, .progress-eyebrow, .page-header-identity > p[class*="eyebrow"], [class$="-eyebrow"]) {
+    color: var(--mod) !important;
+}
+@media (min-width: 769px) {
+    /* Başlık altında modül renginde ince çizgi */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) .main-module :is(.page-header, .dashboard-page-header, .bf-page-header, .report-page-header) {
+        position: relative;
+        border-bottom-color: transparent !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) .main-module :is(.page-header, .dashboard-page-header, .bf-page-header, .report-page-header)::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        bottom: -1px;
+        left: 0;
+        height: 2px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, var(--mod) 0%, color-mix(in srgb, var(--mod) 35%, transparent) 30%, transparent 75%);
+        pointer-events: none;
+    }
+    /* Başlığın önünde renkli nokta */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) .main-module :is(.page-header, .dashboard-page-header, .bf-page-header, .report-page-header) :is(h1, h2):first-of-type::before {
+        content: "";
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin: 0 12px 0 0;
+        border-radius: 4px;
+        background: var(--mod);
+        box-shadow: 0 0 0 5px color-mix(in srgb, var(--mod) 16%, transparent);
+        vertical-align: 0.18em;
+    }
+}
+
+/* ── 4. Gizli kalmış özet kartları görünür ────────────────── */
+@media (min-width: 769px) {
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-filo #sub-araclar .fleet-kpi-grid,
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-personel .personnel-kpi-grid,
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-cari .receivables-kpi-grid,
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-taseron .contractor-kpi-grid:not([hidden]) {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        margin: 0 0 16px !important;
+        padding: 0 !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-finans .progress-kpi-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        margin: 0 0 16px !important;
+        padding: 0 !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.fleet-kpi-card, .personnel-kpi-card, .receivables-kpi-card, .contractor-kpi-card) {
+        display: flex !important;
+        min-height: 84px;
+        align-items: center;
+        padding: 14px 16px 14px 20px !important;
+        gap: 14px !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.fleet-kpi-card, .personnel-kpi-card, .receivables-kpi-card, .contractor-kpi-card) > div { display: grid !important; gap: 2px; min-width: 0; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.fleet-kpi-card, .personnel-kpi-card, .receivables-kpi-card, .contractor-kpi-card) > div > span {
+        color: var(--u-text-2) !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.fleet-kpi-card, .personnel-kpi-card, .receivables-kpi-card, .contractor-kpi-card) strong {
+        overflow: hidden;
+        color: var(--u-text) !important;
+        font-size: 22px !important;
+        font-weight: 750 !important;
+        font-variant-numeric: tabular-nums;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    /* Hakediş kartları: ikon + başlık + büyük rakam */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-finans .progress-kpi-card { padding: 16px 18px 16px 20px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-finans .progress-kpi-head { display: flex !important; align-items: center; gap: 12px; margin-bottom: 8px; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-finans .progress-kpi-head [id$="-title"] { color: var(--u-text-2) !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: .05em; text-transform: uppercase; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-finans .progress-kpi-head [id$="-desc"] { display: none !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-finans .progress-kpi-card > p[id^="fin-kpi"] { margin: 0 !important; color: var(--u-text) !important; font-size: 24px !important; font-weight: 750 !important; font-variant-numeric: tabular-nums; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-finans .progress-kpi-grid > :nth-child(1) { --acc: #3B82F6; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-finans .progress-kpi-grid > :nth-child(2) { --acc: #F59E0B; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-finans .progress-kpi-grid > :nth-child(3) { --acc: #10B981; }
+    /* Anlamlı renkler: borç kırmızı, ödeme yeşil, bakiye amber, eksik kırmızı */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.receivables-kpi-card.is-danger) { --acc: #EF4444; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.receivables-kpi-card.is-success) { --acc: #10B981; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.receivables-kpi-card.is-warning) { --acc: #F59E0B; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.fleet-kpi-grid, .personnel-kpi-grid, .contractor-kpi-grid) > :nth-child(4) { --acc: #EF4444; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) #module-dashboard .dashboard-kpi-grid { margin-bottom: 16px !important; }
+    /* Kartlar görününce tekrarlayan özet şeridi gereksiz */
+    body.bf-app:not(#u-a):not(#u-b) #module-filo #sub-araclar .fleet-result-strip { display: none !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #module-filo #sub-araclar .fleet-kpi-grid { margin-top: 14px !important; }
+}
+
+/* ── 5. Sekmeler: seçili sekme modül renginde ─────────────── */
+body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .fuel-tabs, .receivables-tabs, .progress-tabs, .report-tabs) > button:is(.is-active, .active, .bg-orange-500) {
+    border-color: transparent !important;
+    color: #fff !important;
+    background: var(--mod) !important;
+    box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--mod) 80%, transparent) !important;
+}
+body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .fuel-tabs, .receivables-tabs, .progress-tabs, .report-tabs) > button:is(.is-active, .active, .bg-orange-500) svg { color: #fff !important; }
+body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .fuel-tabs, .receivables-tabs, .progress-tabs, .report-tabs) > button:not(.is-active):not(.active):not(.bg-orange-500) svg { color: color-mix(in srgb, var(--mod) 80%, var(--u-muted, #6b7280)) !important; }
+body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) .main-module :is(.bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .fuel-tabs, .receivables-tabs, .progress-tabs, .report-tabs) > button:not(.is-active):not(.active):not(.bg-orange-500):hover {
+    color: color-mix(in srgb, var(--mod) 80%, var(--u-text, #111827)) !important;
+    background: color-mix(in srgb, var(--mod) 9%, transparent) !important;
+}
+
+/* ── 6. Tablolar: modül renginde ince dokunuş ─────────────── */
+@media (min-width: 769px) {
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) .main-module table:not(.fr-history):not(.tk-history) > thead > tr > th {
+        background-color: color-mix(in srgb, var(--mod) 6%, var(--u-soft, #f3f4f6)) !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c) .main-module table > tbody > tr:hover > td {
+        background-color: color-mix(in srgb, var(--mod) 5%, transparent) !important;
+    }
+}
+
+/* ── 7. Açılır pencereler (kayıt formları) ────────────────── */
+/* Formun üstündeki açıklama cümleleri ve "KAYIT İŞLEMİ" etiketi kaldırıldı */
+#general-modal .general-modal-eyebrow,
+#modal-dynamic-body > p.text-sm.text-gray-400:is(.mb-4, .mb-6, .mb-8):not(:has(span)),
+#modal-dynamic-body > div > p.text-sm.text-gray-400:is(.mb-4, .mb-6, .mb-8):not(:has(span)) {
+    display: none !important;
+}
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) #general-modal .general-modal-sheet {
+    border: 0 !important;
+    border-radius: 20px !important;
+    box-shadow: 0 30px 80px -20px rgba(15, 23, 42, .45), 0 0 0 1px var(--u-border, #e5e7eb) !important;
+}
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) #general-modal .general-modal-header {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--u-primary, #EA580C) 10%, var(--u-surface, #fff)) 0%, var(--u-surface, #fff) 60%) !important;
+    border-bottom: 1px solid var(--u-border, #e5e7eb) !important;
+}
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) #general-modal .general-modal-icon {
+    display: grid !important;
+    width: 42px !important;
+    height: 42px !important;
+    place-items: center;
+    border: 0 !important;
+    border-radius: 12px !important;
+    color: #fff !important;
+    background: linear-gradient(135deg, #FB923C, var(--u-primary, #EA580C)) !important;
+    box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--u-primary, #EA580C) 80%, transparent) !important;
+}
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) #general-modal .general-modal-icon svg { color: #fff !important; }
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) #general-modal #modal-title { font-size: 19px !important; font-weight: 750 !important; }
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) #general-modal .general-modal-backdrop { background: rgba(15, 23, 42, .45) !important; }
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) #general-modal :is(input, select, textarea):focus {
+    border-color: var(--u-primary, #EA580C) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--u-primary, #EA580C) 18%, transparent) !important;
+}
+
+/* ── 8. Araç kartı (sağdan açılan pencere) ────────────────── */
+#arac-detay-overlay .grid.grid-cols-2.gap-3 > .rounded-xl { --acc: #3B82F6; position: relative; overflow: hidden; }
+#arac-detay-overlay .grid.grid-cols-2.gap-3 > .rounded-xl:nth-child(6n+2) { --acc: #8B5CF6; }
+#arac-detay-overlay .grid.grid-cols-2.gap-3 > .rounded-xl:nth-child(6n+3) { --acc: #06B6D4; }
+#arac-detay-overlay .grid.grid-cols-2.gap-3 > .rounded-xl:nth-child(6n+4) { --acc: #10B981; }
+#arac-detay-overlay .grid.grid-cols-2.gap-3 > .rounded-xl:nth-child(6n+5) { --acc: #F59E0B; }
+#arac-detay-overlay .grid.grid-cols-2.gap-3 > .rounded-xl:nth-child(6n+6) { --acc: #EC4899; }
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) #arac-detay-overlay .grid.grid-cols-2.gap-3 > .rounded-xl {
+    border: 1px solid color-mix(in srgb, var(--acc) 22%, var(--u-border, #e5e7eb)) !important;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--acc) 10%, var(--u-surface, #fff)) 0%, var(--u-surface, #fff) 70%) !important;
+}
+#arac-detay-overlay .grid.grid-cols-2.gap-3 > .rounded-xl::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--acc); }
+
+/* ── 9. Uyarı şeridi (atama bekleyen araç) daha net ───────── */
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) .main-module [class*="pending-assignment"],
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) .main-module .bf-unassigned-banner { border-left: 4px solid #F59E0B !important; }
+
+/* 10. Mobil: açık pop-up'ın üstüne menü butonu / alt bar binmesin */
+@media (max-width: 768px) {
+    body:has(#general-modal:not(.hidden)) :is(#hamburger-btn, .hamburger-btn, #mobile-nav) { visibility: hidden !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d) #general-modal .general-modal-icon { display: none !important; }
+}

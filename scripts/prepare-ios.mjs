@@ -43,6 +43,7 @@ const webFiles = [
   'fiyat-analizi.css',
   'fuel-report.js',
   'fuel-report.css',
+  'bf-focus.css',
   'bf-unified.css',
   'bf-fuel.css',
   'bf-factory.css',
