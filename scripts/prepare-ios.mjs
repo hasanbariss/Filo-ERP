@@ -27,6 +27,7 @@ const webFiles = [
   'ios-mobile.js',
   'cache-manager.js',
   'config.js',
+  'supabase-paging.js',
   'lucide-fast.js',
   'excel-loader.js',
   'company-branding.js',
