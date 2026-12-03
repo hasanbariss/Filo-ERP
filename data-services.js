@@ -6141,7 +6141,7 @@ window.fetchCariler = async function() {
         });
 
         const portfolioBalance = portfolioDebt - portfolioCredit;
-        const cariKpis = { 'cari-kpi-total': carilerClean.length, 'cari-kpi-debt': window.formatCurrency(portfolioDebt), 'cari-kpi-credit': window.formatCurrency(portfolioCredit), 'cari-kpi-balance': window.formatCurrency(portfolioBalance) };
+        const cariKpis = { 'cari-kpi-total': carilerClean.length, 'cari-kpi-debt': (window.formatCurrencyShort || window.formatCurrency)(portfolioDebt), 'cari-kpi-credit': (window.formatCurrencyShort || window.formatCurrency)(portfolioCredit), 'cari-kpi-balance': (window.formatCurrencyShort || window.formatCurrency)(portfolioBalance) };
         Object.entries(cariKpis).forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.textContent = value; });
         // Borclu cari sayisini hesapla
         const borcluEl = document.getElementById('ozet-cari-borclu');

@@ -420,6 +420,11 @@ window.formatCurrency = (amount) => {
     return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(amount || 0);
 };
 
+// Özet kartları için kuruşsuz gösterim (tablolar formatCurrency ile kuruşlu kalır)
+window.formatCurrencyShort = (amount) => {
+    return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(Number(amount) || 0));
+};
+
 window.formatDate = (dateStr) => {
     if (!dateStr) return '-';
     try {

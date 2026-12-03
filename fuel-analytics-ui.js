@@ -13,6 +13,8 @@
         return Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: digits || 0, maximumFractionDigits: digits || 0 });
     }
 
+    // Özet kartları kuruşsuz; tablolar ve birim maliyetler kuruşlu kalır.
+    function fmtCard(value) { var n = Math.round(Number(value || 0)); return (n < 0 ? '-' : '') + '₺' + Math.abs(n).toLocaleString('tr-TR'); }
     function fmtMoney(value) {
         return '₺' + Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
@@ -210,11 +212,11 @@
         var lowConsumption = rows.filter(function (row) { return row.litersPer100Km !== null; }).sort(function (a, b) { return a.litersPer100Km - b.litersPer100Km; })[0];
         setText('fuel-kpi-km', totalKm > 0 ? fmtNumber(totalKm, 1) + ' km' : '—');
         setText('fuel-kpi-litres', fmtNumber(summary.liters, 1) + ' L');
-        setText('fuel-kpi-cost', fmtMoney(summary.cost));
+        setText('fuel-kpi-cost', fmtCard(summary.cost));
         setText('fuel-kpi-consumption', fleetMetrics.litersPer100Km !== null ? fmtNumber(fleetMetrics.litersPer100Km, 2) + ' L / 100 km' : '—');
         setText('fuel-kpi-cost-per-km', fleetMetrics.costPerKm !== null ? fmtMoney(fleetMetrics.costPerKm) + ' / km' : '—');
         setText('fuel-kpi-top-km', topKm ? topKm.plate + ' · ' + fmtNumber(topKm.km, 0) + ' km' : '—');
-        setText('fuel-kpi-top-cost', topCost ? topCost.plate + ' · ' + fmtMoney(topCost.cost) : '—');
+        setText('fuel-kpi-top-cost', topCost ? topCost.plate + ' · ' + fmtCard(topCost.cost) : '—');
         setText('fuel-kpi-top-consumption', topConsumption ? topConsumption.plate + ' · ' + fmtNumber(topConsumption.litersPer100Km, 1) + ' L/100 km' : '—');
         setText('fuel-kpi-low-consumption', lowConsumption ? lowConsumption.plate + ' · ' + fmtNumber(lowConsumption.litersPer100Km, 1) + ' L/100 km' : '—');
     }

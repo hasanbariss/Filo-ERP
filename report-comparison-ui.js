@@ -9,6 +9,8 @@
         });
     }
     function fmtMoney(value) { var n = Number(value || 0); return (n < 0 ? '-' : '') + '₺' + Math.abs(n).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    // Özet kartları kuruşsuz; tablolar fmtMoney ile kuruşlu kalır.
+    function fmtCard(value) { var n = Math.round(Number(value || 0)); return (n < 0 ? '-' : '') + '₺' + Math.abs(n).toLocaleString('tr-TR'); }
     function fmtNumber(value, digits) { return Number(value || 0).toLocaleString('tr-TR', { minimumFractionDigits: digits || 0, maximumFractionDigits: digits || 0 }); }
     function setText(id, value) { var el = document.getElementById(id); if (el) el.textContent = value; }
     function changeMarkup(current, previous, inverse) {
@@ -27,8 +29,8 @@
         el.textContent = change === null ? 'Karşılaştırma yok' : (change > 0 ? '▲ ' : change < 0 ? '▼ ' : '• ') + '%' + fmtNumber(Math.abs(change), 1);
     }
     function setCard(prefix, current, previous, inverse) {
-        setText(prefix, fmtMoney(current));
-        setText(prefix + '-prev', state.period.previousLabel + ' ' + fmtMoney(previous));
+        setText(prefix, fmtCard(current));
+        setText(prefix + '-prev', state.period.previousLabel + ' ' + fmtCard(previous));
         setTrend(prefix + '-trend', current, previous, inverse);
     }
     async function rangeQuery(table, columns, field, start, end) {
@@ -106,11 +108,11 @@
         setText('rapor-litre', fmtNumber(current.fuelLiters, 1) + ' L');
         setText('rapor-litre-prev', state.period.previousLabel + ' ' + fmtNumber(previous.fuelLiters, 1) + ' L');
         setTrend('rapor-litre-trend', current.fuelLiters, previous.fuelLiters, true);
-        setText('rapor-toplam-gider', fmtMoney(current.totalExpense));
-        setText('rapor-toplam-gider-prev', state.period.previousLabel + ' ' + fmtMoney(previous.totalExpense));
+        setText('rapor-toplam-gider', fmtCard(current.totalExpense));
+        setText('rapor-toplam-gider-prev', state.period.previousLabel + ' ' + fmtCard(previous.totalExpense));
         setTrend('rapor-toplam-gider-trend', current.totalExpense, previous.totalExpense, true);
-        setText('rapor-kart-harcama', fmtMoney(current.cardSpend));
-        setText('rapor-kart-harcama-prev', state.period.previousLabel + ' ' + fmtMoney(previous.cardSpend));
+        setText('rapor-kart-harcama', fmtCard(current.cardSpend));
+        setText('rapor-kart-harcama-prev', state.period.previousLabel + ' ' + fmtCard(previous.cardSpend));
         setTrend('rapor-kart-harcama-trend', current.cardSpend, previous.cardSpend, true);
         setText('rapor-operasyon', fmtNumber(current.shifts, 0) + ' / ' + fmtNumber(current.trips, 0));
         setText('rapor-operasyon-prev', state.period.previousLabel + ' ' + fmtNumber(previous.shifts, 0) + ' / ' + fmtNumber(previous.trips, 0));
@@ -143,11 +145,11 @@
 
         var expenseRows = rows.slice(3, 8);
         var topCategory = expenseRows.reduce(function (top, row) { return !top || row.current > top.current ? row : top; }, null);
-        if (topCategory) { setText('highlight-top-category', topCategory.label); setText('highlight-top-category-val', fmtMoney(topCategory.current)); }
+        if (topCategory) { setText('highlight-top-category', topCategory.label); setText('highlight-top-category-val', fmtCard(topCategory.current)); }
         setText('highlight-active-count', state.vehicles.filter(function (row) { return row.current.total > 0; }).length);
         var topVehicle = state.vehicles[0];
         setText('highlight-top-arac', topVehicle ? topVehicle.plate : '—');
-        setText('highlight-top-arac-val', topVehicle ? fmtMoney(topVehicle.current.total) : fmtMoney(0));
+        setText('highlight-top-arac-val', topVehicle ? fmtCard(topVehicle.current.total) : fmtCard(0));
         renderCharts(expenseRows);
     }
 
