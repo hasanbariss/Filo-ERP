@@ -6075,10 +6075,12 @@ window.fetchCariler = async function() {
             tr.dataset.filterBalance = bakiye > 0 ? 'debt' : bakiye < 0 ? 'credit' : 'settled';
             tr.dataset.filterContact = c.telefon ? 'present' : 'missing';
             tr.onclick = (e) => {
-                if (e.target.tagName !== 'BUTTON') window.openCariDetail(c.id);
+                if (e.target.closest('button')) return;
+                if (typeof window.openCariKart === 'function') window.openCariKart(c.id);
+                else window.openCariDetail(c.id);
             };
             tr.innerHTML = `
-                <td class="cari-list-name" data-label="Cari"><div class="receivables-simple-identity"><strong>${c.unvan || '-'}</strong><span class="badge-neutral">${c.tur || c.isletme_turu || 'Cari'}</span><small>Ekstre için satırı açın</small></div></td>
+                <td class="cari-list-name" data-label="Cari"><div class="receivables-simple-identity"><strong>${c.unvan || '-'}</strong><span class="badge-neutral">${c.tur || c.isletme_turu || 'Cari'}</span><small>Fatura, ödeme ve kalemler için satırı açın</small></div></td>
                 <td class="cari-list-phone" data-label="İletişim">${c.telefon || 'Belirtilmemiş'}</td>
                 <td class="receivables-money" data-label="Borç">${window.formatCurrency(totalBorc)}</td>
                 <td class="receivables-money" data-label="Ödeme">${window.formatCurrency(totalOdeme)}</td>
@@ -6095,7 +6097,7 @@ window.fetchCariler = async function() {
                 card.dataset.filterType = tr.dataset.filterType;
                 card.dataset.filterBalance = tr.dataset.filterBalance;
                 card.dataset.filterContact = tr.dataset.filterContact;
-                card.innerHTML = `<div class="receivables-card-head"><div class="receivables-card-identity"><div><h3>${c.unvan || '-'}</h3><p>${c.tur || c.isletme_turu || 'Cari'} · ${c.telefon || 'Telefon belirtilmemiş'}</p></div></div><span class="${bakiye > 0 ? 'badge-warning' : bakiye < 0 ? 'badge-info' : 'badge-success'}">${bakiye > 0 ? 'Borç' : bakiye < 0 ? 'Alacak' : 'Kapalı'}</span></div><div class="receivables-card-balance"><span>Güncel bakiye</span><strong>${window.formatCurrency(bakiye)}</strong></div><div class="receivables-card-summary"><div><span>Borç</span><strong>${window.formatCurrency(totalBorc)}</strong></div><div><span>Ödeme</span><strong>${window.formatCurrency(totalOdeme)}</strong></div></div><div class="receivables-card-actions"><button class="is-primary-action" onclick="window.openCariDetail('${c.id}')"><i data-lucide="book-open"></i>Ekstre</button><button onclick="openModal('Cari Güncelle', '${c.id}')"><i data-lucide="pencil"></i>Düzenle</button><button onclick="openModal('Yeni Fatura Kaydı', '${c.id}')"><i data-lucide="file-plus-2"></i>Fatura</button></div>`;
+                card.innerHTML = `<div class="receivables-card-head"><div class="receivables-card-identity"><div><h3>${c.unvan || '-'}</h3><p>${c.tur || c.isletme_turu || 'Cari'} · ${c.telefon || 'Telefon belirtilmemiş'}</p></div></div><span class="${bakiye > 0 ? 'badge-warning' : bakiye < 0 ? 'badge-info' : 'badge-success'}">${bakiye > 0 ? 'Borç' : bakiye < 0 ? 'Alacak' : 'Kapalı'}</span></div><div class="receivables-card-balance"><span>Güncel bakiye</span><strong>${window.formatCurrency(bakiye)}</strong></div><div class="receivables-card-summary"><div><span>Borç</span><strong>${window.formatCurrency(totalBorc)}</strong></div><div><span>Ödeme</span><strong>${window.formatCurrency(totalOdeme)}</strong></div></div><div class="receivables-card-actions"><button class="is-primary-action" onclick="(window.openCariKart || window.openCariDetail)('${c.id}')"><i data-lucide="wallet"></i>Hesap</button><button onclick="window.openCariDetail('${c.id}')"><i data-lucide="book-open"></i>Ekstre</button><button onclick="openModal('Cari Güncelle', '${c.id}')"><i data-lucide="pencil"></i>Düzenle</button><button onclick="openModal('Yeni Fatura Kaydı', '${c.id}')"><i data-lucide="file-plus-2"></i>Fatura</button></div>`;
                 cards.appendChild(card);
             }
         });
@@ -8882,8 +8884,17 @@ window.fetchCariDetails = async function (cariId) {
 
         let entries = [];
 
-        (faturalar || []).forEach(f => entries.push({ id: f.id, table: 'cari_faturalar', tarih: f.fatura_tarihi || f.tarih, type: 'FATURA', desc: f.fatura_no ? `Fatura: ${f.fatura_no}` : (f.aciklama || 'Hizmet/Ürün Alımı'), borc: f.toplam_tutar || f.tutar || 0, alacak: 0 }));
-        (odemeler || []).forEach(o => entries.push({ id: o.id, table: 'cari_odemeler', tarih: o.tarih, type: 'ÖDEME', desc: o.aciklama || 'Kasa/Banka Ödemesi', borc: 0, alacak: o.tutar || o.toplam_tutar || 0 }));
+        // Satış faturası eksi toplam_tutar, tahsilat eksi tutar olarak tutulur (Cari Hesap kartı).
+        (faturalar || []).forEach(f => {
+            const tutar = Number(f.toplam_tutar || f.tutar || 0);
+            if (tutar < 0) entries.push({ id: f.id, table: 'cari_faturalar', tarih: f.fatura_tarihi || f.tarih, type: 'SATIŞ FATURASI', desc: f.fatura_no ? `Fatura: ${f.fatura_no}` : (f.aciklama || 'Satış'), borc: 0, alacak: -tutar });
+            else entries.push({ id: f.id, table: 'cari_faturalar', tarih: f.fatura_tarihi || f.tarih, type: 'FATURA', desc: f.fatura_no ? `Fatura: ${f.fatura_no}` : (f.aciklama || 'Hizmet/Ürün Alımı'), borc: f.toplam_tutar || f.tutar || 0, alacak: 0 });
+        });
+        (odemeler || []).forEach(o => {
+            const tutar = Number(o.tutar || o.toplam_tutar || 0);
+            if (tutar < 0) entries.push({ id: o.id, table: 'cari_odemeler', tarih: o.tarih, type: 'TAHSİLAT', desc: o.aciklama || 'Tahsilat', borc: -tutar, alacak: 0 });
+            else entries.push({ id: o.id, table: 'cari_odemeler', tarih: o.tarih, type: 'ÖDEME', desc: o.aciklama || 'Kasa/Banka Ödemesi', borc: 0, alacak: o.tutar || o.toplam_tutar || 0 });
+        });
         (policeler || []).forEach(p => entries.push({ id: p.id, table: 'arac_policeler', tarih: p.baslangic_tarihi, type: 'POLİÇE', desc: `${p.police_turu || p.tur || 'Sigorta'} Poliçesi (${p.araclar ? p.araclar.plaka : '-'})`, borc: p.toplam_tutar || p.tutar || 0, alacak: 0 }));
         (bakimlar || []).forEach(b => entries.push({ id: b.id, table: 'arac_bakimlari', tarih: b.islem_tarihi, type: 'BAKIM/TAMİR', desc: `${b.islem_turu || 'Bakım'} - ${b.aciklama || '-'} (${b.araclar ? b.araclar.plaka : '-'})`, borc: b.toplam_tutar || b.tutar || 0, alacak: 0 }));
         
@@ -10194,7 +10205,7 @@ window.fetchRaporCari = async function() {
             borc: fatMap[c.id]||0,
             odenen: odeMap[c.id]||0,
             bakiye: (fatMap[c.id]||0) - (odeMap[c.id]||0)
-        })).filter(c => c.borc > 0 || c.odenen > 0).sort((a,b) => b.bakiye - a.bakiye);
+        })).filter(c => c.borc !== 0 || c.odenen !== 0).sort((a,b) => b.bakiye - a.bakiye);
 
         if (rows.length === 0) {
             tbody.innerHTML = '<tr><td colspan="5" class="py-12 text-center text-gray-500 italic">Cari hesap kaydı bulunamadı.</td></tr>';

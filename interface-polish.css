@@ -127,7 +127,7 @@
   .fleet-glance .is-attention strong {
     color: #b87918;
   }
-  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay) {
+  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay) {
     position: fixed;
     inset: 0;
     display: flex;
@@ -138,7 +138,7 @@
     background: rgba(12, 20, 29, 0.3) !important;
     backdrop-filter: blur(2px) !important;
   }
-  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay) > .ios-modal-sheet,
+  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay) > .ios-modal-sheet,
   body.bf-app #cari-detail-modal .cari-detail-sheet {
     width: min(720px, 100vw) !important;
     max-width: none !important;
@@ -170,29 +170,29 @@
     background: rgba(12, 20, 29, 0.3) !important;
     backdrop-filter: blur(2px) !important;
   }
-  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay) .ios-modal-header {
+  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay) .ios-modal-header {
     flex-shrink: 0;
     padding: 22px 24px !important;
     border-color: var(--feedback-line) !important;
   }
-  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay) .ios-modal-body {
+  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay) .ios-modal-body {
     overflow: auto;
     overscroll-behavior: contain;
     flex: 1;
     min-height: 0;
     padding: 24px !important;
   }
-  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay) .text-white {
+  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay) .text-white {
     color: var(--feedback-text) !important;
   }
-  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay) .bg-white\/5 {
+  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay) .bg-white\/5 {
     background: var(--feedback-soft) !important;
   }
-  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay) .border-white\/10 {
+  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay) .border-white\/10 {
     border-color: var(--feedback-line) !important;
   }
-  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay) .text-gray-400,
-  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay) .text-gray-500 {
+  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay) .text-gray-400,
+  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay) .text-gray-500 {
     color: var(--feedback-muted) !important;
   }
   body.bf-app :is(.fleet-table, .fleet-driver-table, .receivables-table) {
@@ -276,7 +276,7 @@
       width: 100%;
     }
     body.bf-app
-      :is(#arac-detay-overlay, #sofor-detay-overlay)
+      :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay)
       > .ios-modal-sheet,
     body.bf-app #cari-detail-modal .cari-detail-sheet {
       border-radius: 0 !important;
@@ -296,7 +296,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     body.bf-app
-      :is(#arac-detay-overlay, #sofor-detay-overlay)
+      :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay)
       > .ios-modal-sheet,
     body.bf-app #cari-detail-modal .cari-detail-sheet {
       animation: none;
@@ -355,12 +355,12 @@
   }
 }
 @media screen {
-  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay) .ios-modal-header {
+  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay) .ios-modal-header {
     background: var(--feedback-bg) !important;
     box-shadow: none !important;
   }
   body.bf-app
-    :is(#arac-detay-overlay, #sofor-detay-overlay)
+    :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay)
     .ios-modal-header
     button {
     background: var(--feedback-soft) !important;
@@ -372,7 +372,7 @@
     border-radius: 10px !important;
   }
   body.bf-app
-    :is(#arac-detay-overlay, #sofor-detay-overlay)
+    :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay)
     .ios-modal-header
     button
     i {
@@ -383,22 +383,22 @@
 }
 @media screen {
   body.bf-app
-    :is(#arac-detay-overlay, #sofor-detay-overlay)
+    :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay)
     > .ios-modal-sheet:focus {
     outline: none;
   }
-  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay) .bg-gray-700 {
+  body.bf-app :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay) .bg-gray-700 {
     background: var(--feedback-soft) !important;
   }
   html:not(.dark)
     body.bf-app
-    :is(#arac-detay-overlay, #sofor-detay-overlay)
+    :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay)
     :is(.text-blue-400, .text-indigo-400) {
     color: #3864a5 !important;
   }
   html:not(.dark)
     body.bf-app
-    :is(#arac-detay-overlay, #sofor-detay-overlay)
+    :is(#arac-detay-overlay, #sofor-detay-overlay, #cari-hesap-overlay)
     .text-orange-400 {
     color: #ad5b2c !important;
   }

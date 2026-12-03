@@ -2707,6 +2707,26 @@ body.mobile-preview-mode .mobile-primary-nav .nav-item svg {
 #sofor-detay-overlay .ios-modal-sheet { color: var(--bf-text-primary); border-color: var(--bf-border); border-radius: var(--bf-radius-panel); background: var(--bf-surface); box-shadow: var(--bf-shadow-modal); }
 #sofor-detay-overlay .ios-modal-header, #sofor-detay-overlay .ios-modal-body { color: var(--bf-text-primary); border-color: var(--bf-border); background: var(--bf-surface); }
 #sofor-detay-overlay #sofor-detay-isim, #sofor-detay-overlay .ios-modal-body .text-white { color: var(--bf-text-primary); }
+#cari-hesap-overlay .ios-modal-sheet { color: var(--bf-text-primary); border-color: var(--bf-border); border-radius: var(--bf-radius-panel); background: var(--bf-surface); box-shadow: var(--bf-shadow-modal); }
+#cari-hesap-overlay .ios-modal-header, #cari-hesap-overlay .ios-modal-body { color: var(--bf-text-primary); border-color: var(--bf-border); background: var(--bf-surface); }
+#cari-hesap-overlay .ios-modal-body .text-white { color: var(--bf-text-primary); }
+#cari-hesap-overlay .ch-plus { color: #b45309; }
+#cari-hesap-overlay .ch-minus { color: #0369a1; }
+#cari-hesap-overlay .ch-ok { color: #047857; }
+#cari-hesap-overlay .ch-danger { color: #be123c; }
+:root.dark #cari-hesap-overlay .ch-plus { color: #fcd34d; }
+:root.dark #cari-hesap-overlay .ch-minus { color: #7dd3fc; }
+:root.dark #cari-hesap-overlay .ch-ok { color: #6ee7b7; }
+:root.dark #cari-hesap-overlay .ch-danger { color: #fda4af; }
+@media (max-width: 640px) {
+  #cari-hesap-overlay .cari-hesap-kalemler thead { display: none; }
+  #cari-hesap-overlay .cari-hesap-kalemler tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--bf-border); }
+  #cari-hesap-overlay .cari-hesap-kalemler td { padding: 0 !important; text-align: left; }
+  #cari-hesap-overlay .cari-hesap-kalemler td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bf-text-secondary); }
+  #cari-hesap-overlay .cari-hesap-kalemler td:first-child { grid-column: 1 / -1; }
+  #cari-hesap-overlay .cari-hesap-kalemler td[data-line-total] { grid-column: span 2; align-self: center; }
+  #cari-hesap-overlay .cari-hesap-kalemler td:last-child { align-self: end; text-align: right; }
+}
 
 @media (max-width: 1180px) {
     .personnel-kpi-grid, .personnel-finance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }

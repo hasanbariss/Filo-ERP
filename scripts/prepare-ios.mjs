@@ -34,6 +34,7 @@ const webFiles = [
   'puantaj-import-shared.js',
   'arac-atama.js',
   'personel-kart.js',
+  'cari-kart.js',
   'hakedis-calculations.js',
   'teklif-management.js',
   'fuel-analytics.js',
