@@ -2814,6 +2814,34 @@ async function fetchSoforFinans() {
     } catch (e) { if (request !== soforFinanceRequest) return; console.error(e); tbody.innerHTML = '<tr><td colspan="6">Avans kayıtları yüklenemedi. Lütfen tekrar deneyin.</td></tr>'; }
 }
 
+// Sayfalı (1000'lik) Supabase okumalarını sırayla tek tek beklemek yerine
+// birkaç sayfayı aynı anda ister; sonuçları yine sayfa sırasıyla birleştirir.
+// Durma kuralı eski döngülerle aynıdır: hata, boş sayfa veya eksik sayfa.
+// onError: 'throw' hatayı fırlatır, 'stop' o ana kadar okunanları döndürür.
+async function fetchPagedRows(buildQuery, { pageSize = 1000, concurrency = 4, onError = 'stop', onErrorLog = null } = {}) {
+    let rows = [];
+    let page = 0;
+    while (true) {
+        const batch = [];
+        for (let i = 0; i < concurrency; i += 1) {
+            const from = (page + i) * pageSize;
+            batch.push(Promise.resolve(buildQuery(from, from + pageSize - 1)));
+        }
+        const results = await Promise.all(batch);
+        for (const { data, error } of results) {
+            if (error) {
+                if (onErrorLog) onErrorLog(error);
+                if (onError === 'throw') throw error;
+                return rows;
+            }
+            if (!data || data.length === 0) return rows;
+            rows = rows.concat(data);
+            if (data.length < pageSize) return rows;
+        }
+        page += concurrency;
+    }
+}
+
 async function fetchTaseronFinans() {
     window.fetchTaseronFinans = fetchTaseronFinans;
     const tbody = document.getElementById('taseron-finans-tbody');
@@ -2838,94 +2866,64 @@ async function fetchTaseronFinans() {
         const lastDayObj = new Date(parseInt(year), parseInt(month), 0);
         const endDate = `${year}-${month}-${String(lastDayObj.getDate()).padStart(2, '0')}`;
 
-        // 2. Data Fetching (Paginated)
-        let puantajData = [];
-        let pFrom = 0;
-        const pStep = 1000;
-        while (true) {
-            const { data: pBatch, error: pErr } = await window.supabaseClient
-                .from('musteri_servis_puantaj')
-                .select('*')
-                .gte('tarih', startDate)
-                .lte('tarih', endDate)
-                .order('tarih', { ascending: true })
-                .order('id', { ascending: true })
-                .range(pFrom, pFrom + pStep - 1);
-
-            if (pErr) throw pErr;
-            if (!pBatch || pBatch.length === 0) break;
-            puantajData = puantajData.concat(pBatch);
-            if (pBatch.length < pStep) break;
-            pFrom += pStep;
-        }
+        // 2. Data Fetching (Paginated) — birbirinden bağımsız sorgular paralel çalışır.
+        const fetchPuantaj = () => fetchPagedRows((from, to) => window.supabaseClient
+            .from('musteri_servis_puantaj')
+            .select('*')
+            .gte('tarih', startDate)
+            .lte('tarih', endDate)
+            .order('tarih', { ascending: true })
+            .order('id', { ascending: true })
+            .range(from, to), { onError: 'throw' });
 
         // Pagination for tanimlar (Fetch current + earlier periods + Global defaults)
-        let tanimlar = [];
-        let rFrom = 0;
-        const rStep = 1000;
-        while (true) {
-            const { data: pTanim, error: tErr } = await window.supabaseClient
-                .from('musteri_arac_tanimlari')
-                .select('*')
-                .or(`donem.lte.${filterAy},donem.is.null`)
-                .order('id', { ascending: true })
-                .range(rFrom, rFrom + rStep - 1);
-            if (tErr || !pTanim || pTanim.length === 0) break;
-            tanimlar = tanimlar.concat(pTanim);
-            if (pTanim.length < rStep) break;
-            rFrom += rStep;
-        }
+        const fetchTanimlar = () => fetchPagedRows((from, to) => window.supabaseClient
+            .from('musteri_arac_tanimlari')
+            .select('*')
+            .or(`donem.lte.${filterAy},donem.is.null`)
+            .order('id', { ascending: true })
+            .range(from, to));
 
-        const { data: musteriListesi } = await window.supabaseClient
-            .from('musteriler')
-            .select('id, ad');
+        // Paginated Yakitlar Fetch
+        const fetchYakitlarForMonth = () => fetchPagedRows((from, to) => window.supabaseClient
+            .from('yakit_takip')
+            .select('*')
+            .gte('tarih', startDate)
+            .lte('tarih', endDate)
+            .range(from, to));
+
+        // Paginated Araclar Fetch (Büyük filolarda 'Bilinmiyor' hatası almamak için)
+        const fetchAraclarAll = () => fetchPagedRows((from, to) => window.supabaseClient
+            .from('araclar')
+            .select('id, plaka, mulkiyet_durumu, sofor_id, firma_adi')
+            .range(from, to), { onErrorLog: aErr => console.error("Araclar fetch error:", aErr) });
+
+        const [puantajData, tanimlar, musteriRes, soforRes, yakitlar, araclar] = await Promise.all([
+            fetchPuantaj(),
+            fetchTanimlar(),
+            window.supabaseClient.from('musteriler').select('id, ad'),
+            // Şoförleri Çek (Özmal araçlar için kullanılacak)
+            window.supabaseClient.from('soforler').select('id, ad_soyad'),
+            fetchYakitlarForMonth(),
+            fetchAraclarAll()
+        ]);
+
+        const musteriListesi = musteriRes?.data;
         const musteriAdMap = {};
         musteriListesi?.forEach(m => musteriAdMap[m.id] = m.ad || '-');
 
-        // Şoförleri Çek (Özmal araçlar için kullanılacak)
-        const { data: soforler } = await window.supabaseClient
-            .from('soforler')
-            .select('id, ad_soyad');
+        const soforler = soforRes?.data;
         const soforMap = {};
         soforler?.forEach(s => soforMap[s.id] = s.ad_soyad || 'Bilinmiyor');
-            
-        // Paginated Yakitlar Fetch
-        let yakitlar = [];
-        let yFrom = 0;
-        const yStep = 1000;
-        while (true) {
-            const { data: yBatch, error: yErr } = await window.supabaseClient
-                .from('yakit_takip')
-                .select('*')
-                .gte('tarih', startDate)
-                .lte('tarih', endDate)
-                .range(yFrom, yFrom + yStep - 1);
-            if (yErr || !yBatch || yBatch.length === 0) break;
-            yakitlar = yakitlar.concat(yBatch);
-            if (yBatch.length < yStep) break;
-            yFrom += yStep;
-        }
 
-        // Paginated Araclar Fetch (Büyük filolarda 'Bilinmiyor' hatası almamak için)
-        let araclar = [];
-        let aFrom = 0;
-        const aStep = 1000;
-        while (true) {
-            const { data: aBatch, error: aErr } = await window.supabaseClient
-                .from('araclar')
-                .select('id, plaka, mulkiyet_durumu, sofor_id, firma_adi')
-                .range(aFrom, aFrom + aStep - 1);
-            
-            if (aErr) {
-                console.error("Araclar fetch error:", aErr);
-                break;
-            }
-            if (!aBatch || aBatch.length === 0) break;
-            
-            araclar = araclar.concat(aBatch);
-            if (aBatch.length < aStep) break;
-            aFrom += aStep;
-        }
+        // Fiyat tanımlarını müşteri+araç çiftine göre grupla: her eşleşme tüm listeyi
+        // taramak yerine yalnızca o çiftin kayıtlarına bakar (sonuç aynıdır).
+        const tanimIndex = window.HakedisCalculations.indexByPair
+            ? window.HakedisCalculations.indexByPair(tanimlar)
+            : null;
+        const tanimlarFor = (musteriId, aracId) => tanimIndex
+            ? window.HakedisCalculations.pairRows(tanimIndex, musteriId, aracId)
+            : tanimlar;
 
         const aracMap = {};
         araclar?.forEach(a => aracMap[a.id] = a);
@@ -3013,7 +3011,7 @@ async function fetchTaseronFinans() {
                             musteri_id: mId
                         };
                         // Fiyat tanımını bul — önce bolge eşleşmesi, yoksa bolge'siz (eski/genel) kayıt
-                        const tanim = window.HakedisCalculations.selectPriceDefinition(tanimlar, {
+                        const tanim = window.HakedisCalculations.selectPriceDefinition(tanimlarFor(mId, aId), {
                             musteriId: mId,
                             aracId: aId,
                             bolge,
@@ -3156,6 +3154,7 @@ async function fetchTaseronFinans() {
         }
 
         let totalVardiya=0, totalTek=0, totalMesai=0, totalBrut=0, totalYakit=0, totalNet=0;
+        const rowsFragment = document.createDocumentFragment();
 
         groupedRows.forEach(group => {
             const net = group.brut - group.yakit;
@@ -3197,7 +3196,7 @@ async function fetchTaseronFinans() {
                     ${isSingle ? '<span class="hakedis-detail-action">İncele <i data-lucide="arrow-up-right"></i></span>' : `<span class="cari-card-count">${group.plakaList.length} araç</span>`}
                 </td>
             `;
-            tbody.appendChild(tr);
+            rowsFragment.appendChild(tr);
         });
         
         const tfoot = document.createElement('tr');
@@ -3210,7 +3209,8 @@ async function fetchTaseronFinans() {
             <td data-label="Net"><span>Net Hakediş</span><strong class="${totalNet < 0 ? 'is-negative' : ''}">₺${totalNet.toLocaleString('tr-TR', {minimumFractionDigits:2})}</strong></td>
             <td class="cari-card-detail"></td>
         `;
-        tbody.appendChild(tfoot);
+        rowsFragment.appendChild(tfoot);
+        tbody.appendChild(rowsFragment);
         
         const fmt = v => '₺' + Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 0 });
         const elBrut = document.getElementById('fin-kpi-brut'); if (elBrut) elBrut.textContent = fmt(totalBrut);
@@ -3250,46 +3250,53 @@ async function fetchTaseronAylikRapor() {
         const lastDayObj = new Date(parseInt(year), parseInt(month), 0);
         const endDate = `${year}-${month}-${String(lastDayObj.getDate()).padStart(2, '0')}`;
 
-        // Parallel Fetch Data (Small tables)
-        const [yakitRes, bakimRes, aracRes] = await Promise.all([
-            window.supabaseClient.from('yakit_takip').select('*').gte('tarih', startDate).lte('tarih', endDate),
-            window.supabaseClient.from('arac_bakimlari').select('*').gte('islem_tarihi', startDate).lte('islem_tarihi', endDate),
-            window.supabaseClient.from('araclar').select('id, plaka, mulkiyet_durumu')
-        ]);
-
         // Paginated Puantaj Fetch (MUST be paginated to exceed 1000 rows)
-        let puantajData = [];
-        let pf = 0;
-        const ps = 1000;
-        while (true) {
-            const { data: batch, error } = await window.supabaseClient
-                .from('musteri_servis_puantaj')
-                .select('*')
-                .gte('tarih', startDate)
-                .lte('tarih', endDate)
-                .order('id', { ascending: true })
-                .range(pf, pf + ps - 1);
-            if (error || !batch || batch.length === 0) break;
-            puantajData = puantajData.concat(batch);
-            if (batch.length < ps) break;
-            pf += ps;
-        }
+        const fetchPuantaj = () => fetchPagedRows((from, to) => window.supabaseClient
+            .from('musteri_servis_puantaj')
+            .select('*')
+            .gte('tarih', startDate)
+            .lte('tarih', endDate)
+            .order('id', { ascending: true })
+            .range(from, to));
 
         // Paginated Tanimlar Fetch
-        let tanimlar = [];
-        let tf = 0;
-        const ts = 1000;
-        while (true) {
-            const { data: pt, error: te } = await window.supabaseClient
-                .from('musteri_arac_tanimlari')
-                .select('*')
-                .order('id', { ascending: true })
-                .range(tf, tf + ts - 1);
-            if (te || !pt || pt.length === 0) break;
-            tanimlar = tanimlar.concat(pt);
-            if (pt.length < ts) break;
-            tf += ts;
-        }
+        const fetchTanimlar = () => fetchPagedRows((from, to) => window.supabaseClient
+            .from('musteri_arac_tanimlari')
+            .select('*')
+            .order('id', { ascending: true })
+            .range(from, to));
+
+        // Tüm sorgular birbirinden bağımsız: paralel çalıştır.
+        const [yakitRes, bakimRes, aracRes, puantajData, tanimlar] = await Promise.all([
+            window.supabaseClient.from('yakit_takip').select('*').gte('tarih', startDate).lte('tarih', endDate),
+            window.supabaseClient.from('arac_bakimlari').select('*').gte('islem_tarihi', startDate).lte('islem_tarihi', endDate),
+            window.supabaseClient.from('araclar').select('id, plaka, mulkiyet_durumu'),
+            fetchPuantaj(),
+            fetchTanimlar()
+        ]);
+
+        // Fiyat tanımı seçimi yalnızca müşteri, araç ve bölgeye bağlı: her puantaj
+        // satırında tüm tabloyu taramak yerine sonucu bir kez hesaplayıp tekrar kullan.
+        const tanimIndex = window.HakedisCalculations.indexByPair
+            ? window.HakedisCalculations.indexByPair(tanimlar)
+            : null;
+        const tanimCache = new Map();
+        const findTanim = (musteriId, aracId, bolge) => {
+            let byVehicle = tanimCache.get(musteriId);
+            if (!byVehicle) { byVehicle = new Map(); tanimCache.set(musteriId, byVehicle); }
+            let byRegion = byVehicle.get(aracId);
+            if (!byRegion) { byRegion = new Map(); byVehicle.set(aracId, byRegion); }
+            if (byRegion.has(bolge)) return byRegion.get(bolge);
+            const source = tanimIndex ? window.HakedisCalculations.pairRows(tanimIndex, musteriId, aracId) : tanimlar;
+            const tanim = window.HakedisCalculations.selectPriceDefinition(source, {
+                musteriId,
+                aracId,
+                bolge,
+                donem: filterAy
+            });
+            byRegion.set(bolge, tanim);
+            return tanim;
+        };
 
         const aracMap = {};
         aracRes.data?.forEach(a => aracMap[a.id] = a);
@@ -3322,12 +3329,7 @@ async function fetchTaseronAylikRapor() {
             if(v > 0 || t > 0 || m > 0) {
                 addRow(aid);
                 const bolge = p.bolge || 'Manisa';
-                const tanim = window.HakedisCalculations.selectPriceDefinition(tanimlar, {
-                    musteriId: p.musteri_id,
-                    aracId: aid,
-                    bolge,
-                    donem: filterAy
-                });
+                const tanim = findTanim(p.musteri_id, aid, bolge);
                 const overrideContext = { bolge, donem: filterAy };
                 const effV = window.HakedisCalculations.periodOverride(tanim, 'override_vardiya', { ...overrideContext, fallback: v });
                 const effT = window.HakedisCalculations.periodOverride(tanim, 'override_tek', { ...overrideContext, fallback: t });
@@ -3375,6 +3377,7 @@ async function fetchTaseronAylikRapor() {
             return;
         }
 
+        const rowsFragment = document.createDocumentFragment();
         sortedRows.forEach(row => {
             row.net = row.brut - row.yakit - row.servis;
             gtSefer += row.sefer; gtBrut += row.brut; gtYakit += row.yakit; gtServis += row.servis; gtNet += row.net;
@@ -3389,8 +3392,9 @@ async function fetchTaseronAylikRapor() {
                 <td class="px-6 py-4 text-right font-bold text-red-400" data-label="Servis">₺${row.servis.toLocaleString('tr-TR')}</td>
                 <td class="px-6 py-4 text-right font-black text-orange-400" data-label="Net Ödenecek">₺${row.net.toLocaleString('tr-TR')}</td>
             `;
-            tbody.appendChild(tr);
+            rowsFragment.appendChild(tr);
         });
+        tbody.appendChild(rowsFragment);
 
         // Update Footers
         if(tfoot) {
@@ -9739,9 +9743,11 @@ window.fetchAylikOdemeOzeti = async function () {
     tbody.innerHTML = '<tr><td colspan="5" class="py-12 text-center text-gray-500 italic">Analiz ediliyor...</td></tr>';
 
     try {
-        const { data: cariler } = await window.supabaseClient.from('cariler').select('*');
-        const { data: policeler } = await window.supabaseClient.from('arac_policeler').select('*');
-        const { data: bakimlar } = await window.supabaseClient.from('arac_bakimlari').select('*');
+        const [{ data: cariler }, { data: policeler }, { data: bakimlar }] = await Promise.all([
+            window.supabaseClient.from('cariler').select('*'),
+            window.supabaseClient.from('arac_policeler').select('*'),
+            window.supabaseClient.from('arac_bakimlari').select('*')
+        ]);
 
         let reportData = [];
         let grandTotal = 0;

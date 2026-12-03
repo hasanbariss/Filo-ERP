@@ -99,5 +99,29 @@
         };
     }
 
-    return { selectPriceDefinition, periodOverride, normalizeManualLine, calculateTotals };
+    // selectPriceDefinition her adımda yalnızca aynı müşteri+araç çiftine baktığı için
+    // tanımları bu çifte göre önceden gruplamak sonucu değiştirmez, sadece hızlandırır.
+    // Orijinal sıra korunur (find() ilk eşleşeni döndürür).
+    function indexByPair(definitions) {
+        const index = new Map();
+        (Array.isArray(definitions) ? definitions : []).forEach(row => {
+            if (!row) return;
+            let byVehicle = index.get(row.musteri_id);
+            if (!byVehicle) {
+                byVehicle = new Map();
+                index.set(row.musteri_id, byVehicle);
+            }
+            const list = byVehicle.get(row.arac_id);
+            if (list) list.push(row);
+            else byVehicle.set(row.arac_id, [row]);
+        });
+        return index;
+    }
+
+    const EMPTY_ROWS = Object.freeze([]);
+    function pairRows(index, musteriId, aracId) {
+        return index?.get(musteriId)?.get(aracId) || EMPTY_ROWS;
+    }
+
+    return { selectPriceDefinition, periodOverride, normalizeManualLine, calculateTotals, indexByPair, pairRows };
 }));
