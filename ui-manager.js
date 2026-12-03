@@ -1155,6 +1155,10 @@ window.openModal = function (title, id = null, extra = null) {
                                 <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">İşe Başlama</label>
                                 <input type="date" id="sofor-ise-baslama" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium">
                             </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Sigorta Başlangıç</label>
+                                <input type="date" id="sofor-sigorta-baslangic" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium">
+                            </div>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">IBAN</label>
@@ -1519,6 +1523,10 @@ window.openModal = function (title, id = null, extra = null) {
                             <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">İşe Başlama</label>
                                 <input type="date" id="edit-sofor-ise-baslama" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Sigorta Başlangıç</label>
+                                <input type="date" id="edit-sofor-sigorta-baslangic" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium">
                             </div>
                         </div>
                     </div>
@@ -2731,6 +2739,8 @@ window.openModal = function (title, id = null, extra = null) {
                         document.getElementById('edit-sofor-ucret').value = data.gunluk_ucret || 0;
                         document.getElementById('edit-sofor-sigorta').value = data.sigorta_durumu || 'SGK';
                         document.getElementById('edit-sofor-ise-baslama').value = data.ise_baslama_tarihi || '';
+                        const sigortaBaslangicEl = document.getElementById('edit-sofor-sigorta-baslangic');
+                        if (sigortaBaslangicEl) sigortaBaslangicEl.value = data.sigorta_baslangic_tarihi || '';
                         document.getElementById('edit-sofor-sirket').value = data.sirket || 'IDEOL';
                     }
                 });

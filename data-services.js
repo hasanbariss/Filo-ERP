@@ -192,6 +192,7 @@ window.saveDataAndClose = async function (event, keepOpen = false) {
             const src_belgesi = document.getElementById('sofor-src')?.value || null;
             const belge_url = document.getElementById('sofor-belge-url')?.value?.trim() || null;
             const ise_baslama = document.getElementById('sofor-ise-baslama')?.value || null;
+            const sigorta_baslangic = document.getElementById('sofor-sigorta-baslangic')?.value || null;
             const iban = document.getElementById('sofor-iban')?.value?.trim() || null;
             const sirket = document.getElementById('sofor-sirket')?.value || 'IDEOL';
 
@@ -217,8 +218,15 @@ window.saveDataAndClose = async function (event, keepOpen = false) {
             const acil_tel = document.getElementById('sofor-acil-telefon')?.value?.trim();
             if (acil_kisi) driverData.acil_durum_kisi = acil_kisi;
             if (acil_tel) driverData.acil_durum_telefon = acil_tel;
+            if (sigorta_baslangic) driverData.sigorta_baslangic_tarihi = sigorta_baslangic;
 
-            const { error } = await window.supabaseClient.from('soforler').insert([driverData]);
+            let { error } = await window.supabaseClient.from('soforler').insert([driverData]);
+            // Sigorta başlangıç alanı veritabanına henüz eklenmediyse şoförü yine kaydet
+            if (error && sigorta_baslangic && window.SoforKart?.isMissingColumnError(error)) {
+                delete driverData.sigorta_baslangic_tarihi;
+                ({ error } = await window.supabaseClient.from('soforler').insert([driverData]));
+                if (!error) window.Toast?.warning?.('Şoför kaydedildi; sigorta başlangıç tarihi için veritabanı güncellemesi bekleniyor.');
+            }
             if (error) throw error;
             if (typeof fetchSoforler === 'function') fetchSoforler();
             if (typeof fetchSoforMaaslar === 'function') fetchSoforMaaslar();
@@ -237,6 +245,7 @@ window.saveDataAndClose = async function (event, keepOpen = false) {
             const gunluk_ucret = parseFloat(document.getElementById('edit-sofor-ucret').value) || 0;
             const sigorta_durumu = document.getElementById('edit-sofor-sigorta').value;
             const ise_baslama_tarihi = document.getElementById('edit-sofor-ise-baslama').value || null;
+            const sigortaBaslangicInput = document.getElementById('edit-sofor-sigorta-baslangic');
             const sirket = document.getElementById('edit-sofor-sirket')?.value || 'IDEOL';
 
             const updateData = {
@@ -249,8 +258,16 @@ window.saveDataAndClose = async function (event, keepOpen = false) {
             const acil_tel = document.getElementById('edit-sofor-acil-telefon')?.value?.trim();
             if (acil_kisi) updateData.acil_durum_kisi = acil_kisi;
             if (acil_tel) updateData.acil_durum_telefon = acil_tel;
+            if (sigortaBaslangicInput) updateData.sigorta_baslangic_tarihi = sigortaBaslangicInput.value || null;
 
-            const { error } = await window.supabaseClient.from('soforler').update(updateData).eq('id', id);
+            let { error } = await window.supabaseClient.from('soforler').update(updateData).eq('id', id);
+            // Sigorta başlangıç alanı veritabanına henüz eklenmediyse diğer bilgileri yine kaydet
+            if (error && 'sigorta_baslangic_tarihi' in updateData && window.SoforKart?.isMissingColumnError(error)) {
+                const hadDate = Boolean(updateData.sigorta_baslangic_tarihi);
+                delete updateData.sigorta_baslangic_tarihi;
+                ({ error } = await window.supabaseClient.from('soforler').update(updateData).eq('id', id));
+                if (!error && hadDate) window.Toast?.warning?.('Bilgiler kaydedildi; sigorta başlangıç tarihi için veritabanı güncellemesi bekleniyor.');
+            }
             if (error) throw error;
             if (typeof fetchSoforler === 'function') fetchSoforler();
             if (typeof fetchSoforMaaslar === 'function') fetchSoforMaaslar();
@@ -2582,8 +2599,11 @@ async function fetchSoforler(sirketFilter) {
             const srcHtml = (sofor.src_belgesi && sofor.src_belgesi !== 'Yok') ? `<span class="px-2 py-1 text-[9px] uppercase tracking-wider font-bold rounded bg-teal-500/10 text-teal-400 border border-teal-500/20 flex items-center gap-1"><i data-lucide="award" class="w-3 h-3"></i>${sofor.src_belgesi}</span>` : '';
 
             const companyName = sofor.sirket ? window.CompanyBranding.companyDisplayName(sofor.sirket) : 'Birim belirtilmemiş';
-            const personnelStatusClass = sofor.sigorta_durumu === 'SGK' ? 'badge-success' : (sofor.sigorta_durumu === 'Bağkur' ? 'badge-info' : 'badge-neutral');
-            const personnelStatusText = sofor.sigorta_durumu || 'Sigorta belirtilmemiş';
+            const hasLeft = Boolean(sofor.ayrilis_tarihi);
+            const personnelStatusClass = hasLeft ? 'badge-neutral' : (sofor.sigorta_durumu === 'SGK' ? 'badge-success' : (sofor.sigorta_durumu === 'Bağkur' ? 'badge-info' : 'badge-neutral'));
+            const personnelStatusText = hasLeft
+                ? `Ayrıldı · ${String(sofor.ayrilis_tarihi).slice(0, 10).split('-').reverse().join('.')}`
+                : (sofor.sigorta_durumu || 'Sigorta belirtilmemiş');
             const personnelSearch = [sofor.ad_soyad || '', sofor.telefon || '', sofor.tc_no || '', companyName, aracMap[sofor.id] || '', personnelStatusText, sofor.ehliyet_sinifi || '', sofor.src_belgesi || ''].join(' ');
             const assignmentStatus = aracMap[sofor.id] ? 'assigned' : 'unassigned';
             const insuranceFilter = ['SGK', 'Bağkur'].includes(sofor.sigorta_durumu) ? sofor.sigorta_durumu : 'other';
@@ -2615,6 +2635,8 @@ async function fetchSoforler(sirketFilter) {
             if (personnelBody) {
                 const personnelRow = document.createElement('tr');
                 personnelRow.dataset.personnelSearch = personnelSearch;
+                personnelRow.classList.add('cursor-pointer');
+                personnelRow.onclick = (event) => window.openSoforDetay(sofor.id, event);
                 personnelRow.innerHTML = `
                     <td><div class="personnel-identity"><span class="personnel-avatar">${initial}</span><div><strong>${sofor.ad_soyad || 'İsimsiz personel'}</strong><span>Şoför</span></div></div></td>
                     <td><span class="personnel-phone">${sofor.telefon || 'Belirtilmemiş'}</span></td>

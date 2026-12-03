@@ -33,6 +33,7 @@ const webFiles = [
   'plate-utils.js',
   'puantaj-import-shared.js',
   'arac-atama.js',
+  'personel-kart.js',
   'hakedis-calculations.js',
   'teklif-management.js',
   'fuel-analytics.js',
