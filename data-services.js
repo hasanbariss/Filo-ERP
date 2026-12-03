@@ -2287,6 +2287,7 @@ window.openAracDetay = async function(aracId) {
             return `<span class="px-2 py-0.5 bg-green-500/20 border border-green-500/30 text-green-400 text-[10px] font-bold rounded uppercase">${label}: ${fmt(d)}</span>`;
         };
 
+        const isTaseronArac = String(a.mulkiyet_durumu || '').toLocaleUpperCase('tr-TR') === 'TAŞERON';
         if (!overlay.isConnected) return;
         document.getElementById('arac-detay-plaka-header').textContent = a.plaka || 'Bilinmiyor';
         document.getElementById('arac-detay-body').innerHTML = `
@@ -2341,6 +2342,8 @@ window.openAracDetay = async function(aracId) {
                 <div class="h-16 bg-white/5 rounded-xl animate-pulse"></div>
             </div>
 
+            ${isTaseronArac ? '<div id="arac-hakedis-section" class="tk-vehicle"></div>' : ''}
+
             <div class="mt-4 border-t border-white/10 pt-4">
                 <div class="text-[10px] text-gray-500 uppercase tracking-widest mb-3 font-bold flex items-center gap-1.5">
                     <i data-lucide="book-open" class="w-3 h-3"></i> ARAÇ CARİ KARTI
@@ -2370,6 +2373,9 @@ window.openAracDetay = async function(aracId) {
         
         // Araç Cari Kartı (Bakım + Yakıt geçmişini) asenkron yükle
         window.loadAracCariKarti(aracId);
+
+        // Taşeron araç: ay ay hak ettiği, mazot ve net kazanç
+        if (isTaseronArac && window.TaseronKazanc) window.TaseronKazanc.renderVehicle(document.getElementById('arac-hakedis-section'), aracId);
 
         if (window.lucide) window.lucide.createIcons();
     } catch(e) {
@@ -2893,6 +2899,153 @@ async function fetchTaseronFinans() {
         const lastDayObj = new Date(parseInt(year), parseInt(month), 0);
         const endDate = `${year}-${month}-${String(lastDayObj.getDate()).padStart(2, '0')}`;
 
+        // 2-3. Hakediş özeti (puantaj × fiyat tanımı, yakıt) — ortak hesap
+        const { summary, aracMap } = await computeHakedisSummary(filterAy, ownerFilter);
+
+        let rows = Object.values(summary).sort((a,b) => a.plaka.localeCompare(b.plaka));
+
+        const plakaFilter = document.getElementById('taseron-finans-search')?.value?.toUpperCase();
+        if (plakaFilter) {
+            rows = rows.filter(r => r.plaka.toUpperCase().includes(plakaFilter) || (r.firma_adi || aracMap[r.arac_id]?.firma_adi || '').toUpperCase().includes(plakaFilter) || (r.sahip_bilgisi || '').toUpperCase().includes(plakaFilter));
+        }
+
+        tbody.innerHTML = '';
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6"><div class="progress-state"><i data-lucide="file-search"></i><strong>Seçilen kriterlere uygun hakediş kaydı bulunamadı.</strong><p>Filtreleri değiştirerek tekrar deneyin.</p></div></td></tr>';
+            const fmt = v => bfFormatTL(Number(v), 'tr-TR', { maximumFractionDigits: 0 });
+            const elBrut = document.getElementById('fin-kpi-brut'); if (elBrut) elBrut.textContent = fmt(0);
+            const elYakit = document.getElementById('fin-kpi-yakit'); if (elYakit) elYakit.textContent = fmt(0);
+            const elNet = document.getElementById('fin-kpi-net'); if (elNet) elNet.textContent = fmt(0);
+            if (window.lucide) window.lucide.createIcons();
+            return;
+        }
+
+        window._taseronCariData = summary;
+        window._taseronCariAy = filterAy;
+
+        // --- firma_adi'ne göre grupla ---
+        const firmaGroups = {};
+        rows.forEach(row => {
+            const firmaAdi = (aracMap[row.arac_id]?.firma_adi || '').trim();
+            const key = firmaAdi || row.plaka;
+            if (!firmaGroups[key]) {
+                firmaGroups[key] = { label: key, firma_adi: firmaAdi || null, plakaList: [], vardiya: 0, tek: 0, mesai: 0, brut: 0, yakit: 0 };
+            }
+            firmaGroups[key].plakaList.push(row);
+            firmaGroups[key].vardiya += row.vardiya;
+            firmaGroups[key].tek     += row.tek;
+            firmaGroups[key].mesai   += (row.mesai || 0);
+            firmaGroups[key].brut    += row.brut;
+            firmaGroups[key].yakit   += row.yakit;
+        });
+        let groupedRows = Object.values(firmaGroups);
+        const amountStatus = document.getElementById('filter-cari-hakedis-status')?.value || '';
+        if (amountStatus) {
+            groupedRows = groupedRows.filter(group => {
+                const net = group.brut - group.yakit;
+                if (amountStatus === 'positive') return net > 0;
+                if (amountStatus === 'negative') return net < 0;
+                return Math.abs(net) < 0.005;
+            });
+        }
+        const hakedisSort = document.getElementById('sort-cari-hakedis')?.value || 'net-desc';
+        const hakedisSorters = {
+            'net-desc': (a, b) => (b.brut - b.yakit) - (a.brut - a.yakit),
+            'gross-desc': (a, b) => b.brut - a.brut,
+            'fuel-desc': (a, b) => b.yakit - a.yakit,
+            'name-asc': (a, b) => a.label.localeCompare(b.label, 'tr')
+        };
+        groupedRows.sort(hakedisSorters[hakedisSort] || hakedisSorters['net-desc']);
+        const visibleCount = document.getElementById('hakedis-visible-count');
+        if (visibleCount) visibleCount.textContent = groupedRows.length;
+
+        if (groupedRows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6"><div class="progress-state"><i data-lucide="file-search"></i><strong>Filtreye uygun cari hakediş bulunamadı.</strong><p>Tutar filtresini veya arama ölçütünü değiştirin.</p></div></td></tr>';
+            if (window.lucide) window.lucide.createIcons();
+            return;
+        }
+
+        let totalVardiya=0, totalTek=0, totalMesai=0, totalBrut=0, totalYakit=0, totalNet=0;
+        const rowsFragment = document.createDocumentFragment();
+
+        groupedRows.forEach(group => {
+            const net = group.brut - group.yakit;
+            totalVardiya += group.vardiya;
+            totalTek     += group.tek;
+            totalMesai   += group.mesai;
+            totalBrut    += group.brut;
+            totalYakit   += group.yakit;
+            totalNet     += net;
+
+            const isSingle = group.plakaList.length === 1 && !group.firma_adi;
+
+            const plakaHTML = group.plakaList.map(r =>
+                `<span onclick="event.stopPropagation(); window.openCariHakedisDetay('${r.arac_id}')"
+                       class="hakedis-plate-chip"
+                       title="${r.plaka} — Cari Kartı Aç">${r.plaka}</span>`
+            ).join('');
+
+            const tr = document.createElement('tr');
+            tr.className = `hakedis-ledger-row${isSingle ? ' is-interactive' : ''}`;
+            if (isSingle) tr.onclick = () => window.openCariHakedisDetay(group.plakaList[0].arac_id);
+
+            tr.innerHTML = `
+                <td class="cari-card-identity" data-label="Cari / Firma">
+                    <div class="cari-card-name">${group.label}</div>
+                    ${!isSingle ? `<div class="cari-card-plates">${plakaHTML}</div>` : '<span class="cari-card-context">Tek araç · detaya açılabilir</span>'}
+                </td>
+                <td class="cari-card-services" data-label="Seferler">
+                    <div class="work-summary-line">
+                        <span class="work-summary-item"><strong>${group.vardiya}</strong><span>Vardiya</span></span>
+                        <span class="work-summary-item"><strong>${group.tek}</strong><span>Tek</span></span>
+                        <span class="work-summary-item"><strong>${group.mesai}</strong><span>Mesai</span></span>
+                    </div>
+                </td>
+                <td class="cari-card-money is-gross" data-label="Brüt Hizmet"><strong>${bfFormatTL(group.brut, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
+                <td class="cari-card-money is-deduction" data-label="Yakıt Kesintisi"><strong>-${bfFormatTL(group.yakit, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
+                <td class="cari-card-money cari-card-net${net < 0 ? ' is-negative' : ''}" data-label="Net Hakediş"><strong>${bfFormatTL(net, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
+                <td class="cari-card-detail" data-label="Detaylar">
+                    ${isSingle ? '<span class="hakedis-detail-action">İncele <i data-lucide="arrow-up-right"></i></span>' : `<span class="cari-card-count">${group.plakaList.length} araç</span>`}
+                </td>
+            `;
+            rowsFragment.appendChild(tr);
+        });
+        
+        const tfoot = document.createElement('tr');
+        tfoot.className = "hakedis-ledger-total";
+        tfoot.innerHTML = `
+            <td data-label="Toplam"><span>Seçili dönem</span><strong>GENEL TOPLAM</strong></td>
+            <td data-label="Seferler"><span>${totalVardiya} Vardiya · ${totalTek} Tek · ${totalMesai} Mesai</span></td>
+            <td data-label="Brüt"><span>Brüt</span><strong>${bfFormatTL(totalBrut, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
+            <td data-label="Yakıt"><span>Yakıt</span><strong>-${bfFormatTL(totalYakit, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
+            <td data-label="Net"><span>Net Hakediş</span><strong class="${totalNet < 0 ? 'is-negative' : ''}">${bfFormatTL(totalNet, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
+            <td class="cari-card-detail"></td>
+        `;
+        rowsFragment.appendChild(tfoot);
+        tbody.appendChild(rowsFragment);
+        
+        const fmt = v => bfFormatTL(Number(v), 'tr-TR', { maximumFractionDigits: 0 });
+        const elBrut = document.getElementById('fin-kpi-brut'); if (elBrut) elBrut.textContent = fmt(totalBrut);
+        const elYakit = document.getElementById('fin-kpi-yakit'); if (elYakit) elYakit.textContent = fmt(totalYakit);
+        const elNet = document.getElementById('fin-kpi-net'); if (elNet) elNet.textContent = fmt(totalNet);
+        if (window.lucide) window.lucide.createIcons();
+
+    } catch (e) {
+        console.error("fetchTaseronFinans error:", e);
+        if(tbody) tbody.innerHTML = `<tr><td colspan="6"><div class="progress-state is-error"><i data-lucide="triangle-alert"></i><strong>Hakedişler yüklenemedi</strong><p>Veriler yüklenirken bir hata oluştu.</p></div></td></tr>`;
+        if (window.lucide) window.lucide.createIcons();
+    }
+}
+
+// Seçili ayın araç bazlı hakediş özeti: brüt hizmet (puantaj × fiyat tanımı,
+// dönem düzeltmeleriyle) ve yakıt. Hakediş ekranı ve taşeron kazanç görünümü
+// aynı hesabı kullanır.
+async function computeHakedisSummary(filterAy, ownerFilter) {
+        const [year, month] = filterAy.split('-');
+        const startDate = `${year}-${month}-01`;
+        const lastDayObj = new Date(parseInt(year), parseInt(month), 0);
+        const endDate = `${year}-${month}-${String(lastDayObj.getDate()).padStart(2, '0')}`;
+
         // 2. Data Fetching (Paginated) — birbirinden bağımsız sorgular paralel çalışır.
         const fetchPuantaj = () => fetchPagedRows((from, to) => window.supabaseClient
             .from('musteri_servis_puantaj')
@@ -3117,140 +3270,9 @@ async function fetchTaseronFinans() {
             row.mesai = totalMesai;
         });
 
-        let rows = Object.values(summary).sort((a,b) => a.plaka.localeCompare(b.plaka));
-
-        const plakaFilter = document.getElementById('taseron-finans-search')?.value?.toUpperCase();
-        if (plakaFilter) {
-            rows = rows.filter(r => r.plaka.toUpperCase().includes(plakaFilter) || (r.firma_adi || aracMap[r.arac_id]?.firma_adi || '').toUpperCase().includes(plakaFilter) || (r.sahip_bilgisi || '').toUpperCase().includes(plakaFilter));
-        }
-
-        tbody.innerHTML = '';
-        if (rows.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6"><div class="progress-state"><i data-lucide="file-search"></i><strong>Seçilen kriterlere uygun hakediş kaydı bulunamadı.</strong><p>Filtreleri değiştirerek tekrar deneyin.</p></div></td></tr>';
-            const fmt = v => bfFormatTL(Number(v), 'tr-TR', { maximumFractionDigits: 0 });
-            const elBrut = document.getElementById('fin-kpi-brut'); if (elBrut) elBrut.textContent = fmt(0);
-            const elYakit = document.getElementById('fin-kpi-yakit'); if (elYakit) elYakit.textContent = fmt(0);
-            const elNet = document.getElementById('fin-kpi-net'); if (elNet) elNet.textContent = fmt(0);
-            if (window.lucide) window.lucide.createIcons();
-            return;
-        }
-
-        window._taseronCariData = summary;
-        window._taseronCariAy = filterAy;
-
-        // --- firma_adi'ne göre grupla ---
-        const firmaGroups = {};
-        rows.forEach(row => {
-            const firmaAdi = (aracMap[row.arac_id]?.firma_adi || '').trim();
-            const key = firmaAdi || row.plaka;
-            if (!firmaGroups[key]) {
-                firmaGroups[key] = { label: key, firma_adi: firmaAdi || null, plakaList: [], vardiya: 0, tek: 0, mesai: 0, brut: 0, yakit: 0 };
-            }
-            firmaGroups[key].plakaList.push(row);
-            firmaGroups[key].vardiya += row.vardiya;
-            firmaGroups[key].tek     += row.tek;
-            firmaGroups[key].mesai   += (row.mesai || 0);
-            firmaGroups[key].brut    += row.brut;
-            firmaGroups[key].yakit   += row.yakit;
-        });
-        let groupedRows = Object.values(firmaGroups);
-        const amountStatus = document.getElementById('filter-cari-hakedis-status')?.value || '';
-        if (amountStatus) {
-            groupedRows = groupedRows.filter(group => {
-                const net = group.brut - group.yakit;
-                if (amountStatus === 'positive') return net > 0;
-                if (amountStatus === 'negative') return net < 0;
-                return Math.abs(net) < 0.005;
-            });
-        }
-        const hakedisSort = document.getElementById('sort-cari-hakedis')?.value || 'net-desc';
-        const hakedisSorters = {
-            'net-desc': (a, b) => (b.brut - b.yakit) - (a.brut - a.yakit),
-            'gross-desc': (a, b) => b.brut - a.brut,
-            'fuel-desc': (a, b) => b.yakit - a.yakit,
-            'name-asc': (a, b) => a.label.localeCompare(b.label, 'tr')
-        };
-        groupedRows.sort(hakedisSorters[hakedisSort] || hakedisSorters['net-desc']);
-        const visibleCount = document.getElementById('hakedis-visible-count');
-        if (visibleCount) visibleCount.textContent = groupedRows.length;
-
-        if (groupedRows.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6"><div class="progress-state"><i data-lucide="file-search"></i><strong>Filtreye uygun cari hakediş bulunamadı.</strong><p>Tutar filtresini veya arama ölçütünü değiştirin.</p></div></td></tr>';
-            if (window.lucide) window.lucide.createIcons();
-            return;
-        }
-
-        let totalVardiya=0, totalTek=0, totalMesai=0, totalBrut=0, totalYakit=0, totalNet=0;
-        const rowsFragment = document.createDocumentFragment();
-
-        groupedRows.forEach(group => {
-            const net = group.brut - group.yakit;
-            totalVardiya += group.vardiya;
-            totalTek     += group.tek;
-            totalMesai   += group.mesai;
-            totalBrut    += group.brut;
-            totalYakit   += group.yakit;
-            totalNet     += net;
-
-            const isSingle = group.plakaList.length === 1 && !group.firma_adi;
-
-            const plakaHTML = group.plakaList.map(r =>
-                `<span onclick="event.stopPropagation(); window.openCariHakedisDetay('${r.arac_id}')"
-                       class="hakedis-plate-chip"
-                       title="${r.plaka} — Cari Kartı Aç">${r.plaka}</span>`
-            ).join('');
-
-            const tr = document.createElement('tr');
-            tr.className = `hakedis-ledger-row${isSingle ? ' is-interactive' : ''}`;
-            if (isSingle) tr.onclick = () => window.openCariHakedisDetay(group.plakaList[0].arac_id);
-
-            tr.innerHTML = `
-                <td class="cari-card-identity" data-label="Cari / Firma">
-                    <div class="cari-card-name">${group.label}</div>
-                    ${!isSingle ? `<div class="cari-card-plates">${plakaHTML}</div>` : '<span class="cari-card-context">Tek araç · detaya açılabilir</span>'}
-                </td>
-                <td class="cari-card-services" data-label="Seferler">
-                    <div class="work-summary-line">
-                        <span class="work-summary-item"><strong>${group.vardiya}</strong><span>Vardiya</span></span>
-                        <span class="work-summary-item"><strong>${group.tek}</strong><span>Tek</span></span>
-                        <span class="work-summary-item"><strong>${group.mesai}</strong><span>Mesai</span></span>
-                    </div>
-                </td>
-                <td class="cari-card-money is-gross" data-label="Brüt Hizmet"><strong>${bfFormatTL(group.brut, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
-                <td class="cari-card-money is-deduction" data-label="Yakıt Kesintisi"><strong>-${bfFormatTL(group.yakit, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
-                <td class="cari-card-money cari-card-net${net < 0 ? ' is-negative' : ''}" data-label="Net Hakediş"><strong>${bfFormatTL(net, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
-                <td class="cari-card-detail" data-label="Detaylar">
-                    ${isSingle ? '<span class="hakedis-detail-action">İncele <i data-lucide="arrow-up-right"></i></span>' : `<span class="cari-card-count">${group.plakaList.length} araç</span>`}
-                </td>
-            `;
-            rowsFragment.appendChild(tr);
-        });
-        
-        const tfoot = document.createElement('tr');
-        tfoot.className = "hakedis-ledger-total";
-        tfoot.innerHTML = `
-            <td data-label="Toplam"><span>Seçili dönem</span><strong>GENEL TOPLAM</strong></td>
-            <td data-label="Seferler"><span>${totalVardiya} Vardiya · ${totalTek} Tek · ${totalMesai} Mesai</span></td>
-            <td data-label="Brüt"><span>Brüt</span><strong>${bfFormatTL(totalBrut, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
-            <td data-label="Yakıt"><span>Yakıt</span><strong>-${bfFormatTL(totalYakit, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
-            <td data-label="Net"><span>Net Hakediş</span><strong class="${totalNet < 0 ? 'is-negative' : ''}">${bfFormatTL(totalNet, 'tr-TR', {minimumFractionDigits:2})}</strong></td>
-            <td class="cari-card-detail"></td>
-        `;
-        rowsFragment.appendChild(tfoot);
-        tbody.appendChild(rowsFragment);
-        
-        const fmt = v => bfFormatTL(Number(v), 'tr-TR', { maximumFractionDigits: 0 });
-        const elBrut = document.getElementById('fin-kpi-brut'); if (elBrut) elBrut.textContent = fmt(totalBrut);
-        const elYakit = document.getElementById('fin-kpi-yakit'); if (elYakit) elYakit.textContent = fmt(totalYakit);
-        const elNet = document.getElementById('fin-kpi-net'); if (elNet) elNet.textContent = fmt(totalNet);
-        if (window.lucide) window.lucide.createIcons();
-
-    } catch (e) {
-        console.error("fetchTaseronFinans error:", e);
-        if(tbody) tbody.innerHTML = `<tr><td colspan="6"><div class="progress-state is-error"><i data-lucide="triangle-alert"></i><strong>Hakedişler yüklenemedi</strong><p>Veriler yüklenirken bir hata oluştu.</p></div></td></tr>`;
-        if (window.lucide) window.lucide.createIcons();
-    }
+        return { summary, aracMap };
 }
+window.computeHakedisSummary = computeHakedisSummary;
 
 async function fetchTaseronAylikRapor() {
     const tbody = document.getElementById('taseron-rapor-tbody');

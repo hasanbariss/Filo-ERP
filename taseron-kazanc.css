@@ -1,0 +1,99 @@
+/* Baris.Flow — Taşeron kazanç görünümü (Cariler > Taşeronlar, taşeron araç kartı) */
+.tk-host, .tk-vehicle {
+    --tk-blue: #3B82F6; --tk-amber: #F59E0B; --tk-green: #10B981; --tk-red: #EF4444; --tk-violet: #8B5CF6;
+    --tk-surface: var(--u-surface, #fff);
+    --tk-border: var(--u-border, #e5e7eb);
+    --tk-soft: var(--u-soft, #f3f4f6);
+    --tk-text: var(--u-text, #111827);
+    --tk-text-2: var(--u-text-2, #4b5563);
+    --tk-muted: var(--u-muted, #6b7280);
+    color: var(--tk-text);
+}
+
+/* Üst çubuk */
+.tk-toolbar { display: flex; flex-wrap: wrap; align-items: center; margin: 18px 0 16px; gap: 10px; }
+.tk-toolbar > div { flex: 1 1 260px; min-width: 0; }
+.tk-toolbar h3 { margin: 0; color: var(--tk-text); font-size: 18px; font-weight: 750; }
+.tk-toolbar p { margin: 2px 0 0; color: var(--tk-muted); font-size: 13px; }
+.tk-search { position: relative; flex: 0 1 260px; }
+.tk-search svg { position: absolute; top: 50%; left: 12px; width: 16px; height: 16px; color: var(--tk-muted); transform: translateY(-50%); pointer-events: none; }
+.tk-search input { width: 100%; height: 40px; padding: 0 12px 0 36px; border: 1px solid var(--tk-border); border-radius: 10px; color: var(--tk-text); background: var(--tk-surface); font-size: 14px; }
+.tk-toolbar select, .tk-head select { height: 40px; padding: 0 12px; border: 1px solid var(--tk-border); border-radius: 10px; color: var(--tk-text); background-color: var(--tk-surface); font-size: 14px; font-weight: 600; }
+
+/* Özet kartları */
+.tk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 16px; gap: 12px; }
+.tk-stats > div {
+    --acc: var(--tk-blue);
+    position: relative;
+    display: grid;
+    padding: 16px 16px 16px 20px;
+    gap: 4px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--tk-border));
+    border-radius: 16px;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--acc) 13%, var(--tk-surface)) 0%, var(--tk-surface) 65%);
+}
+.tk-stats > div::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--acc); }
+.tk-stats > [data-tone="amber"] { --acc: var(--tk-amber); }
+.tk-stats > [data-tone="green"] { --acc: var(--tk-green); }
+.tk-stats > [data-tone="red"] { --acc: var(--tk-red); }
+.tk-stats > [data-tone="violet"] { --acc: var(--tk-violet); }
+.tk-stats span { color: var(--tk-text-2); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.tk-stats strong { color: var(--tk-text); font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.tk-stats > [data-tone="green"] strong { color: color-mix(in srgb, var(--tk-green) 75%, var(--tk-text)); }
+.tk-stats > [data-tone="red"] strong { color: color-mix(in srgb, var(--tk-red) 80%, var(--tk-text)); }
+
+/* Paneller ve tablolar */
+.tk-panel { margin-bottom: 16px; overflow: hidden; border: 1px solid var(--tk-border); border-radius: 16px; background: var(--tk-surface); box-shadow: var(--u-shadow-xs, none); }
+.tk-panel-head { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 18px; gap: 12px; border-bottom: 1px solid var(--tk-border); }
+.tk-panel-head h3 { margin: 0; color: var(--tk-text); font-size: 16px; font-weight: 700; }
+.tk-panel-head span { color: var(--tk-muted); font-size: 12.5px; }
+.tk-table-wrap { max-width: 100%; overflow-x: auto; }
+.tk-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tk-table th { padding: 10px 16px; border-bottom: 1px solid var(--tk-border); color: var(--tk-muted); background: var(--tk-soft); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.tk-table td { padding: 11px 16px; border-bottom: 1px solid var(--tk-border); color: var(--tk-text-2); font-size: 14px; vertical-align: middle; }
+.tk-table td strong { color: var(--tk-text); font-weight: 650; }
+.tk-table td small { display: block; margin-top: 2px; color: var(--tk-muted); font-size: 12px; }
+.tk-table .is-num { text-align: right; white-space: nowrap; }
+.tk-table tbody tr:last-child td { border-bottom: 0; }
+.tk-table tr.is-empty td { color: var(--tk-muted); }
+.tk-table tfoot td { border-top: 1px solid var(--tk-border); border-bottom: 0; color: var(--tk-text); background: var(--tk-soft); font-weight: 750; }
+.tk-net { color: color-mix(in srgb, var(--tk-green) 75%, var(--tk-text)) !important; font-weight: 750; }
+.tk-net.is-negative { color: color-mix(in srgb, var(--tk-red) 80%, var(--tk-text)) !important; }
+
+/* Kıyas çubukları */
+.tk-bar { --acc: var(--tk-blue); display: block; width: 110px; height: 5px; margin: 6px 0 0 auto; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--acc) 14%, var(--tk-soft)); }
+.tk-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--acc); }
+.tk-bar.is-yakit { --acc: var(--tk-amber); }
+.tk-bar.is-net { --acc: var(--tk-green); }
+.tk-bar.is-net.is-negative { --acc: var(--tk-red); }
+
+/* Firma satırları */
+.tk-firms tr.tk-group { cursor: pointer; transition: background .15s ease; }
+.tk-firms tr.tk-group:hover { background: color-mix(in srgb, var(--u-primary, #EA580C) 4%, var(--tk-surface)); }
+.tk-firms tr.tk-group.is-open { background: var(--tk-soft); }
+.tk-caret { display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-right: 2px solid var(--tk-muted); border-bottom: 2px solid var(--tk-muted); transform: rotate(-45deg); transition: transform .15s ease; }
+.tk-group.is-open .tk-caret { transform: rotate(45deg); }
+.tk-plates { display: flex; flex-wrap: wrap; margin-top: 6px; gap: 4px; }
+.tk-plate { padding: 2px 8px; border: 1px solid var(--u-border-strong, var(--tk-border)); border-radius: 6px; color: var(--tk-text); background: var(--tk-surface); font-size: 12px; font-weight: 700; letter-spacing: .03em; cursor: pointer; }
+.tk-plate:hover { border-color: var(--u-primary, #EA580C); color: var(--u-primary, #EA580C); }
+.tk-detail > td { padding: 0 0 0 34px !important; background: var(--tk-soft); }
+.tk-detail .tk-table { background: var(--tk-surface); }
+.tk-detail .tk-table th { background: var(--tk-surface); }
+
+.tk-state { display: flex; align-items: center; justify-content: center; padding: 28px 16px; gap: 10px; color: var(--tk-muted); font-size: 14px; }
+.tk-state.is-error { color: var(--u-danger-text, #dc2626); }
+
+/* Araç kartındaki Hakediş sekmesi */
+.tk-vehicle .tk-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 12px; }
+.tk-vehicle .tk-head h4 { margin: 0; color: var(--tk-text); font-size: 16px; font-weight: 750; }
+.tk-vehicle .tk-head p { margin: 2px 0 0; color: var(--tk-muted); font-size: 12.5px; }
+.tk-vehicle .tk-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tk-vehicle .tk-stats strong { font-size: 19px; }
+.tk-vehicle .tk-table-wrap { overflow: hidden; border: 1px solid var(--tk-border); border-radius: 14px; }
+.tk-vehicle .tk-bar { width: 80px; }
+
+@media (max-width: 640px) {
+    .tk-vehicle .tk-stats { grid-template-columns: 1fr; }
+    .tk-bar { display: none; }
+}

@@ -137,6 +137,7 @@
 <link rel="stylesheet" href="bf-unified.css?v=1.2.2">
 <link rel="stylesheet" href="bf-fuel.css?v=1.0.0">
 <link rel="stylesheet" href="bf-factory.css?v=1.0.0">
+<link rel="stylesheet" href="taseron-kazanc.css?v=1.0.0">
 </head>
 
 <body class="bf-app">
@@ -1892,11 +1893,23 @@
                             class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all"><i data-lucide="shield-check" class="bf-cm-tab-icon"></i>Sigorta &amp; Kasko</button>
                         <button id="tab-taksitler" onclick="switchTab('cari', 'taksitler', this)"
                             class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all"><i data-lucide="calendar-clock" class="bf-cm-tab-icon"></i>Ödeme Planı</button>
+                        <button id="tab-taseron-kazanc" onclick="switchTab('cari', 'taseron-kazanc', this); window.TaseronKazanc && window.TaseronKazanc.open()"
+                            class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all"><i data-lucide="handshake" class="bf-cm-tab-icon"></i>Taşeronlar</button>
                         <button id="tab-kredi-kartlari" onclick="switchTab('cari', 'kredi-kartlari', this)"
                             class="px-5 py-2 text-sm font-bold rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-all"><i data-lucide="credit-card" class="bf-cm-tab-icon"></i>Kredi Kartları</button>
                     </div>
 
                     <!-- Cari Kartlar -->
+                    <div id="content-taseron-kazanc" class="hidden tk-host">
+                        <div class="tk-toolbar">
+                            <div><h3>Taşeron kazançları</h3><p>Hak ettiği, aldığı mazot ve net kazanç · Hakediş ekranıyla aynı hesap</p></div>
+                            <label class="tk-search"><i data-lucide="search" aria-hidden="true"></i><input type="search" id="tk-search" placeholder="Firma veya plaka ara" autocomplete="off"></label>
+                            <select id="tk-period" aria-label="Dönem"><option value="1">Bu ay</option><option value="3">Son 3 ay</option><option value="6" selected>Son 6 ay</option><option value="12">Son 12 ay</option><option value="year">Bu yıl</option></select>
+                            <button type="button" class="btn-icon" data-tk-refresh title="Yenile" aria-label="Taşeron kazançlarını yenile"><i data-lucide="refresh-cw" aria-hidden="true"></i></button>
+                        </div>
+                        <div id="tk-cari-body"></div>
+                    </div>
+
                     <div id="content-cariler" class="block cari-list-content receivables-content">
                         <div class="receivables-toolbar">
                             <label class="erp-filter-search" for="cari-filter-search">
@@ -2955,9 +2968,9 @@
 <script defer src="teklif-management.js"></script>
 <script defer src="fuel-analytics.js?v=2.0.4"></script>
 <script defer src="report-analytics.js?v=2.0.4"></script>
-<script defer src="interface-polish.js?v=2.0.0"></script>
+<script defer src="interface-polish.js?v=2.0.1"></script>
 <script defer src="vehicle-deletion.js?v=1.0.0"></script>
-<script defer src="data-services.js?v=2.0.40"></script>
+<script defer src="data-services.js?v=2.0.41"></script>
 <script defer src="arac-atama.js?v=1.0.1"></script>
 <script defer src="personel-kart.js?v=1.0.0"></script>
 <script defer src="cari-kart.js?v=1.0.3"></script>
@@ -2972,6 +2985,7 @@
 <script defer src="maintenance-planner.js?v=1.0.0"></script>
 <script defer src="maintenance-workspace.js?v=1.0.0"></script>
 <script defer src="cari-merkezi.js?v=1.0.2"></script>
+<script defer src="taseron-kazanc.js?v=1.0.0"></script>
 <script defer src="fleet-scope.js?v=1.0.2"></script>
 <script defer src="fleet-bulk-edit.js?v=1.0.2"></script>
 

@@ -37,6 +37,8 @@ const webFiles = [
   'cari-kart.js',
   'cari-merkezi.js',
   'cari-merkezi.css',
+  'taseron-kazanc.js',
+  'taseron-kazanc.css',
   'bf-unified.css',
   'bf-fuel.css',
   'bf-factory.css',

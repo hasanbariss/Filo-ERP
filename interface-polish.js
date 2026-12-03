@@ -51,11 +51,20 @@
       body.querySelector("#arac-cari-section")?.parentElement,
     ];
     if ([...general, ...history].some((node) => !node)) return;
+    const groups = [general, history];
+    const names = ["Genel bilgiler", "Finans ve geçmiş"];
+    // Taşeron araçlarda ayrı "Hakediş" sekmesi; kart bu sekmeyle açılır.
+    const hakedis = body.querySelector("#arac-hakedis-section");
+    if (hakedis) {
+      groups.push([hakedis]);
+      names.push("Hakediş");
+    }
+    const last = groups.length - 1;
     const bar = document.createElement("div");
     bar.className = "detail-tabs";
     bar.setAttribute("role", "tablist");
     bar.setAttribute("aria-label", "Araç detay bölümleri");
-    const panels = [general, history].map((nodes, index) => {
+    const panels = groups.map((nodes, index) => {
       const panel = document.createElement("section");
       panel.id = "vehicle-drawer-panel-" + index;
       panel.setAttribute("role", "tabpanel");
@@ -73,7 +82,7 @@
         bar.children[i].tabIndex = i === index ? 0 : -1;
       });
     }
-    ["Genel bilgiler", "Finans ve geçmiş"].forEach((name, index) => {
+    names.forEach((name, index) => {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = name;
@@ -84,8 +93,9 @@
       button.onkeydown = (event) => {
         if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
           event.preventDefault();
+          const step = event.key === "ArrowLeft" ? -1 : 1;
           const target =
-            event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - index;
+            event.key === "Home" ? 0 : event.key === "End" ? last : (index + step + groups.length) % groups.length;
           select(target);
           bar.children[target].focus();
         }
@@ -93,7 +103,7 @@
       bar.append(button);
     });
     body.prepend(bar);
-    select(0);
+    select(hakedis ? last : 0);
   };
   window.prepareHakedisPanel = function (overlay) {
     if (overlay.querySelector(".hakedis-section-nav")) return;
