@@ -39,6 +39,8 @@ const webFiles = [
   'cari-merkezi.css',
   'taseron-kazanc.js',
   'taseron-kazanc.css',
+  'fiyat-analizi.js',
+  'fiyat-analizi.css',
   'bf-unified.css',
   'bf-fuel.css',
   'bf-factory.css',

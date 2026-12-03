@@ -1,0 +1,104 @@
+/* Baris.Flow — Fiyat Analizi (fabrika fabrika özmal / taşeron fiyat karşılaştırması) */
+.fa-module {
+    --fa-blue: #3B82F6; --fa-amber: #F59E0B; --fa-green: #10B981; --fa-violet: #8B5CF6; --fa-teal: #14B8A6;
+    --fa-surface: var(--u-surface, #fff);
+    --fa-border: var(--u-border, #e5e7eb);
+    --fa-soft: var(--u-soft, #f3f4f6);
+    --fa-text: var(--u-text, #111827);
+    --fa-text-2: var(--u-text-2, #4b5563);
+    --fa-muted: var(--u-muted, #6b7280);
+    color: var(--fa-text);
+}
+
+/* Filtre çubuğu */
+.fa-toolbar { display: flex; flex-wrap: wrap; align-items: center; margin: 4px 0 16px; gap: 10px; }
+.fa-toolbar input[type="month"],
+.fa-toolbar select { height: 40px; padding: 0 12px; border: 1px solid var(--fa-border); border-radius: 10px; color: var(--fa-text); background-color: var(--fa-surface); font-size: 14px; font-weight: 600; color-scheme: light dark; }
+.fa-toolbar select { min-width: 200px; max-width: 280px; }
+.fa-seg { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--fa-border); border-radius: 11px; background: var(--fa-soft); }
+.fa-seg button,
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) .fa-seg button { min-height: 0 !important; padding: 7px 14px !important; border: 0 !important; border-radius: 8px !important; color: var(--fa-text-2) !important; background: transparent !important; box-shadow: none !important; font-size: 13px !important; font-weight: 650 !important; cursor: pointer; }
+.fa-seg button.is-active,
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) .fa-seg button.is-active { color: var(--fa-text) !important; background: var(--fa-surface) !important; box-shadow: 0 1px 3px rgba(0,0,0,.12) !important; }
+.fa-search { position: relative; flex: 1 1 200px; max-width: 300px; }
+.fa-search svg { position: absolute; top: 50%; left: 12px; width: 16px; height: 16px; color: var(--fa-muted); transform: translateY(-50%); pointer-events: none; }
+.fa-search input { width: 100%; height: 40px; padding: 0 12px 0 36px !important; border: 1px solid var(--fa-border); border-radius: 10px; color: var(--fa-text); background: var(--fa-surface); font-size: 14px; }
+.fa-icon-btn,
+body.bf-app:not(#u-a):not(#u-b):not(#u-c) .fa-icon-btn { display: inline-grid !important; width: 40px; height: 40px; min-height: 0 !important; padding: 0 !important; place-items: center; border: 1px solid var(--fa-border) !important; border-radius: 10px !important; color: var(--fa-text-2) !important; background: var(--fa-surface) !important; box-shadow: none !important; cursor: pointer; }
+.fa-icon-btn svg { width: 16px; height: 16px; }
+
+/* Özet kartları */
+.fa-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 16px; gap: 12px; }
+.fa-stats > div {
+    --acc: var(--fa-blue);
+    position: relative; display: grid; padding: 16px 16px 16px 20px; gap: 4px; overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--fa-border)); border-radius: 16px;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--acc) 13%, var(--fa-surface)) 0%, var(--fa-surface) 65%);
+}
+.fa-stats > div::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--acc); }
+.fa-stats > [data-tone="amber"] { --acc: var(--fa-amber); }
+.fa-stats > [data-tone="green"] { --acc: var(--fa-green); }
+.fa-stats > [data-tone="violet"] { --acc: var(--fa-violet); }
+.fa-stats span { color: var(--fa-text-2); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.fa-stats strong { color: var(--fa-text); font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.fa-stats small { color: var(--fa-muted); font-size: 12px; }
+
+/* Fabrika paneli */
+.fa-panel { margin-bottom: 16px; overflow: hidden; border: 1px solid var(--fa-border); border-radius: 16px; background: var(--fa-surface); box-shadow: var(--u-shadow-xs, none); }
+.fa-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 14px 18px; gap: 12px 20px; border-bottom: 1px solid var(--fa-border); }
+.fa-panel-head h3 { margin: 0; color: var(--fa-text); font-size: 16px; font-weight: 750; }
+.fa-panel-head p { margin: 2px 0 0; color: var(--fa-muted); font-size: 12.5px; }
+.fa-region { margin-left: 6px; padding: 2px 8px; border-radius: 999px; color: var(--fa-text-2); background: var(--fa-soft); font-size: 11.5px; font-weight: 700; vertical-align: 2px; }
+.fa-compare { display: flex; flex-wrap: wrap; gap: 8px; }
+.fa-compare > div { display: grid; padding: 6px 12px; gap: 1px; border: 1px solid var(--fa-border); border-radius: 10px; background: var(--fa-soft); }
+.fa-compare > .is-ozmal { border-color: color-mix(in srgb, var(--fa-blue) 35%, var(--fa-border)); background: color-mix(in srgb, var(--fa-blue) 9%, var(--fa-surface)); }
+.fa-compare > .is-taseron { border-color: color-mix(in srgb, var(--fa-violet) 35%, var(--fa-border)); background: color-mix(in srgb, var(--fa-violet) 9%, var(--fa-surface)); }
+.fa-compare span { color: var(--fa-muted); font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.fa-compare strong { color: var(--fa-text); font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; }
+
+/* Tablo */
+.fa-table-wrap { max-width: 100%; overflow-x: auto; }
+.fa-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fa-table th { padding: 10px 14px; border-bottom: 1px solid var(--fa-border); color: var(--fa-muted); background: var(--fa-soft); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.fa-table td { padding: 10px 14px; border-bottom: 1px solid var(--fa-border); color: var(--fa-text-2); font-size: 14px; vertical-align: middle; }
+.fa-table td strong { color: var(--fa-text); font-weight: 650; }
+.fa-table td small { display: block; margin-top: 1px; color: var(--fa-muted); font-size: 12px; }
+.fa-table .is-num { text-align: right; white-space: nowrap; }
+.fa-table tbody tr:last-child td { border-bottom: 0; }
+.fa-table .fa-empty { color: var(--fa-muted); }
+.fa-row { cursor: pointer; transition: background .15s ease; }
+.fa-row:hover { background: color-mix(in srgb, var(--u-primary, #EA580C) 4%, var(--fa-surface)); }
+.fa-row.is-open { background: var(--fa-soft); }
+.fa-row:focus-visible { outline: 2px solid var(--u-primary, #EA580C); outline-offset: -2px; }
+.fa-caret { display: inline-block; width: 7px; height: 7px; margin-right: 10px; border-right: 2px solid var(--fa-muted); border-bottom: 2px solid var(--fa-muted); transform: rotate(-45deg); transition: transform .15s ease; }
+.fa-row.is-open .fa-caret { transform: rotate(45deg); }
+.fa-plate { letter-spacing: .02em; white-space: nowrap; }
+.fa-owner-name { max-width: 220px; overflow: hidden; font-size: 13px !important; text-overflow: ellipsis; white-space: nowrap; }
+.fa-owner { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 750; vertical-align: 1px; }
+.fa-owner.is-ozmal { color: color-mix(in srgb, var(--fa-blue) 80%, var(--fa-text)); background: color-mix(in srgb, var(--fa-blue) 14%, transparent); }
+.fa-owner.is-taseron { color: color-mix(in srgb, var(--fa-violet) 80%, var(--fa-text)); background: color-mix(in srgb, var(--fa-violet) 14%, transparent); }
+.fa-owner.is-other { color: var(--fa-text-2); background: var(--fa-soft); }
+.fa-diff { display: inline-block; padding: 3px 8px; border-radius: 7px; font-size: 12.5px; font-weight: 750; white-space: nowrap; }
+.fa-diff.is-up { color: color-mix(in srgb, var(--fa-amber) 70%, var(--fa-text)); background: color-mix(in srgb, var(--fa-amber) 15%, transparent); }
+.fa-diff.is-down { color: color-mix(in srgb, var(--fa-blue) 75%, var(--fa-text)); background: color-mix(in srgb, var(--fa-blue) 13%, transparent); }
+.fa-diff.is-even { color: color-mix(in srgb, var(--fa-green) 75%, var(--fa-text)); background: color-mix(in srgb, var(--fa-green) 13%, transparent); }
+.fa-diff.is-none { color: var(--fa-muted); }
+
+/* Ay ay geçmiş */
+.fa-detail > td { padding: 0 14px 14px 38px !important; background: var(--fa-soft); }
+.fa-history-head { padding: 10px 0 8px; color: var(--fa-text-2); font-size: 13px; }
+.fa-history-head b { color: var(--fa-text); }
+.fa-history { overflow: hidden; border: 1px solid var(--fa-border); border-radius: 12px; border-collapse: separate; border-spacing: 0; background: var(--fa-surface); }
+.fa-history th { background: var(--fa-surface); }
+.fa-history tr.is-empty td { color: var(--fa-muted); font-size: 13px; }
+.fa-history tfoot td { border-top: 1px solid var(--fa-border); border-bottom: 0; color: var(--fa-text); background: var(--fa-soft); font-weight: 750; }
+.fa-history td.is-changed strong { color: color-mix(in srgb, var(--fa-amber) 70%, var(--fa-text)); }
+.fa-history td.is-changed strong::before { content: "● "; font-size: 9px; vertical-align: 2px; }
+
+.fa-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding: 28px 16px; gap: 10px; color: var(--fa-muted); font-size: 14px; }
+.fa-state.is-error { color: var(--u-danger-text, #dc2626); }
+
+@media (max-width: 768px) {
+    .fa-toolbar select, .fa-search { max-width: none; flex: 1 1 100%; }
+    .fa-detail > td { padding-left: 10px !important; }
+}

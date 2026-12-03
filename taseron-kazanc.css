@@ -17,7 +17,7 @@
 .tk-toolbar p { margin: 2px 0 0; color: var(--tk-muted); font-size: 13px; }
 .tk-search { position: relative; flex: 0 1 260px; }
 .tk-search svg { position: absolute; top: 50%; left: 12px; width: 16px; height: 16px; color: var(--tk-muted); transform: translateY(-50%); pointer-events: none; }
-.tk-search input { width: 100%; height: 40px; padding: 0 12px 0 36px; border: 1px solid var(--tk-border); border-radius: 10px; color: var(--tk-text); background: var(--tk-surface); font-size: 14px; }
+.tk-search input { width: 100%; height: 40px; padding: 0 12px 0 36px !important; border: 1px solid var(--tk-border); border-radius: 10px; color: var(--tk-text); background: var(--tk-surface); font-size: 14px; }
 .tk-toolbar select, .tk-head select { height: 40px; padding: 0 12px; border: 1px solid var(--tk-border); border-radius: 10px; color: var(--tk-text); background-color: var(--tk-surface); font-size: 14px; font-weight: 600; }
 
 /* Özet kartları */

@@ -80,7 +80,7 @@ const fs = require("fs"),
   await page.locator(".bf-content").hover();
   await page.waitForFunction(() => !document.querySelector(".rail-panel-open"));
   const links = await page.locator("#main-nav-buttons .nav-link").count();
-  assert.equal(links, 10);
+  assert.equal(links, 11);
   await page.getByRole("button", { name: "Filo", exact: true }).click();
   const panel = page.locator("#bf-rail-panel-1");
   assert.ok(await panel.isVisible());

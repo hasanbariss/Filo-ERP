@@ -137,7 +137,8 @@
 <link rel="stylesheet" href="bf-unified.css?v=1.2.2">
 <link rel="stylesheet" href="bf-fuel.css?v=1.0.0">
 <link rel="stylesheet" href="bf-factory.css?v=1.0.0">
-<link rel="stylesheet" href="taseron-kazanc.css?v=1.0.0">
+<link rel="stylesheet" href="taseron-kazanc.css?v=1.0.1">
+<link rel="stylesheet" href="fiyat-analizi.css?v=1.0.0">
 </head>
 
 <body class="bf-app">
@@ -235,6 +236,7 @@
                 <button data-target="module-cari" class="nav-link"><i data-lucide="landmark"></i><span data-menu-help="Kimden alacağın, kime borcun var?">Cariler</span></button>
                 <button data-target="module-finans" class="nav-link"><i data-lucide="wallet-cards"></i><span data-menu-help="Yapılan işin dönem ücretini hesapla">Hakediş</span></button>
                 <button data-target="module-raporlar" class="nav-link"><i data-lucide="chart-no-axes-combined"></i><span data-menu-help="Gelir, gider ve dönemleri karşılaştır">Raporlar</span></button>
+                <button data-target="module-fiyat-analizi" class="nav-link"><i data-lucide="scale"></i><span data-menu-help="Fabrika fabrika araç fiyatlarını karşılaştır">Fiyat Analizi</span></button>
             </section>
             <details class="bf-sidebar-more">
                 <summary><i data-lucide="ellipsis"></i><span>Diğer Modüller</span><i data-lucide="chevron-down" class="bf-sidebar-more-chevron"></i></summary>
@@ -2106,6 +2108,31 @@
                 </div>
             </div>
             <!-- 6. RAPORLAR MODULU -->
+            <div id="module-fiyat-analizi" class="main-module hidden stagger-in fa-module">
+                <div class="page-header">
+                    <div class="page-header-identity">
+                        <p class="receivables-eyebrow">Fabrika fiyatları</p>
+                        <h1 class="page-title">Fiyat Analizi</h1>
+                        <p class="page-subtitle">Özmal ve taşeron araçların fabrika fabrika fiyatları ve yaptığı iş.</p>
+                    </div>
+                    <div class="page-actions">
+                        <button type="button" class="btn-primary" data-fa-print><i data-lucide="printer"></i><span>Yazdır</span></button>
+                    </div>
+                </div>
+                <div class="fa-toolbar">
+                    <input type="month" id="fa-ay" aria-label="Dönem">
+                    <select id="fa-fabrika" aria-label="Fabrika"><option value="">Tüm fabrikalar</option></select>
+                    <div class="fa-seg" role="group" aria-label="Mülkiyet">
+                        <button type="button" class="is-active" data-fa-owner="TÜMÜ" aria-pressed="true">Tümü</button>
+                        <button type="button" data-fa-owner="ÖZMAL" aria-pressed="false">Özmal</button>
+                        <button type="button" data-fa-owner="TAŞERON" aria-pressed="false">Taşeron</button>
+                    </div>
+                    <label class="fa-search"><i data-lucide="search"></i><input id="fa-search" type="search" placeholder="Plaka veya firma ara" autocomplete="off"></label>
+                    <button type="button" class="fa-icon-btn" data-fa-refresh title="Yenile" aria-label="Yenile"><i data-lucide="refresh-cw"></i></button>
+                </div>
+                <div id="fa-body"></div>
+            </div>
+
             <div id="module-raporlar" class="main-module hidden stagger-in">
                 <div class="page-header report-page-header flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 px-2">
                     <div>
@@ -2986,6 +3013,7 @@
 <script defer src="maintenance-workspace.js?v=1.0.0"></script>
 <script defer src="cari-merkezi.js?v=1.0.2"></script>
 <script defer src="taseron-kazanc.js?v=1.0.0"></script>
+<script defer src="fiyat-analizi.js?v=1.0.0"></script>
 <script defer src="fleet-scope.js?v=1.0.2"></script>
 <script defer src="fleet-bulk-edit.js?v=1.0.2"></script>
 
