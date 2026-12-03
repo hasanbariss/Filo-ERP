@@ -98,7 +98,7 @@ ${createIcons}
       script.onload = () => {
         const full = window.lucide && window.lucide.icons;
         window.lucide = own;
-        if (full) Object.keys(full).forEach(k => { if (!iconAndAliases[k]) iconAndAliases[k] = full[k]; });
+        if (full) Object.keys(full).forEach(k => { if (!iconAndAliases[k] && Array.isArray(full[k])) iconAndAliases[k] = full[k]; });
         resolve(true);
         try { window.lucide.createIcons(); } catch (_) { /* yoksay */ }
       };

@@ -132,7 +132,7 @@
 <link rel="stylesheet" href="bf-factory.css?v=1.0.0">
 <link rel="stylesheet" href="taseron-kazanc.css?v=1.0.1">
 <link rel="stylesheet" href="fiyat-analizi.css?v=1.0.0">
-<link rel="stylesheet" href="fuel-report.css?v=1.0.0">
+<link rel="stylesheet" href="fuel-report.css?v=2.0.0">
 <link rel="stylesheet" href="bf-search.css?v=1.0.0">
 <link rel="stylesheet" href="bf-focus.css?v=1.0.5">
 </head>
@@ -507,14 +507,19 @@
 
                         <section id="fuel-panel-report" class="fuel-panel fr-host" aria-label="Yakıt raporu">
                             <div class="fr-toolbar">
-                                <input type="month" id="fr-ay" aria-label="Rapor dönemi">
+                                <div class="fr-seg" role="group" aria-label="Dönem tipi">
+                                    <button type="button" class="is-active" data-fr-mode="ay" aria-pressed="true">Ay</button>
+                                    <button type="button" data-fr-mode="aralik" aria-pressed="false">Tarih aralığı</button>
+                                </div>
+                                <span class="fr-month"><input type="month" id="fr-ay" aria-label="Rapor dönemi"></span>
+                                <span class="fr-range" hidden><input type="date" id="fr-start" aria-label="Başlangıç tarihi"><span aria-hidden="true">–</span><input type="date" id="fr-end" aria-label="Bitiş tarihi"></span>
                                 <div class="fr-seg" role="group" aria-label="Mülkiyet">
                                     <button type="button" class="is-active" data-fr-owner-filter="TÜMÜ" aria-pressed="true">Tümü</button>
                                     <button type="button" data-fr-owner-filter="ÖZMAL" aria-pressed="false">Özmal</button>
                                     <button type="button" data-fr-owner-filter="TAŞERON" aria-pressed="false">Taşeron</button>
                                 </div>
                                 <select id="fr-sirket" aria-label="Şirket"><option value="">Tüm şirketler</option></select>
-                                <label class="fr-search"><i data-lucide="search"></i><input id="fr-search" type="search" placeholder="Arabacı veya plaka ara" autocomplete="off"></label>
+                                <label class="fr-search"><i data-lucide="search"></i><input id="fr-search" type="search" placeholder="Plaka, şoför veya firma ara" autocomplete="off"></label>
                                 <label class="fr-toggle"><input type="checkbox" id="fr-only-fueled" checked> Sadece yakıt alanlar</label>
                                 <button type="button" class="fr-icon-btn" data-fr-refresh title="Yenile" aria-label="Yenile"><i data-lucide="refresh-cw"></i></button>
                             </div>
@@ -2991,7 +2996,7 @@
 
 <!-- 2. CRITICAL LIBRARIES (exact versions, defer) -->
 <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
-<script defer src="lucide-subset.js?v=1.0.0"></script>
+<script defer src="lucide-subset.js?v=1.0.1"></script>
 <script defer src="lucide-fast.js?v=1.0.0"></script>
 <!-- Excel kütüphaneleri (xlsx@0.18.5, exceljs@4.4.0) yalnızca Excel işlemi başlatılınca excel-loader.js ile indirilir -->
 <script defer src="excel-loader.js?v=1.0.0"></script>
@@ -3019,7 +3024,7 @@
 <script defer src="bf-skeleton.js?v=1.0.0"></script>
 <script defer src="bf-search.js?v=1.0.0"></script>
 <script defer src="bf-alerts.js?v=1.0.0"></script>
-<script defer src="bf-accents.js?v=1.0.0"></script>
+<script defer src="bf-accents.js?v=1.0.1"></script>
 <script defer src="bf-menus.js?v=1.0.0"></script>
 <script defer src="fuel-analytics-ui.js?v=2.0.10"></script>
 <script defer src="maintenance-tracking.js?v=1.0.0"></script>
@@ -3028,7 +3033,7 @@
 <script defer src="cari-merkezi.js?v=1.0.2"></script>
 <script defer src="taseron-kazanc.js?v=1.0.0"></script>
 <script defer src="fiyat-analizi.js?v=1.0.0"></script>
-<script defer src="fuel-report.js?v=1.0.0"></script>
+<script defer src="fuel-report.js?v=2.0.0"></script>
 <script defer src="fleet-scope.js?v=1.0.2"></script>
 <script defer src="fleet-bulk-edit.js?v=1.0.2"></script>
 

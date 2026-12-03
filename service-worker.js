@@ -3,7 +3,7 @@
 // PWA offline destek + statik asset caching
 // ============================================================
 
-var CACHE_NAME = 'filo-erp-v1.0.109';
+var CACHE_NAME = 'filo-erp-v1.0.110';
 
 var STATIC_ASSETS = [
     '/filoyonetim.html',
@@ -15,7 +15,7 @@ var STATIC_ASSETS = [
     '/sidebar-flyout.js?v=1.0.2',
     '/sidebar-flyout.css?v=1.0.3',
     '/keyboard-shortcuts.js?v=1.0.1',
-    '/lucide-subset.js?v=1.0.0',
+    '/lucide-subset.js?v=1.0.1',
     '/lucide-fast.js?v=1.0.0',
     '/excel-loader.js?v=1.0.0',
     '/lib-loader.js?v=1.0.0',
@@ -34,7 +34,7 @@ var STATIC_ASSETS = [
     '/ui-manager.js?v=2.0.31',
     '/theme-modes.js?v=1.0.1',
     '/bf-empty-states.js?v=1.0.0',
-    '/bf-accents.js?v=1.0.0',
+    '/bf-accents.js?v=1.0.1',
     '/bf-menus.js?v=1.0.0',
     '/fuel-analytics-ui.js?v=2.0.10',
     '/fleet-bulk-edit.js?v=1.0.2',
@@ -63,8 +63,8 @@ var STATIC_ASSETS = [
     '/taseron-kazanc.css?v=1.0.1',
     '/fiyat-analizi.js?v=1.0.0',
     '/fiyat-analizi.css?v=1.0.0',
-    '/fuel-report.js?v=1.0.0',
-    '/fuel-report.css?v=1.0.0',
+    '/fuel-report.js?v=2.0.0',
+    '/fuel-report.css?v=2.0.0',
     '/bf-focus.css?v=1.0.5',
     '/bf-search.css?v=1.0.0',
     '/bf-search.js?v=1.0.0',

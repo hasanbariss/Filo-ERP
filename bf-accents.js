@@ -22,7 +22,7 @@
     ];
     var SKIP_CLOSEST = [
         '[class*="tabs"]', '[class*="segment"]', '[role="tablist"]', '#main-sidebar', '.bf-topbar',
-        '.bf-mp', '.bf-theme-menu', '.bf-empty-action-wrap', '.general-modal-footer', '.erp-advanced-filters'
+        '.bf-mp', '.bf-theme-menu', '.bf-empty-action-wrap', '.general-modal-footer', '.erp-advanced-filters', '.fr-host'
     ].join(',');
     var SOLID = /\bbg-(red|green|blue|emerald|orange|amber|indigo|violet|rose|teal|sky|cyan|purple|yellow)-[4-7]00\b/;
     var queued = false;
