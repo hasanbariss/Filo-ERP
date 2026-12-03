@@ -455,7 +455,10 @@
                             <button type="button" class="fuel-tab is-active" data-fuel-tab="analysis" onclick="window.switchFuelAnalyticsTab('analysis')"><i data-lucide="chart-no-axes-combined"></i>Yakıt Analizi</button>
                             <button type="button" class="fuel-tab" data-fuel-tab="records" onclick="window.switchFuelAnalyticsTab('records')"><i data-lucide="list-filter"></i>Yakıt Kayıtları</button>
                             <button type="button" class="fuel-tab" data-fuel-tab="entry" onclick="window.switchFuelAnalyticsTab('entry')"><i data-lucide="plus-circle"></i>Yakıt Ekle / Import</button>
-                            <button type="button" class="fuel-tab" data-fuel-tab="pending" onclick="window.switchFuelAnalyticsTab('pending'); window.fetchAtamaBekleyenler && window.fetchAtamaBekleyenler();"><i data-lucide="clock"></i>Atama Bekliyor <span id="atama-bekleyen-badge" class="ml-1 inline-flex items-center justify-center w-4 h-4 text-[9px] font-black bg-yellow-500 text-black rounded-full hidden"></span></button>
+                        </div>
+                        <div data-atama-banner class="hidden mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+                            <div class="text-sm text-amber-100"><strong class="text-amber-300"><span data-atama-count>0</span> araç</strong> Özmal ya da Taşeron olarak işaretlenmemiş. Bu araçlar hiçbir listede görünmez.</div>
+                            <button type="button" onclick="window.openAtamaBekleyenler()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black">Atama Bekleyenleri Aç</button>
                         </div>
 
                         <div class="fuel-toolbar">
@@ -513,22 +516,6 @@
                             </div>
                         </section>
 
-                        <section id="fuel-panel-pending" class="fuel-panel" aria-label="Atama bekleyen araçlar">
-                            <div class="fuel-analysis-surface">
-                                <div class="fuel-section-head">
-                                    <div>
-                                        <h2>Atama Bekleyen Araçlar</h2>
-                                        <p>Excel'den aktarılırken sistemde tanımlı olmayan plakalar buraya eklenir. Her araç için Özmal veya Taşeron ataması yapabilirsiniz.</p>
-                                    </div>
-                                    <button type="button" class="btn-ghost" onclick="window.fetchAtamaBekleyenler && window.fetchAtamaBekleyenler()">
-                                        <i data-lucide="refresh-cw"></i> Yenile
-                                    </button>
-                                </div>
-                                <div id="atama-bekleyen-container" class="space-y-3 mt-4">
-                                    <div class="loading-state">Yükleniyor...</div>
-                                </div>
-                            </div>
-                        </section>
 
                     </div>
                 </div>
@@ -574,6 +561,11 @@
                                     Araç Ekle
                                 </button>
                             </div>
+                        </div>
+
+                        <div data-atama-banner class="hidden mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+                            <div class="text-sm text-amber-100"><strong class="text-amber-300"><span data-atama-count>0</span> araç</strong> Özmal ya da Taşeron olarak işaretlenmemiş. Bu araçlar hiçbir listede görünmez.</div>
+                            <button type="button" onclick="window.openAtamaBekleyenler()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black">Atama Bekleyenleri Aç</button>
                         </div>
 
                         <section class="fleet-kpi-grid" aria-label="Filo özeti">
@@ -853,6 +845,11 @@
                     </div>
                 </div>
 
+<div data-atama-banner class="hidden mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+                            <div class="text-sm text-amber-100"><strong class="text-amber-300"><span data-atama-count>0</span> araç</strong> Özmal ya da Taşeron olarak işaretlenmemiş. Bu araçlar hiçbir listede görünmez.</div>
+                            <button type="button" onclick="window.openAtamaBekleyenler()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black">Atama Bekleyenleri Aç</button>
+                        </div>
+
                 <section class="contractor-kpi-grid" aria-label="Taşeron özeti">
                     <article class="contractor-kpi-card"><span class="contractor-kpi-icon"><i data-lucide="building-2"></i></span><div><span>Taşeron Firma</span><strong id="contractor-kpi-firms">—</strong></div></article>
                     <article class="contractor-kpi-card"><span class="contractor-kpi-icon is-info"><i data-lucide="truck"></i></span><div><span>Taşeron Araç</span><strong id="contractor-kpi-vehicles">—</strong></div></article>
@@ -929,11 +926,6 @@
                                     <option value="İzmir">🔵 İzmir</option>
                                     <option value="Manisa">🟠 Manisa</option>
                                 </select>
-                                <button onclick="document.getElementById('yakit-excel-input').click()"
-                                    class="btn-secondary contractor-import-btn" title="Araç Yakıt verilerini Excel'den içe aktar">
-                                    <i data-lucide="file-spreadsheet"></i>
-                                    Yakıt Excel Yükle
-                                </button>
                             </div>
                         </div>
                         <div class="contractor-table-wrap">
@@ -1049,7 +1041,7 @@
                     <article class="factory-kpi-card"><span class="factory-kpi-icon"><i data-lucide="factory"></i></span><div><span>Toplam Fabrika</span><strong id="factory-kpi-total">—</strong></div></article>
                     <article class="factory-kpi-card"><span class="factory-kpi-icon is-success"><i data-lucide="badge-check"></i></span><div><span>Atamalı Fabrika</span><strong id="factory-kpi-assigned">—</strong></div></article>
                     <article class="factory-kpi-card"><span class="factory-kpi-icon is-info"><i data-lucide="bus-front"></i></span><div><span>Benzersiz Araç</span><strong id="factory-kpi-vehicles">—</strong></div></article>
-                    <article class="factory-kpi-card"><span class="factory-kpi-icon is-warning"><i data-lucide="circle-alert"></i></span><div><span>Atama Bekleyen</span><strong id="factory-kpi-unassigned">—</strong></div></article>
+                    <article class="factory-kpi-card"><span class="factory-kpi-icon is-warning"><i data-lucide="circle-alert"></i></span><div><span>Aracı Olmayan</span><strong id="factory-kpi-unassigned">—</strong></div></article>
                 </section>
 
                 <section class="factory-workspace">
@@ -1811,10 +1803,10 @@
                                     class="bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-white outline-none focus:border-orange-500">
                                 
                                 <input type="file" id="yakit-excel-input" accept=".xls,.xlsx" style="display:none" onchange="importYakitExcel(event)">
-                                <button onclick="document.getElementById('yakit-excel-input').click()"
+<button onclick="window.goToFuelImport()" title="Yakıt Excel aktarımı tek yerden: Yakıt &amp; KM"
                                     class="bg-white/5 hover:bg-white/10 text-white font-bold py-2 px-4 rounded-xl text-sm border border-white/10 transition-all flex items-center gap-2">
-                                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                                    Excel'den Aktar
+                                    <i data-lucide="fuel" class="w-4 h-4"></i>
+                                    Yakıt Aktarımı
                                 </button>
 
                                 <button id="yakit-bulk-delete-btn" onclick="deleteSelectedYakitlar()"
@@ -3118,13 +3110,14 @@
 <script defer src="report-analytics.js?v=2.0.4"></script>
 <script defer src="interface-polish.js?v=2.0.0"></script>
 <script defer src="vehicle-deletion.js?v=1.0.0"></script>
-<script defer src="data-services.js?v=2.0.26"></script>
+<script defer src="data-services.js?v=2.0.27"></script>
+<script defer src="arac-atama.js?v=1.0.0"></script>
 <script defer src="erp-workspace-core.js?v=1.0.0"></script>
 <script defer src="erp-workspace-data.js?v=1.0.0"></script>
 <script defer src="erp-workspace.js?v=1.2.0"></script>
 <script defer src="report-comparison-ui.js?v=2.0.5"></script>
-<script defer src="ui-manager.js?v=2.0.22"></script>
-<script defer src="fuel-analytics-ui.js?v=2.0.6"></script>
+<script defer src="ui-manager.js?v=2.0.23"></script>
+<script defer src="fuel-analytics-ui.js?v=2.0.7"></script>
 <script defer src="maintenance-tracking.js?v=1.0.0"></script>
 <script defer src="maintenance-planner.js?v=1.0.0"></script>
 <script defer src="maintenance-workspace.js?v=1.0.0"></script>
@@ -3144,7 +3137,7 @@
 <script defer src="app-fixes.js?v=2.0.3"></script>
 <script defer src="turkish-month-select.js?v=1.0.0"></script>
 <script defer src="personnel-operations.js?v=1.0.1"></script>
-<script defer src="ios-mobile.js?v=2.0.2"></script>
+<script defer src="ios-mobile.js?v=2.0.3"></script>
 
 <!-- 6. NEW SRP MODULES -->
 <script defer src="evrak-arsivi.js"></script>

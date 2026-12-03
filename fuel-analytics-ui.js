@@ -217,11 +217,18 @@
     }
 
     window.switchFuelAnalyticsTab = function (tab) {
-        state.tab = ['analysis', 'records', 'entry', 'pending'].includes(tab) ? tab : 'analysis';
+        state.tab = ['analysis', 'records', 'entry'].includes(tab) ? tab : 'analysis';
         document.querySelectorAll('[data-fuel-tab]').forEach(function (button) { button.classList.toggle('is-active', button.dataset.fuelTab === state.tab); });
         document.querySelectorAll('.fuel-panel').forEach(function (panel) { panel.classList.toggle('is-active', panel.id === 'fuel-panel-' + state.tab); });
         const activeButton = document.querySelector('[data-fuel-tab="' + state.tab + '"]');
         if (typeof window.setVisibleModuleBrowserTitle === 'function') window.setVisibleModuleBrowserTitle('module-yakit-km', 'Yakıt & KM', activeButton?.textContent);
+    };
+
+    // Yakıt Excel aktarımı tek yerde: Yakıt & KM > Yakıt Ekle / Import
+    window.goToFuelImport = function () {
+        var nav = document.querySelector('#main-nav-buttons [data-target="module-yakit-km"]');
+        if (nav) nav.click();
+        setTimeout(function () { window.switchFuelAnalyticsTab('entry'); }, 50);
     };
 
     window.setFuelAnalyticsPeriod = function (period) {

@@ -30,6 +30,7 @@ const webFiles = [
   'company-branding.js',
   'plate-utils.js',
   'puantaj-import-shared.js',
+  'arac-atama.js',
   'hakedis-calculations.js',
   'teklif-management.js',
   'fuel-analytics.js',

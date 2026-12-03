@@ -4463,7 +4463,7 @@ async function fetchMusteriler() {
                         <span class="factory-avatar">${m.logo_url ? `<img src="${m.logo_url}" alt="" onerror="this.parentElement.textContent='${initials}'">` : initials}</span>
                         <div><h3>${factoryName}</h3><p>${contactName}</p></div>
                     </div>
-                    <span class="${araclar.length ? 'badge-success' : 'badge-warning'}">${araclar.length ? 'Araç tanımlı' : 'Atama bekliyor'}</span>
+                    <span class="${araclar.length ? 'badge-success' : 'badge-warning'}">${araclar.length ? 'Araç tanımlı' : 'Araç atanmadı'}</span>
                 </div>
                 <div class="factory-card-details">
                     <div><span><i data-lucide="map-pin"></i>Bölge</span><strong>${regionLabel}</strong></div>
@@ -4503,7 +4503,7 @@ async function fetchMusteriler() {
                     <td><div class="factory-contact"><strong>${contactName}</strong><span>${m.telefon || 'Telefon belirtilmemiş'}</span></div></td>
                     <td><span class="factory-region"><i data-lucide="map-pin"></i>${regionLabel}</span><small>${tariffTypes.length ? `${tariffTypes.length} servis tanımı · ${operationLabel}` : operationLabel}</small></td>
                     <td><details class="factory-table-vehicles"><summary><i data-lucide="bus-front"></i>${araclar.length} araç</summary><div>${araclar.length ? araclar.map(buildAracChip).join('') : '<p>Henüz araç atanmamış.</p>'}<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;"><button class="factory-inline-action" onclick="window.openTopluAracEkle('${m.id}','${factoryName.replace(/'/g, "\\'")}')" title="Toplu Araç Ekle"><i data-lucide="list-plus"></i>Toplu ekle</button><button class="factory-inline-action is-danger" onclick="window.openTopluAracSil('${m.id}','${factoryName.replace(/'/g, "\\'")}')" title="Toplu Araç Çıkar"><i data-lucide="trash-2"></i>Toplu sil</button><button class="factory-inline-action" onclick="openMusteriAracTanim('${m.id}','${factoryName.replace(/'/g, "\\'")}')" title="Tek Araç Ata"><i data-lucide="plus"></i>Tek ekle</button></div></div></details></td>
-                    <td><span class="${araclar.length ? 'badge-success' : 'badge-warning'}">${araclar.length ? 'Araç tanımlı' : 'Atama bekliyor'}</span></td>
+                    <td><span class="${araclar.length ? 'badge-success' : 'badge-warning'}">${araclar.length ? 'Araç tanımlı' : 'Araç atanmadı'}</span></td>
                     <td><div class="factory-row-actions"><button onclick="window.openTopluAracEkle('${m.id}','${factoryName.replace(/'/g, "\\'")}')" title="Toplu Araç Ekle" aria-label="${factoryName} toplu araç ekle"><i data-lucide="list-plus"></i></button><button onclick="window.openTopluAracSil('${m.id}','${factoryName.replace(/'/g, "\\'")}')" title="Toplu Araç Çıkar" aria-label="${factoryName} toplu araç çıkar" class="hover:text-red-400"><i data-lucide="list-x"></i></button><button onclick="openPuantajForMusteri('${m.id}')" title="Puantajı aç" aria-label="${factoryName} puantajını aç"><i data-lucide="table-2"></i></button><button onclick="openModal('Müşteri Güncelle', '${m.id}')" title="Düzenle" aria-label="${factoryName} kaydını düzenle"><i data-lucide="pencil"></i></button><button class="is-danger" onclick="deleteRecord('musteriler','${m.id}','fetchMusteriler')" title="Sil" aria-label="${factoryName} kaydını sil"><i data-lucide="trash-2"></i></button></div></td>`;
                 tableBody.appendChild(row);
             }
@@ -5781,13 +5781,8 @@ window.loadExcelMusteriler = async function () {
 
                             <!-- Hızlı Aksiyon Butonları -->
                             <div class="flex flex-wrap items-center gap-1.5 flex-shrink-0 md:self-center">
-                                <div class="relative inline-block">
-                                    <button type="button" onclick="window.auditQuickSetOzmalModal('${a.id}', '${a.plaka}')" class="px-2.5 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 text-[11px] font-bold transition-all flex items-center gap-1" title="Bu aracı Özmal yap ve şirket ata">
-                                        <i data-lucide="building" class="w-3 h-3"></i> Özmal Yap
-                                    </button>
-                                </div>
-                                <button type="button" onclick="window.auditQuickSetTaseronModal('${a.id}', '${a.plaka}')" class="px-2.5 py-1.5 rounded-xl bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/30 text-[11px] font-bold transition-all flex items-center gap-1" title="Bu aracı Taşeron yap ve cari bağla">
-                                    <i data-lucide="users" class="w-3 h-3"></i> Taşeron & Cari Bağla
+                                <button type="button" onclick="window.openAracAtamaForm('${a.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/30 text-[11px] font-bold transition-all flex items-center gap-1" title="Özmal / Taşeron seç, araç ve sahip bilgilerini gir">
+                                    <i data-lucide="clipboard-pen" class="w-3 h-3"></i> Bilgileri Gir
                                 </button>
                                 <button type="button" onclick="window.auditOpenAracCard('${a.id}')" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 text-xs transition-all" title="Araç Kartını Düzenle">
                                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -5814,6 +5809,7 @@ window.loadExcelMusteriler = async function () {
 
     // Hızlı Özmal Yap Seçim Penceresi
     window.auditQuickSetOzmalModal = function (aracId, plaka) {
+        if (typeof window.openAracAtamaForm === 'function') return window.openAracAtamaForm(aracId);
         const answer = window.prompt(`[${plaka}] aracını Özmal yapmak için şirket adını yazın:\n\nÖrnekler: IDEOL, DİKKAN veya M.K.`, 'IDEOL');
         if (!answer || !answer.trim()) return;
         window.auditSetAracOzmal(aracId, plaka, answer.trim().toUpperCase());
@@ -5821,6 +5817,7 @@ window.loadExcelMusteriler = async function () {
 
     // Hızlı Taşeron Yap & Cari Bağla Seçim Penceresi
     window.auditQuickSetTaseronModal = function (aracId, plaka) {
+        if (typeof window.openAracAtamaForm === 'function') return window.openAracAtamaForm(aracId);
         let cariListPrompt = auditCarilerCache.slice(0, 15).map((c, i) => `${i + 1}. ${c.unvan}`).join('\n');
         if (auditCarilerCache.length > 15) cariListPrompt += `\n... ve ${auditCarilerCache.length - 15} cari daha.`;
 

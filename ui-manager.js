@@ -2535,6 +2535,7 @@ window.openModal = function (title, id = null, extra = null) {
                             <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Mülkiyet Durumu</label>
                                 <select id="edit-arac-mulkiyet" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-all font-medium appearance-none">
+                                    <option value="ATAMA_BEKLIYOR">Atama bekliyor (seçilmedi)</option>
                                     <option value="ÖZMAL">ÖZMAL</option>
                                     <option value="TAŞERON">TAŞERON</option>
                                     <option value="KİRALIK">KİRALIK</option>
@@ -2810,7 +2811,11 @@ window.openModal = function (title, id = null, extra = null) {
                         document.getElementById('edit-arac-id').value = data.id;
                         document.getElementById('edit-arac-plaka').value = data.plaka || '';
                         document.getElementById('edit-arac-marka').value = data.marka_model || '';
-                        document.getElementById('edit-arac-mulkiyet').value = data.mulkiyet_durumu || 'ÖZMAL';
+                        // Mülkiyet boşsa ya da listede yoksa mevcut değeri koru (araç listelerden kaybolmasın)
+                        const mulkiyetSelect = document.getElementById('edit-arac-mulkiyet');
+                        const mulkiyetValue = data.mulkiyet_durumu || 'ATAMA_BEKLIYOR';
+                        if (![...mulkiyetSelect.options].some(o => o.value === mulkiyetValue)) mulkiyetSelect.add(new Option(mulkiyetValue, mulkiyetValue));
+                        mulkiyetSelect.value = mulkiyetValue;
                         document.getElementById('edit-arac-sirket').value = data.sirket || 'Belirtilmemiş';
                         document.getElementById('edit-arac-sinifi').value = data.arac_sinifi || '';
                         const firmaInput = document.getElementById('edit-arac-firma');
