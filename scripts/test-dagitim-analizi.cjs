@@ -1,0 +1,25 @@
+'use strict';
+const assert = require('node:assert/strict');
+const d = require('../dagitim-analizi.js');
+
+assert.deepEqual(d.monthsBetween('2026-11', '2027-01'), ['2026-11', '2026-12', '2027-01']);
+const vehicles = { a1: { id: 'a1', plaka: '45 AB 123', mulkiyet_durumu: 'Özmal' }, a2: { id: 'a2', plaka: '45 CD 456', mulkiyet_durumu: 'TAŞERON', firma_adi: 'X' } };
+const customers = { m1: { id: 'm1', ad: 'ECC' } };
+const puantaj = [
+  { arac_id: 'a1', musteri_id: 'm1', tarih: '2026-11-01', tek: 1, vardiya: 0 },
+  { arac_id: 'a1', musteri_id: 'm1', tarih: '2026-11-02', tek: 0, vardiya: 1 },
+  { arac_id: 'a1', musteri_id: 'm1', tarih: '2026-12-02', tek: 1, vardiya: 1 },
+  { arac_id: 'zz', musteri_id: 'm1', tarih: '2026-11-02', tek: 5, vardiya: 5 }
+];
+const settings = new Map();
+settings.set(d.keyOf('2026-11', 'm1', 'a1', 'Manisa'), { donem: '2026-11', musteri_id: 'm1', arac_id: 'a1', bolge: 'Manisa', tek_ek: 2, vardiya_ek: -1, tek_fiyat: 10, vardiya_fiyat: '20', gizli: false });
+settings.set(d.keyOf('2026-11', 'm1', 'a2', 'Manisa'), { donem: '2026-11', musteri_id: 'm1', arac_id: 'a2', bolge: 'Manisa', tek_ek: 3, vardiya_ek: 0, gizli: true });
+const rows = d.aggregate({ puantaj, settings, vehicles, customers });
+assert.equal(rows.length, 3);
+const nov = rows.find(r => r.donem === '2026-11' && r.arac_id === 'a1');
+assert.equal(nov.tek_top, 3); assert.equal(nov.vardiya_top, 0); assert.equal(nov.tutar, 30);
+const manual = rows.find(r => r.arac_id === 'a2');
+assert.ok(manual.puantaj_yok && manual.gizli && manual.tek_top === 3);
+const sum = d.summarize(rows.filter(r => !r.gizli), r => r.fabrika + r.donem, r => r.fabrika);
+assert.equal(sum.length, 2);
+console.log('dagitim-analizi OK');

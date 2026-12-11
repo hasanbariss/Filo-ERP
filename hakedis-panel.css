@@ -753,3 +753,17 @@
     #content-yakit .hakedis-fuel-toolbar > button { flex: 1 1 auto; }
   }
 }
+
+/* Dağıtım Analizi */
+.dagitim-toolbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:1rem}
+.dagitim-toolbar input,.dagitim-toolbar select,.dagitim-add input,.dagitim-add select{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:.5rem;padding:.4rem .7rem;font-size:.8rem;color:inherit}
+.dagitim-toolbar label{font-size:.7rem;color:#9ca3af;display:flex;gap:.35rem;align-items:center}
+.dagitim-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin-bottom:1rem}
+.dagitim-kpis div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:.75rem;padding:.7rem 1rem}
+.dagitim-kpis small{display:block;font-size:.65rem;color:#9ca3af;text-transform:uppercase}
+.dagitim-kpis strong{font-size:1.2rem}
+.dagitim-sub{margin:1.2rem 0 .5rem;font-weight:700;font-size:.9rem}
+.dagitim-sub small{font-weight:400;color:#9ca3af}
+.dagitim-add{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem}
+.dagitim-input{width:4.5rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:.4rem;padding:.15rem .3rem;text-align:right;font-size:.75rem;color:inherit}
+.dagitim-link{font-size:.7rem;color:#f97316;text-decoration:underline;background:none;border:0;cursor:pointer}

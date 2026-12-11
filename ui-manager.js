@@ -544,6 +544,7 @@ window.switchTab = function (modulePrefix, tabName, clickedButton) {
         else if (tabName === 'taseron-rapor') loadFinanceData(() => fetchTaseronAylikRapor());
         else if (tabName === 'yakit') loadFinanceData(() => fetchYakitlar());
         else if (tabName === 'aylik-odeme' && typeof fetchAylikOdemeOzeti === 'function') loadFinanceData(() => fetchAylikOdemeOzeti());
+        else if (tabName === 'dagitim' && typeof window.fetchDagitimAnalizi === 'function') window.fetchDagitimAnalizi();
     } else if (modulePrefix === 'cari') {
         if (tabName === 'cariler') window.loadViewData('cari:cariler', () => fetchCariler());
         else if (tabName === 'bakim') window.loadViewData('cari:bakim', () => fetchBakimlar());

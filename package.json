@@ -11,6 +11,7 @@
     "build": "echo 'No build step needed'",
     "build:css": "npx --yes tailwindcss@3.4.17 -c tailwind.config.js -i tailwind.input.css -o tailwind.css --minify",
     "test:hakedis": "node scripts/test-hakedis-calculations.cjs",
+    "test:dagitim": "node scripts/test-dagitim-analizi.cjs",
     "test:plates": "node scripts/test-plate-utils.cjs",
     "test:puantaj-import": "node scripts/test-puantaj-import-shared.cjs",
     "test:teklif": "node scripts/test-teklif-management.cjs",
