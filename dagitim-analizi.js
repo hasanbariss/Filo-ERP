@@ -200,6 +200,7 @@
         }
 
         function render() {
+            const panel = $('content-dagitim'); if (panel) panel.classList.toggle('show-prices', !!($('dagitim-show-prices') && $('dagitim-show-prices').checked));
             const rows = visibleRows();
             const counted = rows.filter(r => !r.gizli);
             const tot = counted.reduce((a, r) => ({ tek: a.tek + r.tek_top, v: a.v + r.vardiya_top, t: a.t + r.tutar }), { tek: 0, v: 0, t: 0 });
@@ -214,7 +215,7 @@
             const delta = (cur, prev) => { const c = core.pctChange(cur, prev); return c === null ? '<span class="text-gray-500">—</span>' : `<span class="${c >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${c >= 0 ? '▲' : '▼'} %${Math.abs(c).toLocaleString('tr-TR')}</span>`; };
             const fabBody = $('dagitim-ozet-tbody');
             if (fabBody) fabBody.innerHTML = fab.length ? fab.sort((a, b) => a.label.donem.localeCompare(b.label.donem) || a.label.fabrika.localeCompare(b.label.fabrika, 'tr')).map(g =>
-                (() => { const pv = prevSum.get(g.label.fabrika + '|' + core.prevMonth(g.label.donem)); return `<tr><td>${esc(monthLabel(g.label.donem))}</td><td><b>${esc(g.label.fabrika)}</b></td><td class="text-right">${fmt(g.arac)}</td><td class="text-right text-blue-300 font-bold">${fmt(g.tek)}</td><td class="text-right">${pv ? delta(g.tek, pv.tek) : '—'}</td><td class="text-right text-orange-300 font-bold">${fmt(g.vardiya)}</td><td class="text-right">${pv ? delta(g.vardiya, pv.vardiya) : '—'}</td><td class="text-right">${g.tutar ? money(g.tutar) : '—'}</td></tr>`; })()).join('')
+                (() => { const pv = prevSum.get(g.label.fabrika + '|' + core.prevMonth(g.label.donem)); return `<tr><td>${esc(monthLabel(g.label.donem))}</td><td><b>${esc(g.label.fabrika)}</b></td><td class="text-right">${fmt(g.arac)}</td><td class="text-right text-blue-300 font-bold">${fmt(g.tek)}</td><td class="text-right">${pv ? delta(g.tek, pv.tek) : '—'}</td><td class="text-right text-orange-300 font-bold">${fmt(g.vardiya)}</td><td class="text-right">${pv ? delta(g.vardiya, pv.vardiya) : '—'}</td><td class="text-right dg-price">${g.tutar ? money(g.tutar) : '—'}</td></tr>`; })()).join('')
                 : '<tr><td colspan="8" class="py-6 text-center text-gray-500">Kayıt yok</td></tr>';
 
             // Pivot görünümü
@@ -236,19 +237,16 @@
                     <td><input type="checkbox" data-dg-hide="${esc(r.key)}" ${r.gizli ? '' : 'checked'} title="Hesaba dahil / gizle"></td>
                     <td>${esc(monthLabel(r.donem))}</td>
                     <td>${esc(r.fabrika)}${r.bolge === 'İzmir' ? ' <small class="text-blue-400">İzmir</small>' : ''}</td>
-                    <td><b>${esc(r.plaka)}</b>${r.puantaj_yok ? ' <small class="text-amber-400" title="Bu ay puantaj yok">puantaj yok</small>' : ''}</td>
-                    <td><small>${esc(r.mulkiyet)}${r.sahip ? ' · ' + esc(r.sahip) : ''}</small></td>
-                    <td class="text-right">${fmt(r.puantaj_tek)}</td>
+                    <td><b>${esc(r.plaka)}</b> <small class="text-gray-500">${esc(r.mulkiyet === 'ÖZMAL' ? 'Özmal' : r.mulkiyet === 'TAŞERON' ? 'Taşeron' : r.mulkiyet)}</small>${r.puantaj_yok ? ' <small class="text-amber-400">puantaj yok</small>' : ''}</td>
+                    <td class="text-right font-bold text-blue-300" title="Puantaj: ${r.puantaj_tek}">${fmt(r.tek_top)}</td>
                     <td class="text-right">${numInput('tek_ek', r, r.tek_ek || '', 1)}</td>
-                    <td class="text-right font-bold text-blue-300">${fmt(r.tek_top)}</td>
-                    <td class="text-right">${fmt(r.puantaj_vardiya)}</td>
+                    <td class="text-right font-bold text-orange-300" title="Puantaj: ${r.puantaj_vardiya}">${fmt(r.vardiya_top)}</td>
                     <td class="text-right">${numInput('vardiya_ek', r, r.vardiya_ek || '', 1)}</td>
-                    <td class="text-right font-bold text-orange-300">${fmt(r.vardiya_top)}</td>
-                    <td class="text-right">${numInput('tek_fiyat', r, r.tek_fiyat, 0.01)}</td>
-                    <td class="text-right">${numInput('vardiya_fiyat', r, r.vardiya_fiyat, 0.01)}</td>
-                    <td class="text-right">${r.tutar ? money(r.tutar) : '—'}</td>
-                    <td>${r.kayitli ? `<button type="button" data-dg-reset="${esc(r.key)}" title="Düzeltmeleri sıfırla" class="dagitim-link">sıfırla</button>` : ''}</td>
-                </tr>`).join('') : '<tr><td colspan="15" class="py-10 text-center text-gray-500">Seçilen filtrelerde kayıt yok</td></tr>';
+                    <td class="text-right dg-price">${numInput('tek_fiyat', r, r.tek_fiyat, 0.01)}</td>
+                    <td class="text-right dg-price">${numInput('vardiya_fiyat', r, r.vardiya_fiyat, 0.01)}</td>
+                    <td class="text-right dg-price">${r.tutar ? money(r.tutar) : '—'}</td>
+                    <td>${r.kayitli ? `<button type="button" data-dg-reset="${esc(r.key)}" title="Ek ve fiyat düzeltmelerini sıfırla" class="dagitim-link">sıfırla</button>` : ''}</td>
+                </tr>`).join('') : '<tr><td colspan="12" class="py-10 text-center text-gray-500">Seçilen filtrelerde kayıt yok</td></tr>';
         }
 
         async function saveSetting(key, patch) {
@@ -365,7 +363,7 @@
                 saveSetting(t.dataset.key, patch);
             } else if (t.dataset.dgHide) {
                 saveSetting(t.dataset.dgHide, { gizli: !t.checked });
-            } else if (['dagitim-owner', 'dagitim-grup', 'dagitim-fabrika', 'dagitim-puantaj', 'dagitim-show-hidden'].includes(t.id)) {
+            } else if (['dagitim-owner', 'dagitim-grup', 'dagitim-fabrika', 'dagitim-puantaj', 'dagitim-show-hidden', 'dagitim-show-prices'].includes(t.id)) {
                 render();
             } else if (['dagitim-from', 'dagitim-to', 'dagitim-hakedis-fiyat'].includes(t.id)) {
                 load();

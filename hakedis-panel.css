@@ -767,3 +767,12 @@
 .dagitim-add{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem}
 .dagitim-input{width:4.5rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:.4rem;padding:.15rem .3rem;text-align:right;font-size:.75rem;color:inherit}
 .dagitim-link{font-size:.7rem;color:#f97316;text-decoration:underline;background:none;border:0;cursor:pointer}
+.dagitim-spacer{flex:1}
+.dagitim-panel:not(.show-prices) .dg-price{display:none}
+.dagitim-more{margin-bottom:.75rem}
+.dagitim-more>summary,.dagitim-menu>summary{cursor:pointer;font-size:.8rem;color:#9ca3af;padding:.3rem 0;list-style:none}
+.dagitim-menu{position:relative}
+.dagitim-menu>summary{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:.5rem;padding:.4rem .9rem;color:inherit}
+.dagitim-menu>div{position:absolute;right:0;top:110%;z-index:20;display:flex;flex-direction:column;min-width:7rem;background:#14171a;border:1px solid rgba(255,255,255,.12);border-radius:.5rem;overflow:hidden}
+.dagitim-menu>div button{padding:.5rem .9rem;text-align:left;font-size:.8rem}
+.dagitim-menu>div button:hover{background:rgba(255,255,255,.08)}
