@@ -23,3 +23,12 @@ assert.ok(manual.puantaj_yok && manual.gizli && manual.tek_top === 3);
 const sum = d.summarize(rows.filter(r => !r.gizli), r => r.fabrika + r.donem, r => r.fabrika);
 assert.equal(sum.length, 2);
 console.log('dagitim-analizi OK');
+
+const pv = d.pivot(rows.filter(r => !r.gizli), ['2026-11', '2026-12']);
+assert.equal(pv.rows.length, 1);
+assert.equal(pv.rows[0].cells['2026-11'].tek, 3);
+assert.equal(pv.rows[0].toplam.tek, 4);
+assert.equal(d.pctChange(150, 100), 50);
+assert.equal(d.pctChange(5, 0), null);
+assert.equal(d.prevMonth('2026-01'), '2025-12');
+console.log('pivot OK');

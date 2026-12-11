@@ -84,7 +84,22 @@
         return Array.from(map.values()).map(g => ({ ...g, arac: g.arac.size }));
     }
 
-    const pub = { aggregate, summarize, monthsBetween, keyOf, int, num };
+    function prevMonth(m) { const [y, mo] = m.split('-').map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`; }
+    // Fabrika × ay pivotu: { months, rows:[{fabrika, cells:{ay:{tek,vardiya,tutar}}, toplam}] }
+    function pivot(rows, months) {
+        const map = new Map();
+        rows.forEach(r => {
+            if (!map.has(r.fabrika)) map.set(r.fabrika, { fabrika: r.fabrika, cells: {}, toplam: { tek: 0, vardiya: 0, tutar: 0 } });
+            const f = map.get(r.fabrika);
+            const c = f.cells[r.donem] || (f.cells[r.donem] = { tek: 0, vardiya: 0, tutar: 0 });
+            c.tek += r.tek_top; c.vardiya += r.vardiya_top; c.tutar += r.tutar;
+            f.toplam.tek += r.tek_top; f.toplam.vardiya += r.vardiya_top; f.toplam.tutar += r.tutar;
+        });
+        return { months, rows: Array.from(map.values()).sort((a, b) => a.fabrika.localeCompare(b.fabrika, 'tr')) };
+    }
+    function pctChange(cur, prev) { return prev > 0 ? Math.round(((cur - prev) / prev) * 1000) / 10 : null; }
+
+    const pub = { aggregate, summarize, pivot, pctChange, prevMonth, monthsBetween, keyOf, int, num };
     const ui = root && root.document ? buildUi(pub, root) : null;
     return { public: Object.assign(pub, ui || {}), ...pub };
 
@@ -95,7 +110,7 @@
         const fmt = n => Number(n || 0).toLocaleString('tr-TR');
         const money = n => '₺' + Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const monthLabel = d => { const [y, m] = d.split('-'); return ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'][+m - 1] + ' ' + y; };
-        const st = { rows: [], settings: new Map(), vehicles: {}, customers: {}, hakedisPrices: new Map(), token: 0 };
+        const st = { rowsAll: [], view: 'liste', groups: [], rows: [], settings: new Map(), vehicles: {}, customers: {}, hakedisPrices: new Map(), token: 0 };
         const sb = () => win.supabaseClient;
 
         async function load() {
@@ -108,14 +123,15 @@
             const months = core.monthsBetween(from, to);
             if (!months.length) { if (body) body.innerHTML = '<tr><td colspan="12" class="py-10 text-center text-gray-500">Geçerli bir dönem aralığı seçin.</td></tr>'; return; }
             const last = months[months.length - 1].split('-').map(Number);
-            const start = `${months[0]}-01`;
+            const start = `${core.prevMonth(months[0])}-01`;
             const end = `${months[months.length - 1]}-${String(new Date(last[0], last[1], 0).getDate()).padStart(2, '0')}`;
             try {
-                const [pz, ar, mu, ay, tn] = await Promise.all([
+                const [pz, ar, mu, ay, gr, tn] = await Promise.all([
                     sb().from('musteri_servis_puantaj').select('arac_id, musteri_id, tarih, tek, vardiya, bolge').gte('tarih', start).lte('tarih', end),
                     sb().from('araclar').select('id, plaka, mulkiyet_durumu, firma_adi'),
                     sb().from('musteriler').select('id, ad'),
-                    sb().from('dagitim_analizi_ayarlari').select('*').gte('donem', months[0]).lte('donem', months[months.length - 1]),
+                    sb().from('dagitim_analizi_ayarlari').select('*').gte('donem', core.prevMonth(months[0])).lte('donem', months[months.length - 1]),
+                    sb().from('dagitim_analizi_gruplari').select('*').order('ad'),
                     $('dagitim-hakedis-fiyat') && $('dagitim-hakedis-fiyat').checked
                         ? sb().from('musteri_arac_tanimlari').select('musteri_id, arac_id, bolge, donem, vardiya_fiyat, tek_fiyat').or(`donem.lte.${months[months.length - 1]},donem.is.null`)
                         : Promise.resolve({ data: [] })
@@ -123,6 +139,7 @@
                 if (myToken !== st.token) return;
                 [pz, ar, mu].forEach(r => { if (r.error) throw r.error; });
                 if (ay.error) { notify('Ayar tablosu okunamadı (migration uygulandı mı?): ' + ay.error.message, true); }
+                st.groups = gr && !gr.error ? (gr.data || []) : [];
                 st.vehicles = {}; (ar.data || []).forEach(a => st.vehicles[a.id] = a);
                 st.customers = {}; (mu.data || []).forEach(m => st.customers[m.id] = m);
                 st.settings = new Map(); (ay.data || []).forEach(s => st.settings.set(core.keyOf(s.donem, s.musteri_id, s.arac_id, s.bolge), s));
@@ -136,7 +153,9 @@
                         if (d) st.hakedisPrices.set(r.key, { tek_fiyat: parseFloat(d.tek_fiyat) || 0, vardiya_fiyat: parseFloat(d.vardiya_fiyat) || 0 });
                     });
                 }
-                st.rows = core.aggregate({ puantaj: pz.data, settings: st.settings, vehicles: st.vehicles, customers: st.customers, prices: st.hakedisPrices });
+                st.rowsAll = core.aggregate({ puantaj: pz.data, settings: st.settings, vehicles: st.vehicles, customers: st.customers, prices: st.hakedisPrices });
+                st.months = months;
+                st.rows = st.rowsAll.filter(r => r.donem >= months[0]);
                 fillFilters();
                 render();
             } catch (e) {
@@ -153,20 +172,24 @@
             const names = Array.from(new Set(st.rows.map(r => r.fabrika))).sort((a, b) => a.localeCompare(b, 'tr'));
             sel.innerHTML = '<option value="">Tüm fabrikalar</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
             sel.value = names.includes(cur) ? cur : '';
+            const gs = $('dagitim-grup');
+            if (gs) { const gc = gs.value; gs.innerHTML = '<option value="">Tüm plakalar</option>' + st.groups.map(g => `<option value="${esc(g.id)}">${esc(g.ad)}</option>`).join(''); gs.value = st.groups.some(g => String(g.id) === gc) ? gc : ''; }
             const dl = $('dagitim-plaka-list');
             if (dl) dl.innerHTML = Object.values(st.vehicles).map(v => `<option value="${esc(v.plaka)}">${esc(String(v.mulkiyet_durumu || ''))}</option>`).join('');
             const fl = $('dagitim-add-fabrika');
             if (fl) fl.innerHTML = Object.values(st.customers).sort((a, b) => String(a.ad).localeCompare(String(b.ad), 'tr')).map(m => `<option value="${esc(m.id)}">${esc(m.ad)}</option>`).join('');
         }
 
-        function visibleRows() {
+        function visibleRows(includePrev) {
             const owner = ($('dagitim-owner') || {}).value || '';
             const fab = ($('dagitim-fabrika') || {}).value || '';
             const q = (($('dagitim-search') || {}).value || '').toLocaleUpperCase('tr').replace(/\s+/g, '');
             const showHidden = $('dagitim-show-hidden') && $('dagitim-show-hidden').checked;
             const noPz = ($('dagitim-puantaj') || {}).value || '';
-            return st.rows.filter(r =>
-                (!owner || r.mulkiyet === owner) && (!fab || r.fabrika === fab) &&
+            const grp = st.groups.find(g => String(g.id) === (($('dagitim-grup') || {}).value || ''));
+            const grpIds = grp ? new Set(grp.arac_idler) : null;
+            return (includePrev ? st.rowsAll : st.rows).filter(r =>
+                (!owner || r.mulkiyet === owner) && (!grpIds || grpIds.has(r.arac_id)) && (!fab || r.fabrika === fab) &&
                 (!q || r.plaka.toLocaleUpperCase('tr').replace(/\s+/g, '').includes(q)) &&
                 (showHidden || !r.gizli) &&
                 (!noPz || (noPz === 'yok' ? r.puantaj_yok : !r.puantaj_yok)));
@@ -186,10 +209,25 @@
 
             // Fabrika × ay özeti
             const fab = core.summarize(counted, r => r.fabrika + '|' + r.donem, r => ({ fabrika: r.fabrika, donem: r.donem }));
+            const allCounted = visibleRows(true).filter(r => !r.gizli);
+            const prevSum = new Map(core.summarize(allCounted, r => r.fabrika + '|' + r.donem, r => 0).map(g => [g.key, g]));
+            const delta = (cur, prev) => { const c = core.pctChange(cur, prev); return c === null ? '<span class="text-gray-500">—</span>' : `<span class="${c >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${c >= 0 ? '▲' : '▼'} %${Math.abs(c).toLocaleString('tr-TR')}</span>`; };
             const fabBody = $('dagitim-ozet-tbody');
             if (fabBody) fabBody.innerHTML = fab.length ? fab.sort((a, b) => a.label.donem.localeCompare(b.label.donem) || a.label.fabrika.localeCompare(b.label.fabrika, 'tr')).map(g =>
-                `<tr><td>${esc(monthLabel(g.label.donem))}</td><td><b>${esc(g.label.fabrika)}</b></td><td class="text-right">${fmt(g.arac)}</td><td class="text-right text-blue-300 font-bold">${fmt(g.tek)}</td><td class="text-right text-orange-300 font-bold">${fmt(g.vardiya)}</td><td class="text-right">${g.tutar ? money(g.tutar) : '—'}</td></tr>`).join('')
-                : '<tr><td colspan="6" class="py-6 text-center text-gray-500">Kayıt yok</td></tr>';
+                (() => { const pv = prevSum.get(g.label.fabrika + '|' + core.prevMonth(g.label.donem)); return `<tr><td>${esc(monthLabel(g.label.donem))}</td><td><b>${esc(g.label.fabrika)}</b></td><td class="text-right">${fmt(g.arac)}</td><td class="text-right text-blue-300 font-bold">${fmt(g.tek)}</td><td class="text-right">${pv ? delta(g.tek, pv.tek) : '—'}</td><td class="text-right text-orange-300 font-bold">${fmt(g.vardiya)}</td><td class="text-right">${pv ? delta(g.vardiya, pv.vardiya) : '—'}</td><td class="text-right">${g.tutar ? money(g.tutar) : '—'}</td></tr>`; })()).join('')
+                : '<tr><td colspan="8" class="py-6 text-center text-gray-500">Kayıt yok</td></tr>';
+
+            // Pivot görünümü
+            const pv = core.pivot(counted, st.months || []);
+            const pvHead = $('dagitim-pivot-thead'), pvBody = $('dagitim-pivot-tbody');
+            if (pvHead && pvBody) {
+                pvHead.innerHTML = '<tr><th>Fabrika</th>' + pv.months.map(m => `<th class="text-right">${esc(monthLabel(m))}<br><small>tek / vardiya</small></th>`).join('') + '<th class="text-right">Toplam<br><small>tek / vardiya</small></th></tr>';
+                const cell = c => c ? `<span class="text-blue-300">${fmt(c.tek)}</span> / <span class="text-orange-300">${fmt(c.vardiya)}</span>` : '—';
+                pvBody.innerHTML = pv.rows.length ? pv.rows.map(r => `<tr><td><b>${esc(r.fabrika)}</b></td>${pv.months.map(m => `<td class="text-right">${cell(r.cells[m])}</td>`).join('')}<td class="text-right font-bold">${cell(r.toplam)}</td></tr>`).join('') : `<tr><td colspan="${pv.months.length + 2}" class="py-6 text-center text-gray-500">Kayıt yok</td></tr>`;
+            }
+            const showPivot = st.view === 'pivot';
+            ['dagitim-ozet-wrap', 'dagitim-detay-wrap'].forEach(id => { const el = $(id); if (el) el.classList.toggle('hidden', showPivot); });
+            const pw = $('dagitim-pivot-wrap'); if (pw) pw.classList.toggle('hidden', !showPivot);
 
             const body = $('dagitim-tbody');
             if (!body) return;
@@ -236,6 +274,55 @@
             await load();
         }
 
+        function exportMatrix() {
+            const rows = visibleRows().filter(r => !r.gizli);
+            const head = ['Dönem', 'Fabrika', 'Bölge', 'Plaka', 'Mülkiyet', 'Tek', 'Vardiya', 'Tek Fiyat', 'Vardiya Fiyat', 'Tutar'];
+            return { head, body: rows.map(r => [r.donem, r.fabrika, r.bolge, r.plaka, r.mulkiyet, r.tek_top, r.vardiya_top, r.tek_fiyat ?? '', r.vardiya_fiyat ?? '', r.tutar]) };
+        }
+        async function exportExcel() {
+            if (win.ensureXLSX) await win.ensureXLSX();
+            if (!win.XLSX) { notify('Excel kütüphanesi yüklenemedi.', true); return; }
+            const { head, body } = exportMatrix();
+            const wb = win.XLSX.utils.book_new();
+            win.XLSX.utils.book_append_sheet(wb, win.XLSX.utils.aoa_to_sheet([head].concat(body)), 'Dağıtım');
+            win.XLSX.writeFile(wb, `dagitim-analizi-${$('dagitim-from').value}_${$('dagitim-to').value}.xlsx`);
+        }
+        async function exportPdf() {
+            if (win.ensureJsPDF) await win.ensureJsPDF();
+            if (!win.jspdf) { notify('PDF kütüphanesi yüklenemedi.', true); return; }
+            if (typeof win.loadPDFFont === 'function') await win.loadPDFFont();
+            const doc = new win.jspdf.jsPDF('l', 'pt', 'a4');
+            const pdfFont = typeof win.registerPdfFonts === 'function' ? win.registerPdfFonts(doc) : false;
+            if (win.CompanyBranding && win.CompanyBranding.addPdfBranding) win.CompanyBranding.addPdfBranding(doc, { title: 'Dağıtım Analizi' });
+            const { head, body } = exportMatrix();
+            const tot = body.reduce((a, r) => [a[0] + r[5], a[1] + r[6], a[2] + r[9]], [0, 0, 0]);
+            doc.autoTable({
+                head: [head], body: body.map(r => r.map((c, i) => i === 9 ? Number(c).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : c)),
+                foot: [['', '', '', '', 'TOPLAM', tot[0], tot[1], '', '', tot[2].toLocaleString('tr-TR', { minimumFractionDigits: 2 })]],
+                startY: 68, margin: { top: 68 }, styles: { fontSize: 8, cellPadding: 3 },
+                headStyles: { fillColor: [13, 15, 17], textColor: [255, 255, 255] }, footStyles: { fillColor: [235, 235, 235], textColor: [0, 0, 0] },
+                didParseCell: d => { if (pdfFont) d.cell.styles.font = pdfFont; }
+            });
+            doc.save(`dagitim-analizi-${$('dagitim-from').value}_${$('dagitim-to').value}.pdf`);
+        }
+        async function saveGroup() {
+            const ids = Array.from(new Set(visibleRows().filter(r => !r.gizli).map(r => r.arac_id)));
+            if (!ids.length) { notify('Gruba eklenecek plaka yok.', true); return; }
+            const ad = (win.prompt(`Listedeki ${ids.length} plaka için grup adı:`) || '').trim();
+            if (!ad) return;
+            const { error } = await sb().from('dagitim_analizi_gruplari').insert([{ ad, arac_idler: ids }]);
+            if (error) { notify('Grup kaydedilemedi: ' + error.message, true); return; }
+            await load();
+        }
+        async function deleteGroup() {
+            const g = st.groups.find(x => String(x.id) === (($('dagitim-grup') || {}).value || ''));
+            if (!g) { notify('Önce silinecek grubu seçin.', true); return; }
+            if (!win.confirm(`"${g.ad}" grubu silinsin mi? (Plakalar etkilenmez)`)) return;
+            const { error } = await sb().from('dagitim_analizi_gruplari').delete().eq('id', g.id);
+            if (error) { notify('Silinemedi: ' + error.message, true); return; }
+            await load();
+        }
+
         function exportCsv() {
             const rows = visibleRows().filter(r => !r.gizli);
             const head = ['Dönem', 'Fabrika', 'Bölge', 'Plaka', 'Mülkiyet', 'Tek', 'Vardiya', 'Tek Fiyat', 'Vardiya Fiyat', 'Tutar'];
@@ -278,7 +365,7 @@
                 saveSetting(t.dataset.key, patch);
             } else if (t.dataset.dgHide) {
                 saveSetting(t.dataset.dgHide, { gizli: !t.checked });
-            } else if (['dagitim-owner', 'dagitim-fabrika', 'dagitim-puantaj', 'dagitim-show-hidden'].includes(t.id)) {
+            } else if (['dagitim-owner', 'dagitim-grup', 'dagitim-fabrika', 'dagitim-puantaj', 'dagitim-show-hidden'].includes(t.id)) {
                 render();
             } else if (['dagitim-from', 'dagitim-to', 'dagitim-hakedis-fiyat'].includes(t.id)) {
                 load();
@@ -286,10 +373,15 @@
         });
         doc.addEventListener('input', e => { if (e.target && e.target.id === 'dagitim-search') render(); });
         doc.addEventListener('click', e => {
-            const b = e.target && e.target.closest ? e.target.closest('[data-dg-reset],#dagitim-export,#dagitim-add-btn,#dagitim-hide-shown,#dagitim-show-all') : null;
+            const b = e.target && e.target.closest ? e.target.closest('[data-dg-reset],#dagitim-export,#dagitim-xlsx,#dagitim-pdf,#dagitim-group-save,#dagitim-group-del,#dagitim-view-toggle,#dagitim-add-btn,#dagitim-hide-shown,#dagitim-show-all') : null;
             if (!b) return;
             if (b.dataset.dgReset) resetSetting(b.dataset.dgReset);
             else if (b.id === 'dagitim-export') exportCsv();
+            else if (b.id === 'dagitim-xlsx') exportExcel();
+            else if (b.id === 'dagitim-pdf') exportPdf();
+            else if (b.id === 'dagitim-group-save') saveGroup();
+            else if (b.id === 'dagitim-group-del') deleteGroup();
+            else if (b.id === 'dagitim-view-toggle') { st.view = st.view === 'pivot' ? 'liste' : 'pivot'; b.textContent = st.view === 'pivot' ? 'Liste görünümü' : 'Pivot görünümü'; render(); }
             else if (b.id === 'dagitim-add-btn') addManual();
             else if (b.id === 'dagitim-hide-shown') bulkHide(true);
             else if (b.id === 'dagitim-show-all') bulkHide(false);

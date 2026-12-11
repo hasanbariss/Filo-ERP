@@ -1802,13 +1802,19 @@
                             <label>Bitiş <input type="month" id="dagitim-to"></label>
                             <select id="dagitim-owner" aria-label="Mülkiyet"><option value="">Özmal + Taşeron + Diğer</option><option value="ÖZMAL">Sadece Özmal</option><option value="TAŞERON">Sadece Taşeron</option></select>
                             <select id="dagitim-fabrika" aria-label="Fabrika"><option value="">Tüm fabrikalar</option></select>
+                            <select id="dagitim-grup" aria-label="Plaka grubu"><option value="">Tüm plakalar</option></select>
+                            <button type="button" id="dagitim-group-save" class="btn-ghost" title="Listedeki plakaları grup olarak kaydet">Grup kaydet</button>
+                            <button type="button" id="dagitim-group-del" class="btn-ghost">Grubu sil</button>
                             <select id="dagitim-puantaj" aria-label="Puantaj durumu"><option value="">Puantajlı + puantajsız</option><option value="var">Sadece puantajı olan</option><option value="yok">Sadece puantajı olmayan</option></select>
                             <input type="text" id="dagitim-search" placeholder="Plaka ara">
                             <label class="dagitim-check"><input type="checkbox" id="dagitim-show-hidden"> Gizlileri göster</label>
                             <label class="dagitim-check"><input type="checkbox" id="dagitim-hakedis-fiyat"> Boş fiyatları hakedişten getir (salt okunur)</label>
                             <button type="button" id="dagitim-hide-shown" class="btn-ghost">Listedekileri gizle</button>
                             <button type="button" id="dagitim-show-all" class="btn-ghost">Listedekileri göster</button>
+                            <button type="button" id="dagitim-view-toggle" class="btn-ghost">Pivot görünümü</button>
                             <button type="button" id="dagitim-export" class="btn-ghost">CSV</button>
+                            <button type="button" id="dagitim-xlsx" class="btn-ghost">Excel</button>
+                            <button type="button" id="dagitim-pdf" class="btn-ghost">PDF</button>
                         </div>
                         <div class="dagitim-kpis">
                             <div><small>Tek</small><strong id="dagitim-kpi-tek">0</strong></div>
@@ -1817,8 +1823,9 @@
                             <div><small>Tutar (girilen fiyatlarla)</small><strong id="dagitim-kpi-tutar">₺0,00</strong></div>
                         </div>
                         <h4 class="dagitim-sub">Fabrika / ay özeti</h4>
-                        <div class="overflow-x-auto"><table class="premium-table"><thead><tr><th>Ay</th><th>Fabrika</th><th class="text-right">Plaka</th><th class="text-right">Tek</th><th class="text-right">Vardiya</th><th class="text-right">Tutar</th></tr></thead><tbody id="dagitim-ozet-tbody"></tbody></table></div>
-                        <h4 class="dagitim-sub">Plaka detayı <small>(Ek: puantaja eklenecek/çıkarılacak adet, örn. -2)</small></h4>
+                        <div id="dagitim-pivot-wrap" class="overflow-x-auto hidden"><table class="premium-table"><thead id="dagitim-pivot-thead"></thead><tbody id="dagitim-pivot-tbody"></tbody></table></div>
+                        <div id="dagitim-ozet-wrap" class="overflow-x-auto"><table class="premium-table"><thead><tr><th>Ay</th><th>Fabrika</th><th class="text-right">Plaka</th><th class="text-right">Tek</th><th class="text-right">Önceki aya göre</th><th class="text-right">Vardiya</th><th class="text-right">Önceki aya göre</th><th class="text-right">Tutar</th></tr></thead><tbody id="dagitim-ozet-tbody"></tbody></table></div>
+                        <div id="dagitim-detay-wrap"><h4 class="dagitim-sub">Plaka detayı <small>(Ek: puantaja eklenecek/çıkarılacak adet, örn. -2)</small></h4>
                         <div class="dagitim-add">
                             <input type="month" id="dagitim-add-donem" aria-label="Dönem">
                             <select id="dagitim-add-fabrika" aria-label="Fabrika"></select>
@@ -1828,7 +1835,7 @@
                             <input type="number" id="dagitim-add-vardiya" placeholder="Vardiya +/-">
                             <button type="button" id="dagitim-add-btn" class="btn-primary">Satır ekle</button>
                         </div>
-                        <div class="overflow-x-auto"><table class="premium-table dagitim-table"><thead><tr><th>Dahil</th><th>Ay</th><th>Fabrika</th><th>Plaka</th><th>Mülkiyet</th><th class="text-right">Puantaj tek</th><th class="text-right">Ek</th><th class="text-right">Tek</th><th class="text-right">Puantaj vardiya</th><th class="text-right">Ek</th><th class="text-right">Vardiya</th><th class="text-right">Tek ₺</th><th class="text-right">Vardiya ₺</th><th class="text-right">Tutar</th><th></th></tr></thead><tbody id="dagitim-tbody"></tbody></table></div>
+                        <div class="overflow-x-auto"><table class="premium-table dagitim-table"><thead><tr><th>Dahil</th><th>Ay</th><th>Fabrika</th><th>Plaka</th><th>Mülkiyet</th><th class="text-right">Puantaj tek</th><th class="text-right">Ek</th><th class="text-right">Tek</th><th class="text-right">Puantaj vardiya</th><th class="text-right">Ek</th><th class="text-right">Vardiya</th><th class="text-right">Tek ₺</th><th class="text-right">Vardiya ₺</th><th class="text-right">Tutar</th><th></th></tr></thead><tbody id="dagitim-tbody"></tbody></table></div></div>
                     </div>
                     <!-- Yakıt Yönetimi -->
                     <!-- Aylık Ödeme Özeti (YENİ - PHASE 8) -->
@@ -3074,7 +3081,7 @@
 <script defer src="maintenance-workspace.js?v=1.0.0"></script>
 <script defer src="cari-merkezi.js?v=1.0.2"></script>
 <script defer src="taseron-kazanc.js?v=1.0.0"></script>
-<script defer src="dagitim-analizi.js?v=1.0.0"></script>
+<script defer src="dagitim-analizi.js?v=1.1.0"></script>
 <script defer src="fiyat-analizi.js?v=1.0.0"></script>
 <script defer src="fuel-report.js?v=2.0.0"></script>
 <script defer src="fleet-scope.js?v=1.0.2"></script>
