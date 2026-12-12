@@ -48,18 +48,26 @@
     // Varsayılan kalemler: tek ve vardiya ayrı; farklı fiyatlar varsa fiyat başına bir satır
     function defaultLines(rows, donem, monthLabel) {
         const lines = [];
-        [['tek', 'tek_top', 'tek_fiyat', 'tek sefer servis hizmeti', 'Sefer'], ['vardiya', 'vardiya_top', 'vardiya_fiyat', 'vardiya servis hizmeti', 'Vardiya']].forEach(([, qk, pk, label, unit]) => {
+        const kalemler = [['tek', 'tek sefer servis hizmeti', 'Sefer'], ['vardiya', 'vardiya servis hizmeti', 'Vardiya']]
+            .concat((core.EXTRA_KEYS || []).map(k => [k, core.EXTRA_LABEL[k], 'Adet']));
+        // Her kalem, Fiyatlar'daki (ya da araca özel / hakediş) birim fiyatına göre gruplanır
+        kalemler.forEach(([k, label, unit]) => {
             const byPrice = new Map();
-            rows.forEach(r => { if (r[qk] > 0) { const p = r[pk] == null ? 0 : round2(r[pk]); byPrice.set(p, (byPrice.get(p) || 0) + r[qk]); } });
+            rows.forEach(r => { const q = r[k + '_top'] || 0; if (q > 0) { const p = r[k + '_fiyat'] == null ? 0 : round2(r[k + '_fiyat']); byPrice.set(p, (byPrice.get(p) || 0) + q); } });
             const list = Array.from(byPrice.entries()).sort((a, b) => b[1] - a[1]);
             list.forEach(([price, qty]) => lines.push({ aciklama: `${monthLabel(donem)} ${label}${list.length > 1 ? ` (₺${price.toLocaleString('tr-TR')})` : ''}`, miktar: qty, birim: unit, birim_fiyat: price }));
         });
-        // Ek kalemler (8 Çıkışı, 20:30 Giriş, Mesai): ayrı satır, fiyatı faturada girilir
-        (core.EXTRA_KEYS || []).forEach(k => {
-            const qty = rows.reduce((t, r) => t + (r[k + '_top'] || 0), 0);
-            if (qty) lines.push({ aciklama: `${monthLabel(donem)} ${core.EXTRA_LABEL[k]}`, miktar: qty, birim: 'Adet', birim_fiyat: 0 });
-        });
         return lines;
+    }
+    // Fabrika fiyatı girilmemiş (hakediş fiyatı ya da hiç fiyatı olmayan) kalemler
+    function priceGaps(rows) {
+        const gap = { hakedis: new Set(), yok: new Set() };
+        (rows || []).forEach(r => (core.KALEMLER || ['tek', 'vardiya']).forEach(k => {
+            if (!(r[k + '_top'] > 0)) return;
+            const src = r.fiyat_src ? r.fiyat_src[k] : null;
+            if (r[k + '_fiyat'] == null) gap.yok.add(k); else if (src === 'hakedis') gap.hakedis.add(k);
+        }));
+        return gap;
     }
 
     // ---------------- Veri ----------------
@@ -169,6 +177,16 @@
         const part = [dt ? `${sg(dt)} tek` : '', dv ? `${sg(dv)} vardiya` : ''].concat(dex.map(([x, v]) => `${sg(v)} ${core.EXTRA_LABEL[x]}`)).filter(Boolean).join(', ');
         return `<div class="df-warn">Fatura hazırlandıktan sonra dağıtım değişmiş: <b>${part}</b>. ${ed.inv.durum === 'taslak' ? '<button type="button" class="dg-link" data-df="regen">Kalemleri analizden yeniden oluştur</button>' : 'Faturayı değiştirmek için önce taslağa geri al.'}</div>`;
     }
+    function priceNote(ed) {
+        if (ed.inv.durum !== 'taslak') return '';
+        const g = priceGaps(factoryRows(ed.api, ed.inv.musteri_id, ed.inv.donem));
+        const L = k => (core.EXTRA_LABEL && core.EXTRA_LABEL[k]) || (k === 'tek' ? 'Tek' : 'Vardiya');
+        const parts = [];
+        if (g.yok.size) parts.push(`<b>${Array.from(g.yok).map(L).join(', ')}</b> için fiyat yok (0 yazıldı)`);
+        if (g.hakedis.size) parts.push(`<b>${Array.from(g.hakedis).map(L).join(', ')}</b> için fabrika fiyatı girilmemiş, taşerona ödenen hakediş fiyatı kullanıldı`);
+        if (!parts.length) return '';
+        return `<div class="df-warn">${parts.join('; ')}. <button type="button" class="dg-link" data-df="goto-prices">Fiyatlar'a git</button></div>`;
+    }
     function renderEditor() {
         const ed = S.ed; if (!ed) return;
         const { api, inv } = ed; const { esc, money, fmt, monthLabel } = api;
@@ -204,6 +222,7 @@
   <div class="df-body">
     <div class="df-main">
       ${diffNote(ed)}
+      ${priceNote(ed)}
       ${locked ? `<div class="df-lock">Bu fatura <b>${DURUM[inv.durum].toLocaleLowerCase('tr')}</b> olarak işaretli ve kilitli. Değiştirmek için sağdan “Taslağa geri al”.</div>` : ''}
       <div class="df-fields">
         <label>Fatura no<input type="text" data-df-f="fatura_no" value="${esc(inv.fatura_no || '')}" placeholder="İsteğe bağlı" ${dis}></label>
@@ -376,6 +395,7 @@
         const ed = S.ed, inv = ed.inv, act = b.dataset.df;
         switch (act) {
             case 'close': return closeEditor();
+            case 'goto-prices': { const api = ed.api; closeEditor(); if (!S.ed) api.setTab('fiyat'); return undefined; }
             case 'save': return persist(inv);
             case 'add-line': inv.kalemler.push({ aciklama: '', miktar: 1, birim: 'Adet', birim_fiyat: 0 }); ed.dirty = true; renderEditor();
                 { const last = doc.querySelectorAll('#df-editor [data-df-line="aciklama"]'); if (last.length) last[last.length - 1].focus(); } return undefined;
@@ -465,5 +485,5 @@ ${inv.not_metni ? `<div class="note">${esc(inv.not_metni)}</div>` : ''}
     }
 
     UI.registerTab({ id: 'fatura', label: 'Faturalar', mount: mountFatura, render: renderFatura, onData });
-    window.DagitimFatura = { totalsOf, snapshotOf, defaultLines, tevRate, invoices: () => S.invoices, whenLoaded: () => S.loading || Promise.resolve() };
+    window.DagitimFatura = { priceGaps, totalsOf, snapshotOf, defaultLines, tevRate, invoices: () => S.invoices, whenLoaded: () => S.loading || Promise.resolve() };
 }());

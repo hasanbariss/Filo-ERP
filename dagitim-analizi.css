@@ -429,3 +429,11 @@ body.dg-report-open { overflow: hidden; }
 .dg-kpi strong.kr-neg { color: #fb7185; }
 .dagitim-panel .kr-side b.kr-neg, .dagitim-panel .kr-card b.kr-neg { color: #fb7185; }
 .dagitim-panel .kr-side b.kr-pos, .dagitim-panel .kr-card b.kr-pos { color: #34d399; }
+
+/* Fiyatlar: tek fiyat listesi */
+.dg-fp-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr)); }
+.dg-fp-ptable th:first-child { width: 22%; }
+.dg-fp-ptable .dg-fp-amt b { display: block; }
+.dg-fp-ptable .dg-fp-amt small { color: var(--dg-muted); font-size: 12px; }
+.dg-fp-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dg-fp-total { margin: 14px 2px 0; text-align: right; font-size: 15px; }

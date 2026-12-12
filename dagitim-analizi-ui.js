@@ -38,7 +38,7 @@
 
     const st = {
         token: 0, built: false,
-        raw: { puantaj: [], vehicles: {}, customers: {}, settings: new Map(), groups: [], prices: new Map(), overrides: new Map(), allVehicles: [], fabPrices: [], fabPricesOk: true },
+        raw: { puantaj: [], vehicles: {}, customers: {}, settings: new Map(), groups: [], prices: new Map(), overrides: new Map(), allVehicles: [], fabPrices: [], fabPricesOk: true, priceList: [], priceListOk: true, priceListErr: '' },
         months: [], allRows: [], rows: [],
         opts: Object.assign({}, DEFAULTS, readLS(LS_OPTS, {})),
         plates: (() => { const p = readLS(LS_PLATES, null); return Array.isArray(p) ? new Set(p) : null; })(),
@@ -67,7 +67,7 @@
     <button type="button" data-dg-tab="fabrika">Fabrika özeti</button>
     <button type="button" data-dg-tab="aylik">Aylık döküm</button>
     <button type="button" data-dg-tab="plaka">Araç bazında</button>
-    <button type="button" data-dg-tab="fiyat">Fatura fiyatları</button>
+    <button type="button" data-dg-tab="fiyat">Fiyatlar</button>
   </div>
   <div class="dg-top-actions">
     <button type="button" class="dg-btn" data-dg-act="open-drawer" title="Hesaba girecek araçları seç">Araç seçimi <b id="dg-plate-count"></b></button>
@@ -169,7 +169,7 @@
         const lp = last.split('-').map(Number);
         const end = `${last}-${String(new Date(lp[0], lp[1], 0).getDate()).padStart(2, '0')}`;
         try {
-            const [pz, ar, mu, ay, gr, tn, fy] = await Promise.all([
+            const [pz, ar, mu, ay, gr, tn, fy, kf] = await Promise.all([
                 sb().from('musteri_servis_puantaj').select('arac_id, musteri_id, tarih, tek, vardiya, cikis_8, giris_2030, mesai, bolge').gte('tarih', `${first}-01`).lte('tarih', end),
                 sb().from('araclar').select('id, plaka, mulkiyet_durumu, firma_adi'),
                 sb().from('musteriler').select('id, ad'),
@@ -178,7 +178,9 @@
                 // Hakediş ekranının fiyat ve elle düzeltilen sayı kayıtları (yalnızca okunur)
                 sb().from('musteri_arac_tanimlari').select('*').or(`donem.lte.${last},donem.is.null`),
                 // Bu ekranın kendi fabrika fiyatları (hakediş / cari tablolarından ayrı)
-                sb().from('dagitim_analizi_fiyatlari').select('*').lte('gecerli_donem', last)
+                sb().from('dagitim_analizi_fiyatlari').select('*').lte('gecerli_donem', last),
+                // Tek fiyat listesi: fabrika (satış) ve taşeron fiyatları, kalem kalem
+                sb().from('karlilik_fiyatlari').select('*').lte('gecerli_donem', last)
             ]);
             if (myToken !== st.token) return;
             [pz, ar, mu].forEach(r => { if (r.error) throw r.error; });
@@ -193,6 +195,8 @@
             raw.groups = gr && !gr.error ? (gr.data || []) : [];
             raw.fabPricesOk = !(fy && fy.error);
             raw.fabPrices = fy && !fy.error ? (fy.data || []) : [];
+            raw.priceListOk = !(kf && kf.error); raw.priceListErr = kf && kf.error ? kf.error.message : '';
+            raw.priceList = kf && !kf.error ? (kf.data || []) : [];
             raw.prices = new Map(); raw.overrides = new Map();
             const defs = (tn && tn.data) || [];
             const HC = win.HakedisCalculations;
@@ -228,7 +232,7 @@
     function recompute() {
         const raw = st.raw;
         st.allRows = core.aggregate({ puantaj: raw.puantaj, settings: raw.settings, vehicles: raw.vehicles, customers: raw.customers,
-            prices: raw.prices, overrides: raw.overrides, source: st.opts.source, fabPrices: raw.fabPrices });
+            prices: raw.prices, overrides: raw.overrides, source: st.opts.source, fabPrices: raw.fabPrices, priceList: raw.priceList });
         st.rows = st.allRows.filter(r => r.donem >= st.months[0]);
         const keys = new Set(st.rows.map(r => r.key));
         st.selected.forEach(k => { if (!keys.has(k)) st.selected.delete(k); });
@@ -596,70 +600,101 @@ ${edit && st.selected.size ? bulkBar() : ''}
 </table></div>`;
         el.querySelectorAll('[data-indeterminate]').forEach(cb => { cb.indeterminate = true; });
     }
-    // ---- Fiyatlar (yalnızca bu ekran; hakediş / cari kayıtlarına yazılmaz) ----
+    // ---- Fiyatlar: tek fiyat listesi (karlilik_fiyatlari). Fatura, tutar sütunları ve Kârlılık buradan okur.
+    // Hakediş, cari ve puantaj kayıtlarına yazılmaz.
+    const KAL_LABEL = { tek: 'Tek', vardiya: 'Vardiya', cikis_8: '8 Çıkışı', giris_2030: '20:30 Giriş', mesai: 'Mesai' };
+    function listPriceAt(musteriId, donem, kalem) {
+        let best = null;
+        st.raw.priceList.forEach(p => { if (p.musteri_id === musteriId && p.kalem === kalem && p.gecerli_donem <= donem && (!best || p.gecerli_donem > best.gecerli_donem)) best = p; });
+        return best;
+    }
     function fabPriceAt(musteriId, donem) { return core.fabPriceResolver(st.raw.fabPrices)(musteriId, donem); }
+    const pnum = v => (v == null || v === '' ? null : core.num(v));
+    const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+    const rng = a => { if (!a.length) return ''; const lo = Math.min(...a), hi = Math.max(...a); return lo === hi ? fmt(lo) : `${fmt(lo)}–${fmt(hi)}`; };
     function renderFiyat() {
         const el = $('dg-tab-fiyat'); if (!el) return;
         const o = st.opts, start = st.months[0];
-        if (!st.raw.fabPricesOk) {
-            el.innerHTML = `<div class="dg-empty is-error">Fiyat tablosu henüz kurulmamış. Supabase'de <b>20261212120000_dagitim_analizi_fiyatlari.sql</b> dosyasını çalıştırın, sonra sayfayı yenileyin.</div>`;
+        if (!st.raw.priceListOk) {
+            el.innerHTML = `<div class="dg-empty is-error">Fiyat tablosu okunamadı. Supabase'de <b>20261212160000_karlilik_fiyatlari.sql</b> dosyasının çalıştırıldığından emin olun, sonra sayfayı yenileyin.<br><small>${esc(st.raw.priceListErr)}</small></div>`;
             return;
         }
         const rows = scopeRows(false).filter(r => !r.gizli);
         const fabs = new Map();
-        rows.forEach(r => {
-            if (!fabs.has(r.musteri_id)) fabs.set(r.musteri_id, { id: r.musteri_id, ad: r.fabrika, tek: 0, vardiya: 0, tutar: 0, araclar: new Set(), ozel: new Set(), hk: new Set(), eksik: new Set() });
-            const x = fabs.get(r.musteri_id);
-            x.tek += r.tek_top; x.vardiya += r.vardiya_top; x.tutar += r.tutar; x.araclar.add(r.arac_id);
-            if (r.fiyat_kaynak === 'ozel') x.ozel.add(r.arac_id); else if (r.fiyat_kaynak === 'hakedis') x.hk.add(r.arac_id);
-            if ((r.tek_top && r.tek_fiyat == null) || (r.vardiya_top && r.vardiya_fiyat == null)) x.eksik.add(r.arac_id);
-        });
-        const list = Array.from(fabs.values()).sort((a, b) => trCmp(a.ad, b.ad));
-        const all = list.reduce((t, x) => ({ tek: t.tek + x.tek, vardiya: t.vardiya + x.vardiya, tutar: t.tutar + x.tutar }), { tek: 0, vardiya: 0, tutar: 0 });
-        const inp = (id, field, val, ph) => `<label class="dg-fp-lbl"><span>${esc(ph)}</span><input type="number" step="0.01" min="0" class="dg-num dg-fp-in" data-dg-fp-field="${field}" data-fab="${esc(id)}" value="${val == null ? '' : val}" placeholder="hakediş"></label>`;
-        const body = list.map(x => {
-            const fp = fabPriceAt(x.id, start);
-            const mode = fp && fp.yontem === 'fabrika' ? 'fabrika' : 'arac';
-            const later = st.months.slice(1).filter(m => { const q = fabPriceAt(x.id, m); return q && q !== fp && q.gecerli_donem === m; });
-            const since = fp ? `${monthLabel(fp.gecerli_donem)} ayından beri` : '';
-            const detail = mode === 'fabrika'
-                ? `<div class="dg-fp-prices">${inp(x.id, 'tek_fiyat', fp ? fp.tek_fiyat : null, 'Tek ₺')}${inp(x.id, 'vardiya_fiyat', fp ? fp.vardiya_fiyat : null, 'Vardiya ₺')}</div>
-                   <small class="dg-muted">Tüm araçlara uygulanır. Boş bırakılan alan için hakediş fiyatı kullanılır.</small>`
-                : `<div class="dg-fp-info">${x.ozel.size ? `<span><b>${x.ozel.size}</b> araç özel fiyat</span>` : ''}${x.hk.size ? `<span><b>${x.hk.size}</b> araç hakediş fiyatı</span>` : ''}${x.eksik.size ? `<span class="warn"><b>${x.eksik.size}</b> araçta fiyat yok</span>` : ''}</div>
-                   <button type="button" class="dg-link" data-dg-fp-goto="${esc(x.id)}">Araç fiyatlarını düzenle →</button>`;
-            return `<tr>
-  <td><b class="dg-fp-name">${esc(x.ad)}</b>${since ? `<small class="dg-muted dg-fp-since">${esc(since)}</small>` : ''}${later.length ? `<small class="dg-fp-warn">${later.map(m => monthLabel(m)).join(', ')} için farklı fiyat kaydı var</small>` : ''}</td>
-  <td><div class="dg-seg dg-fp-seg"><button type="button" data-dg-fp-mode="arac" data-fab="${esc(x.id)}" class="${mode === 'arac' ? 'is-active' : ''}">Araç araç</button><button type="button" data-dg-fp-mode="fabrika" data-fab="${esc(x.id)}" class="${mode === 'fabrika' ? 'is-active' : ''}">Fabrika fiyatı</button></div></td>
-  <td class="dg-fp-detail">${detail}</td>
-  <td class="num">${fmt(x.tek)}</td><td class="num">${fmt(x.vardiya)}</td><td class="num"><b>${x.tutar ? money(x.tutar) : '<span class="dg-z">–</span>'}</b></td>
+        rows.forEach(r => { if (!fabs.has(r.musteri_id)) fabs.set(r.musteri_id, { id: r.musteri_id, ad: r.fabrika, rows: [] }); fabs.get(r.musteri_id).rows.push(r); });
+        const hp = st.raw.prices;
+        let grand = 0;
+        const card = f => {
+            const legacy = fabPriceAt(f.id, start);
+            const present = core.KALEMLER.filter(k => f.rows.some(r => (r[k + '_top'] || 0) > 0) || listPriceAt(f.id, start, k));
+            const keys = st.fpShowAll && st.fpShowAll.has(f.id) ? core.KALEMLER : (present.length ? present : ['tek', 'vardiya']);
+            const hidden = core.KALEMLER.filter(k => !keys.includes(k));
+            const ozel = new Set(), hkUsed = [], none = [];
+            let total = 0;
+            const lines = keys.map(k => {
+                const p = listPriceAt(f.id, start, k);
+                const fab = p ? pnum(p.fabrika_fiyat) : null, tas = p ? pnum(p.taseron_fiyat) : null;
+                const leg = legacy && legacy.yontem === 'fabrika' && (k === 'tek' || k === 'vardiya') ? pnum(legacy[k + '_fiyat']) : null;
+                const qRows = f.rows.filter(r => (r[k + '_top'] || 0) > 0);
+                const qty = qRows.reduce((t, r) => t + r[k + '_top'], 0);
+                const tutar = qRows.reduce((t, r) => t + (r[k + '_tutar'] || 0), 0); total += tutar;
+                qRows.forEach(r => { const src = r.fiyat_src && r.fiyat_src[k]; if (src === 'ozel') ozel.add(r.arac_id); });
+                if (qRows.some(r => r.fiyat_src && r.fiyat_src[k] === 'hakedis')) hkUsed.push(k);
+                if (qRows.some(r => r[k + '_fiyat'] == null)) none.push(k);
+                const hk = f.rows.filter(r => r.owner === 'taseron').map(r => { const h = hp && hp.get ? hp.get(r.key) : null; return h ? pnum(h[k + '_fiyat']) : null; }).filter(v => v);
+                const fabEff = fab != null ? fab : leg;
+                const tasEff = tas != null ? tas : avg(hk);
+                const kom = fabEff != null && tasEff != null ? fabEff - tasEff : null;
+                const fabPh = leg != null ? fmt(leg) : '';
+                const fabTitle = leg != null ? `Boş: eski fabrika fiyatı ${fmt(leg)} kullanılıyor` : 'Boş: hakedişteki araç fiyatı kullanılır';
+                return `<tr>
+  <th>${KAL_LABEL[k]}</th>
+  <td><input type="number" step="0.01" min="0" class="dg-num" data-dg-fp="fabrika_fiyat" data-fab="${esc(f.id)}" data-kalem="${k}" value="${fab == null ? '' : fab}" placeholder="${esc(fabPh)}" title="${esc(fabTitle)}"></td>
+  <td><input type="number" step="0.01" min="0" class="dg-num" data-dg-fp="taseron_fiyat" data-fab="${esc(f.id)}" data-kalem="${k}" value="${tas == null ? '' : tas}" placeholder="${esc(rng(hk))}" title="${hk.length ? 'Boş: hakedişteki araç fiyatı kullanılır (' + esc(rng(hk)) + ')' : 'Taşeron fiyatı'}"></td>
+  <td class="kr-kom">${kom == null ? '<span class="dg-z">–</span>' : `<b class="${kom < 0 ? 'kr-neg' : 'kr-pos'}">${kom < 0 ? '−' + money(-kom) : money(kom)}</b>`}</td>
+  <td class="dg-fp-amt">${qty ? `<b>${fmt(qty)}</b><small>${tutar ? money(tutar) : '–'}</small>` : '<span class="dg-z">–</span>'}</td>
 </tr>`;
-        }).join('');
+            }).join('');
+            grand += total;
+            const later = st.months.slice(1).filter(m => keys.some(k => { const q = listPriceAt(f.id, m, k); return q && q.gecerli_donem === m; }));
+            const notes = [
+                none.length ? `<p class="kr-warn">Fiyat yok: <b>${none.map(k => KAL_LABEL[k]).join(', ')}</b> — bu adetler faturaya 0 ₺ olarak girer.</p>` : '',
+                hkUsed.filter(k => !none.includes(k)).length ? `<p class="kr-warn">Fabrika fiyatı girilmemiş: <b>${hkUsed.filter(k => !none.includes(k)).map(k => KAL_LABEL[k]).join(', ')}</b> — şimdilik taşerona ödenen hakediş fiyatı kullanılıyor.</p>` : '',
+                later.length ? `<p class="dg-fp-warn">${later.map(m => monthLabel(m)).join(', ')} için ayrıca fiyat kaydı var.</p>` : ''
+            ].join('');
+            return `<article class="kr-card kr-price">
+  <header><div><h4>${esc(f.ad)}</h4></div><div class="kr-net"><small>Dönem tutarı</small><b>${money(total)}</b></div></header>
+  <table class="kr-ptable dg-fp-ptable"><thead><tr><th>Kalem</th><th>Fabrika fiyatı<small>satış</small></th><th>Taşeron fiyatı<small>ödeme</small></th><th>Komisyon<small>birim başı</small></th><th>Adet<small>tutar</small></th></tr></thead><tbody>${lines}</tbody></table>
+  ${notes}
+  <div class="dg-fp-foot">${hidden.length ? `<button type="button" class="dg-link" data-dg-fp-more="${esc(f.id)}">+ ${hidden.map(k => KAL_LABEL[k]).join(', ')} ekle</button>` : '<span></span>'}
+    <button type="button" class="dg-link" data-dg-fp-goto="${esc(f.id)}">${ozel.size ? `${ozel.size} araçta araca özel fiyat var · düzenle →` : 'Araca özel fiyat ver →'}</button></div>
+</article>`;
+        };
+        const list = Array.from(fabs.values()).sort((a, b) => trCmp(a.ad, b.ad));
         el.innerHTML = `
 <div class="dg-fp-head">
   <div>
-    <p class="dg-fp-lead"><b>Fatura fiyatları:</b> fabrikaya kesilecek faturada ve tutar sütunlarında kullanılır. Hakediş ve cari kayıtları değişmez. Fiyat girilmeyen araçta hakedişteki fiyat kullanılır.</p>
-    <p class="dg-muted">Burada yaptığın değişiklik <b>${esc(monthLabel(start))}</b> ayından itibaren geçerli olur (sonraki aylar için yeni fiyat girilene kadar).</p>
+    <p class="dg-fp-lead"><b>Fiyatlar tek yerden:</b> fabrika fiyatı faturaya, tutar sütunlarına ve kârlılık gelirine; taşeron fiyatı kârlılıkta taşerona ödenen tutara gider.</p>
+    <p class="dg-muted">Girdiğin fiyat <b>${esc(monthLabel(start))}</b> ayından itibaren geçerli olur. Araca özel fiyat, fabrika fiyatının önüne geçer. Boş taşeron fiyatında hakedişteki araç fiyatı kullanılır. Hakediş ve cari kayıtları değişmez.</p>
   </div>
   <label class="dg-switch"><input type="checkbox" data-dg-opt="showPrices" ${o.showPrices ? 'checked' : ''}><span></span>Tutarları diğer tablolarda ve raporda göster</label>
 </div>
-<div class="dg-table-wrap"><table class="dg-table dg-fp-table">
-  <thead><tr><th>Fabrika</th><th>Hesaplama</th><th>Fiyat</th><th class="num">Tek</th><th class="num">Vardiya</th><th class="num">Tutar</th></tr></thead>
-  <tbody>${body || '<tr><td colspan="6" class="dg-empty">Bu filtrelerde fabrika yok</td></tr>'}</tbody>
-  <tfoot><tr><td colspan="3">Toplam</td><td class="num">${fmt(all.tek)}</td><td class="num">${fmt(all.vardiya)}</td><td class="num">${money(all.tutar)}</td></tr></tfoot>
-</table></div>`;
+<div class="kr-grid dg-fp-grid">${list.map(card).join('') || '<div class="dg-empty">Bu filtrelerde fabrika yok</div>'}</div>
+${list.length > 1 ? `<p class="dg-fp-total">Toplam fatura tutarı (KDV hariç): <b>${money(grand)}</b></p>` : ''}`;
     }
-    async function saveFabPrice(musteriId, patch) {
+    async function saveListPrice(musteriId, kalem, field, value) {
         const start = st.months[0];
-        const cur = fabPriceAt(musteriId, start) || {};
-        const rec = Object.assign({ musteri_id: musteriId, gecerli_donem: start, yontem: cur.yontem || 'arac',
-            tek_fiyat: cur.tek_fiyat == null ? null : cur.tek_fiyat, vardiya_fiyat: cur.vardiya_fiyat == null ? null : cur.vardiya_fiyat }, patch, { updated_at: new Date().toISOString() });
-        const { data, error } = await sb().from('dagitim_analizi_fiyatlari').upsert([rec], { onConflict: 'musteri_id,gecerli_donem' }).select();
+        const cur = listPriceAt(musteriId, start, kalem) || {};
+        const rec = { musteri_id: musteriId, gecerli_donem: start, kalem,
+            fabrika_fiyat: cur.fabrika_fiyat == null ? null : cur.fabrika_fiyat, taseron_fiyat: cur.taseron_fiyat == null ? null : cur.taseron_fiyat, updated_at: new Date().toISOString() };
+        rec[field] = value;
+        const { data, error } = await sb().from('karlilik_fiyatlari').upsert([rec], { onConflict: 'musteri_id,gecerli_donem,kalem' }).select();
         if (error) { notify('Fiyat kaydedilemedi: ' + error.message, true); return; }
         const saved = (data && data[0]) || rec;
-        st.raw.fabPrices = st.raw.fabPrices.filter(p => !(p.musteri_id === musteriId && p.gecerli_donem === start)).concat([saved]);
+        st.raw.priceList = st.raw.priceList.filter(p => !(p.musteri_id === musteriId && p.kalem === kalem && p.gecerli_donem === start)).concat([saved]);
         st.savedAt = new Date();
         recompute();
-        notify('Fiyat kaydedildi (sadece Dağıtım Analizi)');
+        notify('Fiyat kaydedildi');
     }
     function bulkBar() {
         return `<div class="dg-bulk">
@@ -1325,7 +1360,7 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
             const g = $('dagitim-grup'); if (g) g.value = '';
             savePlates(); return render();
         }
-        if (d.dgFpMode) { return saveFabPrice(d.fab, { yontem: d.dgFpMode }); }
+        if (d.dgFpMore) { (st.fpShowAll = st.fpShowAll || new Set()).add(d.dgFpMore); return render(); }
         if (d.dgFpGoto) {
             st.opts.showPrices = true;
             if (!st.focus) st.focus = { prevGroup: st.opts.groupBy, prevEdit: !!st.opts.editMode };
@@ -1381,9 +1416,10 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
 
     function onChange(e) {
         const t = e.target, d = t.dataset;
-        if (d.dgFpField) {
+        if (d.dgFp) {
             const v = t.value === '' ? null : core.num(t.value);
-            return saveFabPrice(d.fab, { [d.dgFpField]: v });
+            if (v !== null && v < 0) { notify('Fiyat negatif olamaz', true); return undefined; }
+            return saveListPrice(d.fab, d.kalem, d.dgFp, v);
         }
         if (d.dgField) {
             const r = st.rows.find(x => x.key === d.key); if (!r) return undefined;
@@ -1446,6 +1482,9 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
         customers: () => st.raw.customers,
         vehicles: () => st.raw.vehicles,
         hakedisPrices: () => st.raw.prices,           // araca ödenen hakediş fiyatları (key -> {tek_fiyat, vardiya_fiyat})
+        priceList: () => st.raw.priceList,            // tek fiyat listesi (karlilik_fiyatlari)
+        priceListOk: () => st.raw.priceListOk,
+        priceListErr: () => st.raw.priceListErr,
         opts: () => Object.assign({}, st.opts),
         periodText: () => periodText(),
         selectedFabrika: () => (($('dagitim-fabrika') || {}).value || ''),

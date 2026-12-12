@@ -3,7 +3,7 @@
 // Taşeron ödemesi: hakediş adetleri × taşeron fiyatı (Kârlılık fiyatlarında girilmediyse hakedişteki araç fiyatı).
 // Özmal gideri: aracın o ayki yakıtı (yakit_takip), çalıştığı fabrikalara adet payına göre bölünür.
 // "Ödeme yok" işaretli taşeron aracı (ay + fabrika + araç): taşeron ödemesi 0 sayılır (karlilik_odeme_yok).
-// Fiyatlar karlilik_fiyatlari tablosundadır ve yalnızca bu hesabı etkiler; hakediş, cari, puantaj değişmez.
+// Fiyatlar Dağıtım Analizi > Fiyatlar sekmesinde (karlilik_fiyatlari) tek yerden girilir; hakediş, cari, puantaj değişmez.
 (function (root, factory) {
     const api = factory();
     if (typeof module === 'object' && module.exports) module.exports = api.core;
@@ -25,8 +25,10 @@
         by.forEach(a => a.sort((x, y) => y.gecerli_donem.localeCompare(x.gecerli_donem)));
         return (musteriId, donem, kalem) => { const a = by.get(ikey(musteriId, kalem)); return (a && a.find(p => p.gecerli_donem <= donem)) || null; };
     }
-    // Satış (fabrika) fiyatı: Kârlılık fiyatı > Dağıtım'da girilen fabrika/araç fiyatı (yalnız tek/vardiya). Hakediş araç fiyatı satış fiyatı sayılmaz.
+    // Satış (fabrika) fiyatı: faturayla aynı kural — satırın araca özel ya da fabrika fiyatı.
+    // Hakediş araç fiyatı satış fiyatı sayılmaz. (fiyat_src olmayan eski satırlarda: liste > Dağıtım fiyatı)
     function salePrice(r, k, priceAt) {
+        if (r.fiyat_src) { const src = r.fiyat_src[k]; return (src === 'ozel' || src === 'fabrika') && r[k + '_fiyat'] != null ? { v: r[k + '_fiyat'], src: src === 'ozel' ? 'dagitim' : 'liste' } : null; }
         const p = priceAt(r.musteri_id, r.donem, k);
         if (p && num(p.fabrika_fiyat) !== null) return { v: num(p.fabrika_fiyat), src: 'liste' };
         if ((k === 'tek' || k === 'vardiya') && (r.fiyat_kaynak === 'fabrika' || r.fiyat_kaynak === 'ozel') && r[k + '_fiyat'] != null) return { v: r[k + '_fiyat'], src: 'dagitim' };
@@ -110,7 +112,7 @@
         const UI = win.DagitimAnaliziUI;
         if (!UI || !UI.registerTab || typeof document === 'undefined') return;
         const doc = document;
-        const S = { ok: true, err: '', prices: [], fuel: new Map(), noPay: new Set(), noPayOk: true, view: 'genel', open: new Set(), showAll: new Set(), api: null, token: 0, busy: false };
+        const S = { fuel: new Map(), noPay: new Set(), noPayOk: true, view: 'genel', open: new Set(), api: null, token: 0, busy: false };
         const pctTxt = v => (v == null ? '' : (Math.round(Math.abs(v) * 10) / 10).toLocaleString('tr-TR'));
         // İşaretli yüzde: "%12,5" ya da "−%12,5"
         const pctS = v => (v == null ? '' : (v < 0 ? '−%' : '%') + pctTxt(v));
@@ -125,22 +127,19 @@
             const lp = last.split('-').map(Number);
             const end = `${last}-${String(new Date(lp[0], lp[1], 0).getDate()).padStart(2, '0')}`;
             const sb = api.sb();
-            const [pr, yk, ny] = await Promise.all([
-                sb.from('karlilik_fiyatlari').select('*').lte('gecerli_donem', last),
+            const [yk, ny] = await Promise.all([
                 sb.from('yakit_takip').select('arac_id, tarih, toplam_tutar').gte('tarih', `${first}-01`).lte('tarih', end),
                 sb.from('karlilik_odeme_yok').select('donem, musteri_id, arac_id').gte('donem', first).lte('donem', last)
             ]);
             if (win.DagitimFatura && win.DagitimFatura.whenLoaded) { try { await win.DagitimFatura.whenLoaded(); } catch (e) { /* faturasız devam */ } }
             if (my !== S.token) return; // daha yeni bir yükleme başladı
-            if (pr.error) { S.ok = false; S.err = pr.error.message; return; }
-            S.ok = true; S.prices = pr.data || [];
             S.fuel = new Map();
             if (!yk.error) (yk.data || []).forEach(y => { const k = ikey(y.arac_id, String(y.tarih).slice(0, 7)); S.fuel.set(k, (S.fuel.get(k) || 0) + (parseFloat(y.toplam_tutar) || 0)); });
             S.noPayOk = !ny.error;
             S.noPay = new Set(); if (!ny.error) (ny.data || []).forEach(n => S.noPay.add(noPayKey(n.donem, n.musteri_id, n.arac_id)));
         }
         const invoices = () => (win.DagitimFatura && win.DagitimFatura.invoices ? win.DagitimFatura.invoices() : new Map());
-        function calc(api) { return compute({ rows: api.rows(), prices: S.prices, hakedisPrices: api.hakedisPrices(), invoices: invoices(), fuel: S.fuel, noPay: S.noPay }); }
+        function calc(api) { return compute({ rows: api.rows(), prices: api.priceList ? api.priceList() : [], hakedisPrices: api.hakedisPrices(), invoices: invoices(), fuel: S.fuel, noPay: S.noPay }); }
         // "Ödeme yok": seçili dönemdeki tüm aylarda bu fabrika + araç için aç/kapat
         async function toggleNoPay(api, musteriId, aracId) {
             if (S.busy) return;
@@ -165,11 +164,11 @@
         function render(el, api) {
             if (!el) return;
             const { esc } = api;
-            if (!S.ok) { el.innerHTML = `<div class="dg-empty is-error">Kârlılık fiyat tablosu henüz kurulmamış. Supabase'de <b>20261212160000_karlilik_fiyatlari.sql</b> dosyasını çalıştırın, sonra sayfayı yenileyin.<br><small>${esc(S.err)}</small></div>`; return; }
+            if (api.priceListOk && !api.priceListOk()) { el.innerHTML = `<div class="dg-empty is-error">Fiyat tablosu okunamadı. Supabase'de <b>20261212160000_karlilik_fiyatlari.sql</b> dosyasının çalıştırıldığından emin olun.<br><small>${esc(api.priceListErr ? api.priceListErr() : '')}</small></div>`; return; }
             const months = api.months(); if (!months.length) { el.innerHTML = ''; return; }
             const res = calc(api);
-            const nav = `<div class="kr-nav"><div class="dg-seg">${[['genel', 'Kâr özeti'], ['karsi', 'Önceki ayla karşılaştır'], ['fiyat', 'Fiyat ve komisyon']].map(([v, l]) => `<button type="button" data-kr-view="${v}" class="${S.view === v ? 'is-active' : ''}">${l}</button>`).join('')}</div></div>`;
-            const body = S.view === 'karsi' ? viewKarsi(api, res) : S.view === 'fiyat' ? viewFiyat(api) : viewGenel(api, res);
+            const nav = `<div class="kr-nav"><div class="dg-seg">${[['genel', 'Kâr özeti'], ['karsi', 'Önceki ayla karşılaştır']].map(([v, l]) => `<button type="button" data-kr-view="${v}" class="${S.view === v ? 'is-active' : ''}">${l}</button>`).join('')}</div></div>`;
+            const body = S.view === 'karsi' ? viewKarsi(api, res) : viewGenel(api, res);
             el.innerHTML = nav + body;
         }
 
@@ -225,7 +224,7 @@
   <header><div><h4>${esc(f.ad)}</h4>${kTag(t)}</div><div class="kr-net"><small>Net kâr</small>${sign(api, t.kar)}<span>marj ${pctS(t.marj)}</span></div></header>
   <div class="kr-money"><div><small>Gelir</small><b>${money(t.gelir)}</b></div><div><small>Taşerona ödenen</small><b>${t.tasMaliyet ? '−' + money(t.tasMaliyet) : '–'}</b></div><div><small>Özmal yakıt</small><b>${t.yakit ? '−' + money(t.yakit) : '–'}</b></div></div>
   <div class="kr-sides">${side('taseron', 'Taşeron')}${side('ozmal', 'Özmal')}${side('diger', 'Diğer araç')}</div>
-  ${t.eksikSatis.size ? `<p class="kr-warn">Fabrika fiyatı yok: ${Array.from(t.eksikSatis).map(k => KALEM_LABEL[k]).join(', ')} — bu adetler gelire eklenmedi. <button type="button" class="dg-link" data-kr-view="fiyat">Fiyat gir</button></p>` : ''}
+  ${t.eksikSatis.size ? `<p class="kr-warn">Fabrika fiyatı yok: ${Array.from(t.eksikSatis).map(k => KALEM_LABEL[k]).join(', ')} — bu adetler gelire eklenmedi. <button type="button" class="dg-link" data-kr-prices="1">Fiyat gir</button></p>` : ''}
   ${t.eksikTas.size ? `<p class="kr-warn">Taşeron fiyatı yok: ${Array.from(t.eksikTas).map(k => KALEM_LABEL[k]).join(', ')}</p>` : ''}
   <button type="button" class="kr-more" data-kr-open="${esc(f.id)}">${open ? '▾ Araçları gizle' : `▸ Araçları göster (${t.arac.size})`}</button>
   ${cars}
@@ -239,11 +238,11 @@
   <div class="dg-kpi is-tek"><small>Net kâr</small><strong class="${T.kar < 0 ? 'kr-neg' : ''}">${moneyS(api, T.kar)}</strong><span class="dg-split"><i>marj <b>${pctS(T.marj)}</b></i><i>${fabs.size} fabrika · ${T.arac.size} araç</i></span></div>
 </div>
 ${!S.noPayOk ? `<div class="kr-alert">"Ödeme yok" işareti için Supabase'de <b>20261212180000_karlilik_odeme_yok.sql</b> dosyasını çalıştırın.</div>` : ''}
-${warn.length ? `<div class="kr-alert">${warn.length} fabrikada eksik fiyat var; o adetler hesaba girmiyor. <button type="button" class="dg-link" data-kr-view="fiyat">Fiyatları düzenle →</button></div>` : ''}
+${warn.length ? `<div class="kr-alert">${warn.length} fabrikada eksik fiyat var; o adetler hesaba girmiyor. <button type="button" class="dg-link" data-kr-prices="1">Fiyatları düzenle →</button></div>` : ''}
 <div class="kr-grid">${list.map(card).join('') || '<div class="dg-empty">Bu filtrelerde kayıt yok</div>'}</div>
 <details class="kr-how"><summary>Nasıl hesaplanıyor?</summary>
   <p><b>Gelir:</b> Fabrikaya fatura kesildiyse faturanın KDV hariç tutarı; kesilmediyse adet × fabrika fiyatı (tahmini).</p>
-  <p><b>Taşerona ödenen:</b> Hakediş adetleri × taşeron fiyatı. Fiyat ve komisyon ekranında girilmediyse hakedişteki araç fiyatı kullanılır. Araç listesinde "Ödeme yok" işaretlenen aracın ödemesi 0 sayılır.</p>
+  <p><b>Taşerona ödenen:</b> Hakediş adetleri × taşeron fiyatı. Fiyatlar sekmesinde taşeron fiyatı girilmediyse hakedişteki araç fiyatı kullanılır. Araç listesinde "Ödeme yok" işaretlenen aracın ödemesi 0 sayılır.</p>
   <p><b>Özmal yakıt:</b> Aracın o ayki yakıtı, çalıştığı fabrikalara adet payına göre bölünür. Bakım, sigorta ve personel giderleri dahil değildir.</p>
   <p>Bu ekrandaki fiyatlar ve işaretler hakedişi, cariyi ve faturaları değiştirmez.</p>
 </details>`;
@@ -278,79 +277,15 @@ ${warn.length ? `<div class="kr-alert">${warn.length} fabrikada eksik fiyat var;
 <div class="kr-grid">${cards || '<div class="dg-empty">Karşılaştıracak veri yok</div>'}</div>`;
         }
 
-        // ---------- Fiyatlar ----------
-        function viewFiyat(api) {
-            const { esc, money, monthLabel } = api;
-            const months = api.months(), start = months[0];
-            const at = priceResolver(S.prices);
-            const rows = api.rows().filter(r => !r.gizli && r.donem >= start);
-            const sel = api.selectedFabrika();
-            const fabs = new Map();
-            rows.forEach(r => { if (sel && r.musteri_id !== sel) return; if (!fabs.has(r.musteri_id)) fabs.set(r.musteri_id, { id: r.musteri_id, ad: r.fabrika, rows: [] }); fabs.get(r.musteri_id).rows.push(r); });
-            const hp = api.hakedisPrices();
-            const card = f => {
-                const present = KALEMLER.filter(k => f.rows.some(r => (r[k + '_top'] || 0) > 0) || at(f.id, start, k));
-                const keys = S.showAll.has(f.id) ? KALEMLER : (present.length ? present : ['tek', 'vardiya']);
-                const hidden = KALEMLER.filter(k => !keys.includes(k));
-                const lines = keys.map(k => {
-                    const p = at(f.id, start, k);
-                    const fab = p && num(p.fabrika_fiyat) !== null ? num(p.fabrika_fiyat) : null;
-                    const tas = p && num(p.taseron_fiyat) !== null ? num(p.taseron_fiyat) : null;
-                    // Yer tutucular: Dağıtım'daki fabrika fiyatı ve hakedişteki taşeron fiyat aralığı
-                    const dag = f.rows.map(r => ((k === 'tek' || k === 'vardiya') && (r.fiyat_kaynak === 'fabrika' || r.fiyat_kaynak === 'ozel') ? r[k + '_fiyat'] : null)).filter(v => v != null);
-                    const hk = f.rows.filter(r => r.owner === 'taseron').map(r => { const h = hp && hp.get ? hp.get(r.key) : null; return h ? num(h[k + '_fiyat']) : null; }).filter(v => v);
-                    const rng = a => { if (!a.length) return ''; const lo = Math.min(...a), hi = Math.max(...a); return lo === hi ? String(lo) : `${lo}–${hi}`; };
-                    const tasEff = tas != null ? tas : (hk.length ? hk.reduce((a, b) => a + b, 0) / hk.length : null);
-                    const fabEff = fab != null ? fab : (dag.length ? dag.reduce((a, b) => a + b, 0) / dag.length : null);
-                    const kom = fabEff != null && tasEff != null ? fabEff - tasEff : null;
-                    return `<tr>
-  <th>${KALEM_LABEL[k]}</th>
-  <td><input type="number" step="0.01" min="0" class="dg-num" data-kr-price="fabrika_fiyat" data-fab="${esc(f.id)}" data-kalem="${k}" value="${fab == null ? '' : fab}" placeholder="${dag.length ? esc(rng(dag)) : '₺'}" title="${dag.length ? 'Boşsa Dağıtım fiyatı kullanılır: ' + esc(rng(dag)) : 'Fabrika fiyatı girilmedi'}"></td>
-  <td><input type="number" step="0.01" min="0" class="dg-num" data-kr-price="taseron_fiyat" data-fab="${esc(f.id)}" data-kalem="${k}" value="${tas == null ? '' : tas}" placeholder="${hk.length ? esc(rng(hk)) : '₺'}" title="${hk.length ? 'Boşsa hakedişteki araç fiyatı kullanılır: ' + esc(rng(hk)) : 'Taşeron fiyatı girilmedi'}"></td>
-  <td class="kr-kom">${kom == null ? '<span class="dg-z">–</span>' : `<b class="${kom < 0 ? 'kr-neg' : 'kr-pos'}">${moneyS(api, kom)}</b><small>${fabEff ? pctS((kom / fabEff) * 100) : ''}</small>`}</td>
-</tr>`;
-                }).join('');
-                return `<article class="kr-card kr-price">
-  <header><div><h4>${esc(f.ad)}</h4></div></header>
-  <table class="kr-ptable"><thead><tr><th>Kalem</th><th>Fabrika fiyatı<small>fabrikadan aldığımız</small></th><th>Taşeron fiyatı<small>taşerona verdiğimiz</small></th><th>Komisyon<small>birim başı</small></th></tr></thead><tbody>${lines}</tbody></table>
-  ${hidden.length ? `<button type="button" class="dg-link" data-kr-showall="${esc(f.id)}">+ ${hidden.map(k => KALEM_LABEL[k]).join(', ')} ekle</button>` : ''}
-</article>`;
-            };
-            return `
-<div class="kr-info">
-  <p><b>Fabrika fiyatı</b>: fabrikanın bize ödediği birim fiyat. <b>Taşeron fiyatı</b>: taşerona ödediğimiz birim fiyat. Aradaki fark komisyonumuz.</p>
-  <p class="dg-muted">Boş bırakılan taşeron fiyatı için hakedişteki araç fiyatı, boş fabrika fiyatı için Dağıtım > Fiyatlar'daki fabrika/araç fiyatı kullanılır (kutudaki gri değer). Girdiğin fiyat <b>${esc(monthLabel(start))}</b> ayından itibaren geçerli olur. Bu fiyatlar sadece Kârlılık hesabını etkiler.</p>
-</div>
-<div class="kr-grid">${Array.from(fabs.values()).sort((a, b) => api.trCmp(a.ad, b.ad)).map(card).join('') || '<div class="dg-empty">Bu dönemde fabrika yok</div>'}</div>`;
-        }
-
-        async function savePrice(api, musteriId, kalem, field, value) {
-            const start = api.months()[0];
-            const cur = priceResolver(S.prices)(musteriId, start, kalem) || {};
-            const rec = { musteri_id: musteriId, gecerli_donem: start, kalem, fabrika_fiyat: cur.fabrika_fiyat == null ? null : cur.fabrika_fiyat, taseron_fiyat: cur.taseron_fiyat == null ? null : cur.taseron_fiyat, updated_at: new Date().toISOString() };
-            rec[field] = value;
-            const { data, error } = await api.sb().from('karlilik_fiyatlari').upsert([rec], { onConflict: 'musteri_id,gecerli_donem,kalem' }).select();
-            if (error) { api.notify('Fiyat kaydedilemedi: ' + error.message, true); return; }
-            const saved = (data && data[0]) || rec;
-            S.prices = S.prices.filter(p => !(p.musteri_id === musteriId && p.kalem === kalem && p.gecerli_donem === start)).concat([saved]);
-            api.notify('Kârlılık fiyatı kaydedildi');
-            api.render();
-        }
         function mountTab(el, api) {
             el.addEventListener('click', e => {
-                const b = e.target.closest('[data-kr-view], [data-kr-open], [data-kr-showall], [data-kr-nopay]'); if (!b) return;
+                const b = e.target.closest('[data-kr-view], [data-kr-open], [data-kr-nopay], [data-kr-prices]'); if (!b) return;
+                if (b.dataset.krPrices) { api.setTab('fiyat'); return; }
                 if (b.dataset.krNopay) { const [m, a] = b.dataset.krNopay.split('|'); toggleNoPay(api, m, a); return; }
                 if (b.dataset.krView) { S.view = b.dataset.krView; }
                 else if (b.dataset.krOpen) { const id = b.dataset.krOpen; S.open.has(id) ? S.open.delete(id) : S.open.add(id); }
-                else if (b.dataset.krShowall) S.showAll.add(b.dataset.krShowall);
                 render(el, api);
             });
-            el.addEventListener('change', e => {
-                const t = e.target; if (!t.dataset.krPrice) return;
-                const v = t.value === '' ? null : num(t.value.replace(',', '.'));
-                savePrice(api, t.dataset.fab, t.dataset.kalem, t.dataset.krPrice, v);
-            });
-            el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.krPrice) e.target.blur(); });
         }
         UI.registerTab({ id: 'karlilik', label: 'Kârlılık', mount: mountTab, render, onData });
     }

@@ -92,8 +92,28 @@ console.log('hakediş kaynağı OK');
     r = d.aggregate({ puantaj: pz, settings: own, vehicles, customers, prices: hkPrices, fabPrices: fab });
     const nov2 = r.find(x => x.donem === '2026-11'), dec2 = r.find(x => x.donem === '2026-12');
     assert.equal(nov2.fiyat_yontem, 'arac', 'geçerlilik ayından önce fabrika fiyatı uygulanmaz'); assert.equal(nov2.tek_fiyat, 100);
-    assert.equal(dec2.fiyat_yontem, 'fabrika'); assert.equal(dec2.tek_fiyat, 80, 'fabrika fiyatı özel araç fiyatını geçer'); assert.equal(dec2.vardiya_fiyat, 200, 'boş fabrika alanı hakediş fiyatı');
-    assert.equal(dec2.tutar, 2 * 80 + 1 * 200);
+    assert.equal(dec2.tek_fiyat, 150, 'araca özel fiyat fabrika fiyatını geçer'); assert.equal(dec2.vardiya_fiyat, 200, 'boş fabrika alanı hakediş fiyatı');
+    // Özel fiyatı olmayan araçta eski fabrika fiyatı uygulanır
+    r = d.aggregate({ puantaj: pz, vehicles, customers, prices: hkPrices, fabPrices: fab });
+    const dec3 = r.find(x => x.donem === '2026-12');
+    assert.equal(dec3.fiyat_yontem, 'fabrika'); assert.equal(dec3.tek_fiyat, 80); assert.equal(dec3.fiyat_src.tek, 'fabrika'); assert.equal(dec3.fiyat_src.vardiya, 'hakedis');
+    assert.equal(dec3.tutar, 2 * 80 + 1 * 200);
+    // Tek fiyat listesi (karlilik_fiyatlari): ek kalemler de fiyatlanır, yeni dönem eskiyi geçer, eşitlikte liste kazanır
+    const list = [
+        { musteri_id: 'm1', gecerli_donem: '2026-11', kalem: 'tek', fabrika_fiyat: 90 },
+        { musteri_id: 'm1', gecerli_donem: '2026-12', kalem: 'tek', fabrika_fiyat: 95, taseron_fiyat: 60 },
+        { musteri_id: 'm1', gecerli_donem: '2026-11', kalem: 'mesai', fabrika_fiyat: 30 },
+        { musteri_id: 'm1', gecerli_donem: '2026-11', kalem: 'vardiya', fabrika_fiyat: null, taseron_fiyat: 120 }
+    ];
+    const pz2 = pz.concat([{ arac_id: 'a1', musteri_id: 'm1', tarih: '2026-12-03', tek: 0, vardiya: 0, mesai: 2 }]);
+    r = d.aggregate({ puantaj: pz2, vehicles, customers, prices: hkPrices, fabPrices: fab, priceList: list });
+    const n4 = r.find(x => x.donem === '2026-11'), d4 = r.find(x => x.donem === '2026-12');
+    assert.equal(n4.tek_fiyat, 90); assert.equal(n4.vardiya_fiyat, null, 'boş liste fiyatı yok sayılır');
+    assert.equal(d4.tek_fiyat, 95, 'aynı dönemde liste eski fabrika fiyatını geçer'); assert.equal(d4.mesai_fiyat, 30); assert.equal(d4.mesai_tutar, 60);
+    assert.equal(d4.tutar, 2 * 95 + 1 * 200 + 2 * 30, 'tutar ek kalemleri içerir');
+    const sp = d.salePriceResolver(list, fab);
+    assert.equal(sp('m1', '2026-10', 'tek'), null); assert.equal(sp('m1', '2027-01', 'tek'), 95); assert.equal(sp('m2', '2026-12', 'tek'), null);
+    assert.equal(d.salePriceResolver([], fab)('m1', '2026-12', 'mesai'), null, 'eski fabrika fiyatı ek kalem fiyatlamaz');
     console.log('fiyatlar OK');
 }
 
@@ -126,5 +146,13 @@ console.log('hakediş kaynağı OK');
     assert.equal(res.get('r1').tasMaliyet, 0); assert.equal(res.get('r1').odemeYok, true); assert.equal(res.get('r1').gelirBek, 2060);
     const t = k.sum(rows.filter(r => r.musteri_id === 'm1'), res);
     assert.equal(t.taseron.odemeYok.size, 1); assert.equal(t.tasMaliyet, 0); assert.equal(t.kar, t.gelir - t.yakit);
+    // Dağıtım satırı fiyat kaynağıyla gelirse kârlılık faturayla aynı fiyatı kullanır; hakediş fiyatı satış sayılmaz
+    {
+        const rr = [{ key: 'x1', donem: '2026-12', musteri_id: 'm1', arac_id: 't1', owner: 'taseron', tek_top: 2, vardiya_top: 1, tek_fiyat: 120, vardiya_fiyat: 300, fiyat_src: { tek: 'ozel', vardiya: 'hakedis' } }];
+        const rx = k.compute({ rows: rr, prices: [{ musteri_id: 'm1', gecerli_donem: '2026-01', kalem: 'tek', fabrika_fiyat: 100, taseron_fiyat: 50 }], hakedisPrices: new Map([['x1', { vardiya_fiyat: 300 }]]) }).get('x1');
+        assert.equal(rx.gelirBek, 240, 'araca özel fiyat listeyi geçer'); assert.deepEqual(rx.eksikSatis, ['vardiya']);
+        assert.equal(rx.tasMaliyet, 2 * 50 + 1 * 300);
+    }
+    // Fatura kalemleri: tüm kalemler satır fiyatından
     console.log('kârlılık OK');
 }
