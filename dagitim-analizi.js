@@ -130,6 +130,25 @@
         return Array.from(map.values()).sort((a, b) => String(a.donem || '').localeCompare(String(b.donem || '')) || trCmp(a.fabrika, b.fabrika));
     }
 
+    // Fabrika başına mülkiyete ayrılmış plaka listeleri (aylar birleşik).
+    // Döner: Map(musteri_id -> { fabrika, owners: { taseron:[{arac_id, plaka, sahip, tek, vardiya, tutar, ay}], ozmal:[], diger:[] } })
+    function fabrikaPlates(rows) {
+        const out = new Map();
+        rows.forEach(r => {
+            if (r.gizli) return;
+            if (!out.has(r.musteri_id)) out.set(r.musteri_id, { fabrika: r.fabrika, owners: { taseron: new Map(), ozmal: new Map(), diger: new Map() } });
+            const list = out.get(r.musteri_id).owners[r.owner] || out.get(r.musteri_id).owners.diger;
+            if (!list.has(r.arac_id)) list.set(r.arac_id, { arac_id: r.arac_id, plaka: r.plaka, sahip: r.sahip, tek: 0, vardiya: 0, tutar: 0, ay: new Set() });
+            const p = list.get(r.arac_id);
+            p.tek += r.tek_top; p.vardiya += r.vardiya_top; p.tutar += r.tutar; p.ay.add(r.donem);
+        });
+        out.forEach(f => OWNERS.forEach(ow => {
+            f.owners[ow] = Array.from(f.owners[ow].values()).map(p => Object.assign(p, { ay: p.ay.size }))
+                .sort((a, b) => (b.tek + b.vardiya) - (a.tek + a.vardiya) || trCmp(a.plaka, b.plaka));
+        }));
+        return out;
+    }
+
     // Eski basit pivot (fabrika × ay); testlerle uyum için korunur.
     function pivot(rows, months) {
         const map = new Map();
@@ -206,7 +225,7 @@
         });
     }
 
-    const core = { aggregate, totals, summarize, fabrikaBreakdown, pivot, pivotBy, groupRows, sortRows, pctChange, prevMonth, monthsBetween, keyOf, int, num, ownerKey, OWNER_LABEL };
+    const core = { aggregate, totals, summarize, fabrikaBreakdown, fabrikaPlates, OWNER_ORDER: ['taseron', 'ozmal', 'diger'], pivot, pivotBy, groupRows, sortRows, pctChange, prevMonth, monthsBetween, keyOf, int, num, ownerKey, OWNER_LABEL };
     if (root && root.document) Object.assign(core, buildUi(core, root));
     return core;
 
@@ -228,7 +247,7 @@
         const writeLS = (k, v) => { try { win.localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* yoksay */ } };
 
         const defaults = { tab: 'ozet', pivotDim: 'fabrika', pivotMetric: 'ikisi', pivotHeat: true, mergeMonths: true, showPrices: false,
-            kdv: 20, ratio: 2, showExcluded: false, groupBy: 'fabrika', sortCol: '', sortDir: 'asc', hakedisFiyat: false, onlyEdited: false, puantaj: '' };
+            kdv: 20, ratio: 2, showExcluded: false, groupBy: 'fabrika', sortCol: '', sortDir: 'asc', hakedisFiyat: false, onlyEdited: false, puantaj: '', expandPlates: false };
         const st = {
             token: 0, built: false,
             raw: { puantaj: [], vehicles: {}, customers: {}, settings: new Map(), groups: [], prices: new Map(), allVehicles: [] },
@@ -252,9 +271,9 @@
   <div><h3>Dağıtım Analizi</h3><p>Fabrikalara ay ay dağıtılan tek / vardiya. Puantajdan okunur; buradaki fiyat, ek ve hariç tutmalar hakedişi etkilemez.</p></div>
   <div class="dg-head-actions">
     <details class="dg-menu"><summary><i data-lucide="download"></i> Dışa aktar</summary><div>
-      <button type="button" data-dg-act="xlsx">Excel (özet + pivot + detay)</button>
-      <button type="button" data-dg-act="pdf">PDF raporu</button>
-      <button type="button" data-dg-act="csv">CSV (detay)</button>
+      <button type="button" data-dg-act="print-dialog"><b>Yazdır / PDF</b><small>Sade rapor: fabrika tablosu ve plaka listeleri</small></button>
+      <button type="button" data-dg-act="xlsx"><b>Excel</b><small>Fabrika tablosu, plaka listeleri, pivot, detay</small></button>
+      <button type="button" data-dg-act="csv"><b>CSV</b><small>Plaka detayı</small></button>
     </div></details>
     <button type="button" class="dg-btn" data-dg-act="reload" title="Yeniden yükle"><i data-lucide="refresh-cw"></i></button>
   </div>
@@ -282,10 +301,12 @@
     <button type="button" class="dg-link" data-dg-act="clear-filters">Filtreleri temizle</button>
   </div>
   <div class="dg-filter-row dg-calc">
-    <label class="dg-check"><input type="checkbox" id="dagitim-show-prices"> Fiyat / tutar hesapla</label>
-    <label class="dg-check"><input type="checkbox" id="dagitim-hakedis-fiyat"> Boş fiyatları hakedişten getir (salt okunur)</label>
-    <label class="dg-inline">KDV % <input type="number" id="dagitim-kdv" min="0" step="1"></label>
-    <label class="dg-inline" title="Toplam sefer hesabında 1 vardiyanın kaç teke denk sayılacağı">1 vardiya = <input type="number" id="dagitim-ratio" min="0" step="0.5"> tek</label>
+    <label class="dg-switch"><input type="checkbox" id="dagitim-show-prices"><span></span> Fiyat ve tutarı göster</label>
+    <details class="dg-menu dg-settings"><summary>⚙ Hesap ayarları</summary><div>
+      <label class="dg-check"><input type="checkbox" id="dagitim-hakedis-fiyat"> Fiyatı girilmemiş satırlarda hakediş fiyatını kullan <small>(salt okunur)</small></label>
+      <label class="dg-inline">KDV oranı % <input type="number" id="dagitim-kdv" min="0" step="1"></label>
+      <label class="dg-inline" title="Toplam sefer hesabında 1 vardiyanın kaç teke denk sayılacağı">Sefer hesabı: 1 vardiya = <input type="number" id="dagitim-ratio" min="0" step="0.5"> tek</label>
+    </div></details>
   </div>
   <div id="dagitim-active-filters" class="dg-chips"></div>
 </div>
@@ -315,7 +336,7 @@
   </aside>
   <section class="dg-main">
     <div class="dg-tabs" role="tablist">
-      <button type="button" data-dg-tab="ozet">Fabrika özeti</button>
+      <button type="button" data-dg-tab="ozet">Fabrika tablosu</button>
       <button type="button" data-dg-tab="pivot">Pivot (ay ay)</button>
       <button type="button" data-dg-tab="detay">Plaka detayı</button>
     </div>
@@ -507,7 +528,7 @@
             const selCount = plates.filter(p => isOn(p.id)).length;
             const cnt = $('dagitim-picker-count'); if (cnt) cnt.textContent = `${selCount} / ${plates.length}`;
             if (!plates.length) { list.innerHTML = '<div class="dg-empty">Bu dönemde plaka yok</div>'; return; }
-            list.innerHTML = ['ozmal', 'taseron', 'diger'].map(ow => {
+            list.innerHTML = core.OWNER_ORDER.map(ow => {
                 const items = shown.filter(p => p.owner === ow);
                 if (!items.length) return '';
                 const on = items.filter(p => isOn(p.id)).length;
@@ -541,13 +562,13 @@
             const t = core.totals(rows, o.ratio);
             const single = st.months.length === 1;
             const prev = single ? core.totals(scopeRows(true).filter(r => r.donem === core.prevMonth(st.months[0])), o.ratio) : null;
-            const ownSub = k => ['ozmal', 'taseron'].map(ow => `${core.OWNER_LABEL[ow]} ${fmt(t.owner[ow][k])}`).join(' · ') + (t.owner.diger[k] ? ` · Diğer ${fmt(t.owner.diger[k])}` : '');
+            const ownSub = k => ['taseron', 'ozmal'].map(ow => `${core.OWNER_LABEL[ow]} ${fmt(t.owner[ow][k])}`).join(' · ') + (t.owner.diger[k] ? ` · Diğer ${fmt(t.owner.diger[k])}` : '');
             const excluded = rows.filter(r => r.gizli).length;
             const perMonth = st.months.length > 1 ? ` · Aylık ort. ${fmt((t.tek + t.vardiya) / st.months.length)}` : '';
             let html = kpi('Toplam tek', fmt(t.tek), ownSub('tek') + (prev ? '<br>' + deltaBadge(t.tek, prev.tek) : ''), 'is-tek')
                 + kpi('Toplam vardiya', fmt(t.vardiya), ownSub('vardiya') + (prev ? '<br>' + deltaBadge(t.vardiya, prev.vardiya) : ''), 'is-vardiya')
                 + kpi('Toplam sefer', fmt(t.sefer), `tek + vardiya × ${fmt(o.ratio)}${perMonth}`)
-                + kpi('Plaka / Fabrika', `${t.plaka.size} / ${t.fabrika.size}`, `Özmal ${t.owner.ozmal.plaka.size} · Taşeron ${t.owner.taseron.plaka.size}` + (excluded ? ` · <b>${excluded} satır hariç</b>` : ''));
+                + kpi('Plaka / Fabrika', `${t.plaka.size} / ${t.fabrika.size}`, `Taşeron ${t.owner.taseron.plaka.size} · Özmal ${t.owner.ozmal.plaka.size}` + (excluded ? ` · <b>${excluded} satır hariç</b>` : ''));
             if (o.showPrices) {
                 const kdv = t.tutar * (Number(o.kdv) || 0) / 100;
                 html += kpi('Tutar (KDV hariç)', money(t.tutar), `Tek ${money(t.tek_tutar)} · Vardiya ${money(t.vardiya_tutar)}`, 'is-money')
@@ -558,7 +579,22 @@
             el.innerHTML = html;
         }
 
-        // ---- Özet sekmesi: fabrika × mülkiyet ----
+        // ---- Fabrika tablosu: Fabrika | Taşeron | Özmal | Toplam (+ açılır plaka listeleri) ----
+        function ownersIn(rows) { return ['taseron', 'ozmal'].concat(rows.some(r => r.owner === 'diger' && !r.gizli) ? ['diger'] : []); }
+        function platesHtml(fp, owners, prices) {
+            if (!fp) return '';
+            return `<div class="dg-plates">${owners.map(ow => {
+                const list = fp.owners[ow] || [];
+                const sum = list.reduce((a, p) => ({ tek: a.tek + p.tek, vardiya: a.vardiya + p.vardiya, tutar: a.tutar + p.tutar }), { tek: 0, vardiya: 0, tutar: 0 });
+                return `<div class="dg-plates-col dg-own-col-${ow}">
+  <div class="dg-plates-title">${core.OWNER_LABEL[ow]} <span>${list.length} plaka</span></div>
+  ${list.length ? `<table><thead><tr><th>Plaka</th><th class="num">Tek</th><th class="num">Vardiya</th>${prices ? '<th class="num">Tutar</th>' : ''}</tr></thead>
+  <tbody>${list.map(p => `<tr><td><b>${esc(p.plaka)}</b>${p.sahip && ow !== 'ozmal' ? `<small>${esc(p.sahip)}</small>` : ''}</td><td class="num t">${fmt(p.tek)}</td><td class="num v">${fmt(p.vardiya)}</td>${prices ? `<td class="num">${money(p.tutar)}</td>` : ''}</tr>`).join('')}</tbody>
+  <tfoot><tr><td>Toplam</td><td class="num t">${fmt(sum.tek)}</td><td class="num v">${fmt(sum.vardiya)}</td>${prices ? `<td class="num">${money(sum.tutar)}</td>` : ''}</tr></tfoot></table>`
+                    : '<div class="dg-empty is-small">Bu fabrikada ' + core.OWNER_LABEL[ow].toLocaleLowerCase('tr') + ' araç yok</div>'}
+</div>`;
+            }).join('')}</div>`;
+        }
         function renderOzet() {
             const el = $('dagitim-tab-ozet'); if (!el) return;
             const o = st.opts;
@@ -567,31 +603,34 @@
             const merge = !multi || o.mergeMonths;
             const lines = core.fabrikaBreakdown(rows, merge);
             const grand = core.fabrikaBreakdown(rows.map(r => Object.assign({}, r, { musteri_id: '*', fabrika: 'TOPLAM' })), true)[0];
-            const prevRows = scopeRows(true);
-            const prevMap = new Map(core.fabrikaBreakdown(prevRows, false).map(g => [g.donem + '|' + g.musteri_id, g]));
-            const owners = ['ozmal', 'taseron'].concat(rows.some(r => r.owner === 'diger' && !r.gizli) ? ['diger'] : []);
+            const prevMap = new Map(core.fabrikaBreakdown(scopeRows(true), false).map(g => [g.donem + '|' + g.musteri_id, g]));
+            const owners = ownersIn(rows);
             const prices = o.showPrices;
-            const cellsFor = (g) => owners.map(ow => {
-                const c = g.own[ow];
-                return `<td class="num dg-own-start">${c.plaka.size || '<span class="dg-z">–</span>'}</td><td class="num t">${c.tek ? fmt(c.tek) : '<span class="dg-z">–</span>'}</td><td class="num v">${c.vardiya ? fmt(c.vardiya) : '<span class="dg-z">–</span>'}</td>`;
-            }).join('');
+            const plates = core.fabrikaPlates(rows);
+            const z = v => v ? fmt(v) : '<span class="dg-z">–</span>';
+            const ownCells = g => owners.map(ow => { const c = g.own[ow]; return `<td class="num dg-own-start dg-own-bg-${ow}">${z(c.plaka.size)}</td><td class="num t dg-own-bg-${ow}">${z(c.tek)}</td><td class="num v dg-own-bg-${ow}">${z(c.vardiya)}</td>`; }).join('');
+            const totCells = g => `<td class="num dg-own-start"><b>${g.top.plaka.size}</b></td><td class="num t"><b>${fmt(g.top.tek)}</b></td><td class="num v"><b>${fmt(g.top.vardiya)}</b></td>`;
             const totalTV = grand ? grand.top.tek + grand.top.vardiya : 0;
+            const share = g => { const p = totalTV ? (g.top.tek + g.top.vardiya) / totalTV * 100 : 0; return `<td class="num"><div class="dg-share"><i style="width:${Math.round(p)}%"></i><span>%${p.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}</span></div></td>`; };
             const deltaCell = g => {
                 if (!g.donem && multi) return '<td class="num"><span class="dg-z">–</span></td>';
-                const donem = g.donem || st.months[0];
-                const p = prevMap.get(core.prevMonth(donem) + '|' + g.musteri_id);
+                const p = prevMap.get(core.prevMonth(g.donem || st.months[0]) + '|' + g.musteri_id);
                 const c = p ? core.pctChange(g.top.tek + g.top.vardiya, p.top.tek + p.top.vardiya) : null;
                 return `<td class="num">${c === null ? '<span class="dg-z">–</span>' : `<span class="dg-delta ${c > 0 ? 'up' : c < 0 ? 'down' : ''}">${c > 0 ? '▲' : c < 0 ? '▼' : '•'} %${Math.abs(c).toLocaleString('tr-TR')}</span>`}</td>`;
             };
-            const rowHtml = g => `<tr class="dg-click" data-dg-fab="${esc(g.musteri_id)}" title="Bu fabrikanın plaka detayına git">
+            const lead = multi && !merge ? 2 : 1;
+            const colCount = lead + owners.length * 3 + 3 + 2 + (prices ? 1 : 0) + 1;
+            const expandAll = !!o.expandPlates;
+            const rowHtml = g => {
+                const k = 'fab:' + g.key;
+                const open = expandAll ? !st.collapsed.has(k) : st.collapsed.has('open:' + k);
+                return `<tr class="dg-fab-row ${open ? 'is-open' : ''}" data-dg-expand="${esc(k)}" title="Plaka listesini aç/kapat">
                 ${multi && !merge ? `<td>${esc(monthLabel(g.donem))}</td>` : ''}
-                <td><b>${esc(g.fabrika)}</b></td>${cellsFor(g)}
-                <td class="num dg-own-start"><b>${g.top.plaka.size}</b></td><td class="num t"><b>${fmt(g.top.tek)}</b></td><td class="num v"><b>${fmt(g.top.vardiya)}</b></td>
-                <td class="num">${fmt(g.top.tek + g.top.vardiya * o.ratio)}</td>
-                <td class="num"><div class="dg-share"><i style="width:${totalTV ? Math.round((g.top.tek + g.top.vardiya) / totalTV * 100) : 0}%"></i><span>%${totalTV ? ((g.top.tek + g.top.vardiya) / totalTV * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) : 0}</span></div></td>
-                ${deltaCell(g)}
-                ${prices ? `<td class="num">${money(g.top.tutar)}</td>` : ''}
-            </tr>`;
+                <td><span class="dg-caret">${open ? '▾' : '▸'}</span><b>${esc(g.fabrika)}</b></td>${ownCells(g)}${totCells(g)}
+                ${share(g)}${deltaCell(g)}${prices ? `<td class="num">${money(g.top.tutar)}</td>` : ''}
+                <td class="num"><button type="button" class="dg-mini" data-dg-goto="${esc(g.musteri_id)}" title="Plaka detayında aç">Detay →</button></td>
+            </tr>${open ? `<tr class="dg-expand"><td colspan="${colCount}">${platesHtml(merge ? plates.get(g.musteri_id) : core.fabrikaPlates(rows.filter(r => r.donem === g.donem)).get(g.musteri_id), owners, prices)}</td></tr>` : ''}`;
+            };
             let body = '';
             if (multi && !merge) {
                 st.months.forEach(m => {
@@ -599,28 +638,27 @@
                     if (!ls.length) return;
                     body += ls.map(rowHtml).join('');
                     const sub = core.fabrikaBreakdown(rows.filter(r => r.donem === m).map(r => Object.assign({}, r, { musteri_id: '*' })), true)[0];
-                    if (sub) body += `<tr class="dg-subtotal"><td>${esc(monthLabel(m))}</td><td>Ay toplamı</td>${cellsFor(sub)}<td class="num dg-own-start">${sub.top.plaka.size}</td><td class="num t">${fmt(sub.top.tek)}</td><td class="num v">${fmt(sub.top.vardiya)}</td><td class="num">${fmt(sub.top.tek + sub.top.vardiya * o.ratio)}</td><td></td><td></td>${prices ? `<td class="num">${money(sub.top.tutar)}</td>` : ''}</tr>`;
+                    if (sub) body += `<tr class="dg-subtotal"><td>${esc(monthLabel(m))}</td><td>Ay toplamı</td>${ownCells(sub)}${totCells(sub)}<td></td><td></td>${prices ? `<td class="num">${money(sub.top.tutar)}</td>` : ''}<td></td></tr>`;
                 });
             } else body = lines.map(rowHtml).join('');
-            const lead = multi && !merge ? 2 : 1;
             const kdv = grand ? grand.top.tutar * (Number(o.kdv) || 0) / 100 : 0;
             el.innerHTML = `
 <div class="dg-tab-tools">
-  ${multi ? `<label class="dg-check"><input type="checkbox" data-dg-opt="mergeMonths" ${o.mergeMonths ? 'checked' : ''}> Ayları birleştir</label>` : ''}
-  <span class="dg-hint">Satıra tıklayınca o fabrikanın plaka detayı açılır.</span>
+  <label class="dg-switch"><input type="checkbox" data-dg-opt="expandPlates" ${expandAll ? 'checked' : ''}><span></span> Plaka listelerini göster</label>
+  ${multi ? `<label class="dg-switch"><input type="checkbox" data-dg-opt="mergeMonths" ${o.mergeMonths ? 'checked' : ''}><span></span> Ayları birleştir</label>` : ''}
+  <span class="dg-hint">Fabrika satırına tıkla → altında taşeron ve özmal plakaları açılır.</span>
 </div>
-<div class="dg-table-wrap"><table class="dg-table">
+<div class="dg-table-wrap is-tall"><table class="dg-table dg-fab-table">
   <thead>
     <tr>${multi && !merge ? '<th rowspan="2">Ay</th>' : ''}<th rowspan="2">Fabrika</th>
-      ${owners.map(ow => `<th colspan="3" class="dg-own-start dg-own-${ow}">${core.OWNER_LABEL[ow]}</th>`).join('')}
-      <th colspan="4" class="dg-own-start">Toplam</th><th rowspan="2" class="num">Pay</th><th rowspan="2" class="num">Önceki aya göre</th>${prices ? '<th rowspan="2" class="num">Tutar</th>' : ''}</tr>
-    <tr>${owners.map(() => '<th class="num dg-own-start">Plaka</th><th class="num">Tek</th><th class="num">Vardiya</th>').join('')}
-      <th class="num dg-own-start">Plaka</th><th class="num">Tek</th><th class="num">Vardiya</th><th class="num" title="tek + vardiya × ${fmt(o.ratio)}">Sefer</th></tr>
+      ${owners.map(ow => `<th colspan="3" class="dg-own-start dg-own-head dg-own-${ow}">${core.OWNER_LABEL[ow]}</th>`).join('')}
+      <th colspan="3" class="dg-own-start dg-own-head">Toplam</th><th rowspan="2" class="num">Pay</th><th rowspan="2" class="num">Önceki ay</th>${prices ? '<th rowspan="2" class="num">Tutar</th>' : ''}<th rowspan="2"></th></tr>
+    <tr>${owners.map(ow => `<th class="num dg-own-start dg-own-bg-${ow}">Plaka</th><th class="num dg-own-bg-${ow}">Tek</th><th class="num dg-own-bg-${ow}">Vardiya</th>`).join('')}
+      <th class="num dg-own-start">Plaka</th><th class="num">Tek</th><th class="num">Vardiya</th></tr>
   </thead>
-  <tbody>${body || `<tr><td colspan="${lead + owners.length * 3 + 7}" class="dg-empty">Seçilen filtrelerde kayıt yok</td></tr>`}</tbody>
-  ${grand ? `<tfoot><tr><td colspan="${lead}">GENEL TOPLAM</td>${cellsFor(grand)}
-    <td class="num dg-own-start">${grand.top.plaka.size}</td><td class="num t">${fmt(grand.top.tek)}</td><td class="num v">${fmt(grand.top.vardiya)}</td><td class="num">${fmt(grand.top.tek + grand.top.vardiya * o.ratio)}</td><td class="num">%100</td><td></td>
-    ${prices ? `<td class="num">${money(grand.top.tutar)}<br><small>KDV dahil ${money(grand.top.tutar + kdv)}</small></td>` : ''}</tr></tfoot>` : ''}
+  <tbody>${body || `<tr><td colspan="${colCount}" class="dg-empty">Seçilen filtrelerde kayıt yok</td></tr>`}</tbody>
+  ${grand ? `<tfoot><tr><td colspan="${lead}">GENEL TOPLAM</td>${ownCells(grand)}${totCells(grand)}<td class="num">%100</td><td></td>
+    ${prices ? `<td class="num">${money(grand.top.tutar)}<br><small>KDV dahil ${money(grand.top.tutar + kdv)}</small></td>` : ''}<td></td></tr></tfoot>` : ''}
 </table></div>`;
         }
 
@@ -867,10 +905,26 @@
             const o = st.opts;
             const rows = scopeRows(false);
             const lines = core.fabrikaBreakdown(rows, true);
-            const head = ['Fabrika', 'Özmal plaka', 'Özmal tek', 'Özmal vardiya', 'Taşeron plaka', 'Taşeron tek', 'Taşeron vardiya', 'Diğer tek', 'Diğer vardiya', 'Toplam plaka', 'Toplam tek', 'Toplam vardiya', 'Sefer'].concat(o.showPrices ? ['Tutar'] : []);
-            const line = (name, g) => [name, g.own.ozmal.plaka.size, g.own.ozmal.tek, g.own.ozmal.vardiya, g.own.taseron.plaka.size, g.own.taseron.tek, g.own.taseron.vardiya, g.own.diger.tek, g.own.diger.vardiya, g.top.plaka.size, g.top.tek, g.top.vardiya, g.top.tek + g.top.vardiya * o.ratio].concat(o.showPrices ? [Math.round(g.top.tutar * 100) / 100] : []);
+            const owners = ownersIn(rows);
+            const head = ['Fabrika'].concat(...owners.map(ow => [`${core.OWNER_LABEL[ow]} plaka`, `${core.OWNER_LABEL[ow]} tek`, `${core.OWNER_LABEL[ow]} vardiya`]), ['Toplam plaka', 'Toplam tek', 'Toplam vardiya'], o.showPrices ? ['Tutar'] : []);
+            const line = (name, g) => [name].concat(...owners.map(ow => [g.own[ow].plaka.size, g.own[ow].tek, g.own[ow].vardiya]), [g.top.plaka.size, g.top.tek, g.top.vardiya], o.showPrices ? [Math.round(g.top.tutar * 100) / 100] : []);
             const grand = core.fabrikaBreakdown(rows.map(r => Object.assign({}, r, { musteri_id: '*' })), true)[0];
             return [head].concat(lines.map(g => line(g.fabrika, g)), grand ? [line('GENEL TOPLAM', grand)] : []);
+        }
+        function platesAoa() {
+            const o = st.opts;
+            const rows = scopeRows(false);
+            const out = [['Fabrika', 'Mülkiyet', 'Plaka', 'Firma', 'Tek', 'Vardiya'].concat(o.showPrices ? ['Tutar'] : [])];
+            const fps = Array.from(core.fabrikaPlates(rows).values()).sort((a, b) => trCmp(a.fabrika, b.fabrika));
+            fps.forEach(f => {
+                core.OWNER_ORDER.forEach(ow => {
+                    const list = f.owners[ow]; if (!list.length) return;
+                    list.forEach(p => out.push([f.fabrika, core.OWNER_LABEL[ow], p.plaka, p.sahip, p.tek, p.vardiya].concat(o.showPrices ? [Math.round(p.tutar * 100) / 100] : [])));
+                    out.push([f.fabrika, `${core.OWNER_LABEL[ow]} toplamı`, `${list.length} plaka`, '', list.reduce((a, p) => a + p.tek, 0), list.reduce((a, p) => a + p.vardiya, 0)].concat(o.showPrices ? [Math.round(list.reduce((a, p) => a + p.tutar, 0) * 100) / 100] : []));
+                });
+                out.push([]);
+            });
+            return out;
         }
         function pivotAoa() {
             const o = st.opts;
@@ -911,32 +965,212 @@
                 ws['!cols'] = aoa[0].map((h, i) => ({ wch: Math.min(40, Math.max(8, ...aoa.slice(0, 300).map(r => String(r[i] ?? '').length + 2))) }));
                 X.utils.book_append_sheet(wb, ws, name);
             };
-            sheet(ozetAoa(), 'Fabrika özeti');
+            sheet(ozetAoa(), 'Fabrika tablosu');
+            sheet(platesAoa(), 'Plaka listeleri');
             sheet(pivotAoa(), 'Pivot');
             sheet(detayAoa(), 'Detay');
             X.writeFile(wb, fileBase() + '.xlsx');
         }
-        async function exportPdf() {
+        // ---------- Yazdırma raporu (sade, A4) ----------
+        function filterSummary() {
+            const parts = [];
+            const fabSel = $('dagitim-fabrika');
+            if (fabSel && fabSel.value) parts.push('Fabrika: ' + fabSel.options[fabSel.selectedIndex].text);
+            if (st.opts.owner) parts.push('Mülkiyet: ' + core.OWNER_LABEL[st.opts.owner]);
+            if (st.plates) parts.push(`Seçili ${pickerPlates().filter(p => st.plates.has(p.id)).length} plaka`);
+            const g = currentGroup(); if (g && st.plates) parts.push('Grup: ' + g.ad);
+            return parts.join(' · ') || 'Tüm fabrikalar ve plakalar';
+        }
+        function openPrintDialog() {
+            const host = $('content-dagitim');
+            const old = $('dagitim-print-dialog'); if (old) old.remove();
+            const p = Object.assign({ plates: true, prices: st.opts.showPrices, orient: 'portrait', pageBreak: false, months: false }, readLS('bf:dagitim:print', {}));
+            host.insertAdjacentHTML('beforeend', `
+<div class="dg-modal" id="dagitim-print-dialog" role="dialog" aria-modal="true" aria-label="Rapor çıktısı">
+  <div class="dg-modal-card">
+    <h4>Rapor çıktısı</h4>
+    <p class="dg-muted">${esc(periodText())} · ${esc(filterSummary())}</p>
+    <label class="dg-check"><input type="checkbox" id="dg-pr-plates" ${p.plates ? 'checked' : ''}> Her fabrikanın taşeron / özmal plaka listesi</label>
+    <label class="dg-check"><input type="checkbox" id="dg-pr-prices" ${p.prices ? 'checked' : ''}> Fiyat ve tutar sütunları</label>
+    ${st.months.length > 1 ? `<label class="dg-check"><input type="checkbox" id="dg-pr-months" ${p.months ? 'checked' : ''}> Fabrika tablosunu ay ay ayrı ver</label>` : ''}
+    <label class="dg-check"><input type="checkbox" id="dg-pr-break" ${p.pageBreak ? 'checked' : ''}> Her fabrika yeni sayfadan başlasın</label>
+    <div class="dg-seg dg-pr-orient"><button type="button" data-dg-orient="portrait" class="${p.orient === 'portrait' ? 'is-active' : ''}">Dikey A4</button><button type="button" data-dg-orient="landscape" class="${p.orient === 'landscape' ? 'is-active' : ''}">Yatay A4</button></div>
+    <div class="dg-modal-actions">
+      <button type="button" class="dg-btn" data-dg-act="print-close">Vazgeç</button>
+      <button type="button" class="dg-btn" data-dg-act="print-pdf" title="Doğrudan PDF dosyası indirir">PDF indir</button>
+      <button type="button" class="dg-btn is-primary" data-dg-act="print-go">Yazdır</button>
+    </div>
+    <small class="dg-muted">İpucu: Yazdır penceresinde yazıcı yerine “PDF olarak kaydet” seçerek de PDF alabilirsin.</small>
+  </div>
+</div>`);
+        }
+        function printOptions() {
+            const v = id => { const e = $(id); return !!(e && e.checked); };
+            const orientBtn = doc.querySelector('#dagitim-print-dialog [data-dg-orient].is-active');
+            const p = { plates: v('dg-pr-plates'), prices: v('dg-pr-prices'), months: v('dg-pr-months'), pageBreak: v('dg-pr-break'), orient: orientBtn ? orientBtn.dataset.dgOrient : 'portrait' };
+            writeLS('bf:dagitim:print', p);
+            return p;
+        }
+        // Rapor verisi: yazdırma ve PDF aynı yapıyı kullanır
+        function reportModel(p) {
+            const rows = scopeRows(false);
+            const owners = ownersIn(rows);
+            const t = core.totals(rows, st.opts.ratio);
+            const sections = (p.months && st.months.length > 1 ? st.months.map(m => ({ title: monthLabel(m), rows: rows.filter(r => r.donem === m) })) : [{ title: '', rows }])
+                .map(sec => ({ title: sec.title, lines: core.fabrikaBreakdown(sec.rows, true), grand: core.fabrikaBreakdown(sec.rows.map(r => Object.assign({}, r, { musteri_id: '*' })), true)[0] }))
+                .filter(sec => sec.lines.length);
+            const plates = Array.from(core.fabrikaPlates(rows).entries()).map(([id, f]) => Object.assign({ id }, f)).sort((a, b) => trCmp(a.fabrika, b.fabrika));
+            return { owners, t, sections, plates, prices: p.prices };
+        }
+        function printReport(p) {
+            const m = reportModel(p);
+            const B = win.CompanyBranding;
+            const n = v => v ? Number(v).toLocaleString('tr-TR') : '–';
+            const tl = v => Number(v || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+            const ownHead = m.owners.map(ow => `<th colspan="3" class="grp">${core.OWNER_LABEL[ow]}</th>`).join('');
+            const ownSub = m.owners.map(() => '<th class="grp">Plaka</th><th>Tek</th><th>Vardiya</th>').join('');
+            const ownCells = g => m.owners.map(ow => `<td class="grp">${n(g.own[ow].plaka.size)}</td><td>${n(g.own[ow].tek)}</td><td>${n(g.own[ow].vardiya)}</td>`).join('');
+            const fabTable = sec => `
+${sec.title ? `<h3>${esc(sec.title)}</h3>` : ''}
+<table class="sum">
+  <thead><tr><th rowspan="2" class="l">Fabrika</th>${ownHead}<th colspan="3" class="grp tot">Toplam</th>${m.prices ? '<th rowspan="2">Tutar</th>' : ''}</tr>
+  <tr>${ownSub}<th class="grp tot">Plaka</th><th class="tot">Tek</th><th class="tot">Vardiya</th></tr></thead>
+  <tbody>${sec.lines.map(g => `<tr><td class="l">${esc(g.fabrika)}</td>${ownCells(g)}<td class="grp tot">${n(g.top.plaka.size)}</td><td class="tot">${n(g.top.tek)}</td><td class="tot">${n(g.top.vardiya)}</td>${m.prices ? `<td>${tl(g.top.tutar)}</td>` : ''}</tr>`).join('')}</tbody>
+  ${sec.grand ? `<tfoot><tr><td class="l">GENEL TOPLAM</td>${ownCells(sec.grand)}<td class="grp tot">${n(sec.grand.top.plaka.size)}</td><td class="tot">${n(sec.grand.top.tek)}</td><td class="tot">${n(sec.grand.top.vardiya)}</td>${m.prices ? `<td>${tl(sec.grand.top.tutar)}</td>` : ''}</tr></tfoot>` : ''}
+</table>`;
+            const plateList = (list, ow) => {
+                const sum = list.reduce((a, x) => ({ tek: a.tek + x.tek, vardiya: a.vardiya + x.vardiya, tutar: a.tutar + x.tutar }), { tek: 0, vardiya: 0, tutar: 0 });
+                return `<div class="col"><div class="colhead">${core.OWNER_LABEL[ow]} <span>${list.length} plaka</span></div>
+${list.length ? `<table class="pl"><thead><tr><th class="l">Plaka</th><th>Tek</th><th>Vardiya</th>${m.prices ? '<th>Tutar</th>' : ''}</tr></thead>
+<tbody>${list.map(x => `<tr><td class="l"><b>${esc(x.plaka)}</b>${x.sahip && ow !== 'ozmal' ? `<span class="firm">${esc(x.sahip)}</span>` : ''}</td><td>${n(x.tek)}</td><td>${n(x.vardiya)}</td>${m.prices ? `<td>${tl(x.tutar)}</td>` : ''}</tr>`).join('')}</tbody>
+<tfoot><tr><td class="l">Toplam</td><td>${n(sum.tek)}</td><td>${n(sum.vardiya)}</td>${m.prices ? `<td>${tl(sum.tutar)}</td>` : ''}</tr></tfoot></table>` : '<p class="none">Araç yok</p>'}</div>`;
+            };
+            const fabBlocks = m.plates.map((f, i) => {
+                const all = m.owners.reduce((a, ow) => a.concat(f.owners[ow]), []);
+                const tot = all.reduce((a, x) => ({ tek: a.tek + x.tek, vardiya: a.vardiya + x.vardiya, tutar: a.tutar + x.tutar }), { tek: 0, vardiya: 0, tutar: 0 });
+                return `<section class="fab ${p.pageBreak && i > 0 ? 'brk' : ''}">
+  <div class="fabhead"><h3>${esc(f.fabrika)}</h3><div>${all.length} plaka · <b>${n(tot.tek)}</b> tek · <b>${n(tot.vardiya)}</b> vardiya${m.prices ? ` · <b>${tl(tot.tutar)}</b>` : ''}</div></div>
+  <div class="cols">${m.owners.map(ow => plateList(f.owners[ow], ow)).join('')}</div>
+</section>`;
+            }).join('');
+            const css = `
+@page{size:A4 ${p.orient};margin:12mm}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,-apple-system,"Segoe UI",Arial,sans-serif;color:#111827;background:#fff;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wrap{padding:8px 4px}
+h1{font-size:18px;margin:0 0 2px}
+h2{font-size:13px;margin:18px 0 8px;padding-bottom:4px;border-bottom:2px solid #111827}
+h3{font-size:12.5px;margin:12px 0 6px}
+.meta{color:#4b5563;font-size:11px;margin-bottom:12px}
+.kpis{display:flex;gap:8px;margin:10px 0 4px}
+.kpi{flex:1;border:1px solid #d1d5db;border-radius:6px;padding:7px 10px}
+.kpi small{display:block;color:#6b7280;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em}
+.kpi b{font-size:16px}
+.kpi span{display:block;color:#6b7280;font-size:9.5px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:5px 7px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap;font-size:11px}
+thead tr:first-child th.grp{text-align:center}
+th{background:#f3f4f6;font-size:9.5px;text-transform:uppercase;letter-spacing:.03em;color:#374151;font-weight:700}
+.l{text-align:left}
+.grp{border-left:1px solid #9ca3af}
+.tot{background:#f9fafb;font-weight:700}
+th.tot{background:#e5e7eb}
+tfoot td{font-weight:800;border-top:2px solid #111827;border-bottom:none;background:#f3f4f6}
+tbody tr:nth-child(even) td{background:#fcfcfd}
+.sum td.tot{background:#f9fafb}
+.fab{margin-top:14px;break-inside:avoid-page}
+.fab.brk{break-before:page}
+.fabhead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #111827;padding-bottom:3px;margin-bottom:6px}
+.fabhead h3{margin:0;font-size:13px}
+.fabhead div{font-size:10.5px;color:#374151}
+.cols{display:flex;gap:12px;align-items:flex-start}
+.col{flex:1;min-width:0}
+.colhead{font-weight:800;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.colhead span{font-weight:500;color:#6b7280;text-transform:none;letter-spacing:0}
+.pl th,.pl td{padding:3px 6px;font-size:10.5px}
+.pl tr{break-inside:avoid}
+.firm{display:block;font-size:8.5px;color:#6b7280;font-weight:400}
+.none{color:#9ca3af;font-style:italic;margin:4px 0}
+.note{margin-top:16px;color:#6b7280;font-size:9px;border-top:1px solid #e5e7eb;padding-top:6px}
+`;
+            const header = B && B.getPrintHeader ? B.getPrintHeader({ title: 'Fabrika Dağıtım Raporu', subtitle: periodText() }) : '';
+            const footer = B && B.getPrintFooter ? B.getPrintFooter() : '';
+            const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>Dağıtım Raporu ${esc(periodText())}</title>
+<style>${B && B.getPrintStyles ? B.getPrintStyles() : ''}${css}</style></head><body><div class="wrap">
+${header || '<h1>Fabrika Dağıtım Raporu</h1>'}
+<div class="meta"><b>Dönem:</b> ${esc(periodText())} &nbsp;·&nbsp; <b>Kapsam:</b> ${esc(filterSummary())} &nbsp;·&nbsp; <b>Hazırlanma:</b> ${esc(new Date().toLocaleString('tr-TR'))}</div>
+<div class="kpis">
+  <div class="kpi"><small>Toplam tek</small><b>${n(m.t.tek)}</b><span>Taşeron ${n(m.t.owner.taseron.tek)} · Özmal ${n(m.t.owner.ozmal.tek)}</span></div>
+  <div class="kpi"><small>Toplam vardiya</small><b>${n(m.t.vardiya)}</b><span>Taşeron ${n(m.t.owner.taseron.vardiya)} · Özmal ${n(m.t.owner.ozmal.vardiya)}</span></div>
+  <div class="kpi"><small>Plaka</small><b>${n(m.t.plaka.size)}</b><span>Taşeron ${n(m.t.owner.taseron.plaka.size)} · Özmal ${n(m.t.owner.ozmal.plaka.size)}</span></div>
+  <div class="kpi"><small>Fabrika</small><b>${n(m.t.fabrika.size)}</b></div>
+  ${m.prices ? `<div class="kpi"><small>Tutar (KDV hariç)</small><b>${tl(m.t.tutar)}</b><span>KDV dahil ${tl(m.t.tutar * (1 + (Number(st.opts.kdv) || 0) / 100))}</span></div>` : ''}
+</div>
+<h2>1. Fabrika tablosu</h2>
+${m.sections.map(fabTable).join('') || '<p class="none">Kayıt yok</p>'}
+${p.plates && m.plates.length ? `<h2 ${p.pageBreak ? 'style="break-before:page"' : ''}>2. Fabrika bazında plaka listeleri</h2>${fabBlocks}` : ''}
+<div class="note">Bu rapor puantaj kayıtları ve Dağıtım Analizi ekranındaki ek / hariç düzeltmeleri ile hazırlanmıştır; hakediş hesaplarını yansıtmaz.</div>
+${footer}
+</div></body></html>`;
+            const frame = doc.createElement('iframe');
+            frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+            doc.body.appendChild(frame);
+            const fd = frame.contentWindow.document;
+            fd.open(); fd.write(html); fd.close();
+            const go = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { notify('Yazdırma açılamadı: ' + e.message, true); } setTimeout(() => frame.remove(), 60000); };
+            if (fd.readyState === 'complete') setTimeout(go, 250); else frame.onload = () => setTimeout(go, 250);
+            return html;
+        }
+        async function exportPdf(p) {
             if (typeof win.ensureJsPDF === 'function') await win.ensureJsPDF();
             if (!win.jspdf) { notify('PDF kütüphanesi yüklenemedi.', true); return; }
             if (typeof win.loadPDFFont === 'function') await win.loadPDFFont();
-            const pdf = new win.jspdf.jsPDF('l', 'pt', 'a4');
+            const m = reportModel(p);
+            const pdf = new win.jspdf.jsPDF(p.orient === 'landscape' ? 'l' : 'p', 'pt', 'a4');
             const font = typeof win.registerPdfFonts === 'function' ? win.registerPdfFonts(pdf) : false;
-            const brand = () => { if (win.CompanyBranding && win.CompanyBranding.addPdfBranding) win.CompanyBranding.addPdfBranding(pdf, { title: 'Dağıtım Analizi', subtitle: periodText() }); };
-            const table = (aoa, startY) => {
-                const totalIdx = new Set(aoa.map((r, i) => (String(r[1] || '').endsWith('TOPLAM') || String(r[0] || '').endsWith('TOPLAM')) ? i - 1 : -1).filter(i => i >= 0));
-                pdf.autoTable({
-                    head: [aoa[0]], body: aoa.slice(1).map(r => r.map(c => typeof c === 'number' ? c.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) : c)),
-                    startY, margin: { top: 68 }, styles: { fontSize: 7, cellPadding: 2.5 },
-                    headStyles: { fillColor: [13, 15, 17], textColor: [255, 255, 255] },
-                    didParseCell: d => { if (font) d.cell.styles.font = font; if (d.section === 'body' && totalIdx.has(d.row.index)) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fillColor = [238, 238, 238]; } },
-                    didDrawPage: brand
-                });
-            };
+            const W = pdf.internal.pageSize.getWidth();
+            const n = v => v ? Number(v).toLocaleString('tr-TR') : '–';
+            const tl = v => Number(v || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const brand = () => { if (win.CompanyBranding && win.CompanyBranding.addPdfBranding) win.CompanyBranding.addPdfBranding(pdf, { title: 'Fabrika Dağıtım Raporu', subtitle: `${periodText()} · ${filterSummary()}` }); };
+            const base = { margin: { top: 40, left: 28, right: 28, bottom: 28 }, theme: 'grid',
+                styles: { fontSize: 8, cellPadding: 3, lineColor: [225, 228, 232], lineWidth: 0.5, textColor: [17, 24, 39], halign: 'right' },
+                headStyles: { fillColor: [243, 244, 246], textColor: [55, 65, 81], fontStyle: 'bold', halign: 'center' },
+                footStyles: { fillColor: [229, 231, 235], textColor: [17, 24, 39], fontStyle: 'bold' },
+                columnStyles: { 0: { halign: 'left' } },
+                didParseCell: d => { if (font) d.cell.styles.font = font; }, didDrawPage: brand };
+            const textAt = (txt, y, size, bold) => { if (font) pdf.setFont(font, bold ? 'bold' : 'normal'); pdf.setFontSize(size); pdf.setTextColor(17, 24, 39); pdf.text(txt, 28, y); };
             brand();
-            table(ozetAoa(), 72);
-            pdf.addPage();
-            table(detayAoa(), 72);
+            let y = 44;
+            textAt(`Toplam: ${n(m.t.tek)} tek · ${n(m.t.vardiya)} vardiya · ${n(m.t.plaka.size)} plaka · ${n(m.t.fabrika.size)} fabrika${m.prices ? ' · ' + tl(m.t.tutar) + ' ₺' : ''}`, y, 9.5, true);
+            y += 14;
+            m.sections.forEach(sec => {
+                if (sec.title) { textAt(sec.title, y + 6, 10, true); y += 12; }
+                const head = [[{ content: 'Fabrika', rowSpan: 2, styles: { halign: 'left', valign: 'middle' } }].concat(m.owners.map(ow => ({ content: core.OWNER_LABEL[ow], colSpan: 3 })), [{ content: 'Toplam', colSpan: 3 }], m.prices ? [{ content: 'Tutar', rowSpan: 2, styles: { valign: 'middle' } }] : []),
+                    [].concat(...m.owners.map(() => ['Plaka', 'Tek', 'Vardiya']), ['Plaka', 'Tek', 'Vardiya'])];
+                const line = (name, g) => [name].concat(...m.owners.map(ow => [n(g.own[ow].plaka.size), n(g.own[ow].tek), n(g.own[ow].vardiya)]), [n(g.top.plaka.size), n(g.top.tek), n(g.top.vardiya)], m.prices ? [tl(g.top.tutar)] : []);
+                pdf.autoTable(Object.assign({}, base, { startY: y, head, body: sec.lines.map(g => line(g.fabrika, g)), foot: sec.grand ? [line('GENEL TOPLAM', sec.grand)] : undefined }));
+                y = pdf.lastAutoTable.finalY + 14;
+            });
+            if (p.plates) {
+                m.plates.forEach((f, i) => {
+                    if (p.pageBreak || y > pdf.internal.pageSize.getHeight() - 120) { pdf.addPage(); y = 44; }
+                    const lists = m.owners.map(ow => f.owners[ow]);
+                    const all = [].concat(...lists);
+                    textAt(`${f.fabrika}  —  ${all.length} plaka · ${n(all.reduce((a, x) => a + x.tek, 0))} tek · ${n(all.reduce((a, x) => a + x.vardiya, 0))} vardiya`, y + 4, 10, true);
+                    const perCol = m.prices ? 4 : 3;
+                    const max = Math.max(1, ...lists.map(l => l.length));
+                    const body = [];
+                    for (let r = 0; r < max; r++) body.push([].concat(...lists.map(l => l[r] ? [l[r].plaka, n(l[r].tek), n(l[r].vardiya)].concat(m.prices ? [tl(l[r].tutar)] : []) : new Array(perCol).fill(''))));
+                    const foot = [[].concat(...lists.map(l => [`Toplam (${l.length})`, n(l.reduce((a, x) => a + x.tek, 0)), n(l.reduce((a, x) => a + x.vardiya, 0))].concat(m.prices ? [tl(l.reduce((a, x) => a + x.tutar, 0))] : [])))];
+                    const head = [m.owners.map(ow => ({ content: core.OWNER_LABEL[ow], colSpan: perCol })), [].concat(...m.owners.map(() => ['Plaka', 'Tek', 'Vardiya'].concat(m.prices ? ['Tutar'] : [])))];
+                    const colStyles = {}; m.owners.forEach((_, k) => { colStyles[k * perCol] = { halign: 'left', fontStyle: 'bold' }; });
+                    pdf.autoTable(Object.assign({}, base, { startY: y + 10, head, body, foot, columnStyles: colStyles,
+                        didParseCell: d => { if (font) d.cell.styles.font = font; if (d.column.index % perCol === 0 && d.column.index > 0) d.cell.styles.lineWidth = { left: 1.2, top: 0.5, right: 0.5, bottom: 0.5 }; } }));
+                    y = pdf.lastAutoTable.finalY + 18;
+                });
+            }
+            const pages = pdf.internal.getNumberOfPages();
+            for (let i = 1; i <= pages; i++) { pdf.setPage(i); pdf.setFontSize(7.5); pdf.setTextColor(120, 120, 120); pdf.text(`Sayfa ${i} / ${pages}`, W / 2, pdf.internal.pageSize.getHeight() - 12, { align: 'center' }); }
             pdf.save(fileBase() + '.pdf');
         }
         function exportCsv() {
@@ -966,9 +1200,11 @@
 
         async function onClick(e) {
             const t = e.target;
-            const b = t.closest('button, [data-dg-collapse], tr.dg-click');
+            if (t.id === 'dagitim-print-dialog') { t.remove(); return undefined; }
+            const b = t.closest('button, [data-dg-collapse], [data-dg-expand]');
             if (!b) return;
             const d = b.dataset;
+            if (d.dgOrient) { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b)); return undefined; }
             if (d.dgPreset !== undefined) return setPreset(d.dgPreset);
             if (d.dgOwner !== undefined) { st.opts.owner = d.dgOwner; saveOpts(); return render(); }
             if (d.dgTab) { st.opts.tab = d.dgTab; saveOpts(); return render(); }
@@ -988,8 +1224,13 @@
                 else if (d.dgPick === 'found') st.plates = new Set(all.filter(pickerMatches).map(p => p.id));
                 savePlates(); return render();
             }
-            if (b.matches('tr.dg-click') && d.dgFab) {
-                $('dagitim-fabrika').value = d.dgFab; st.opts.tab = 'detay'; st.opts.groupBy = 'fabrika'; saveOpts(); return render();
+            if (d.dgGoto) {
+                $('dagitim-fabrika').value = d.dgGoto; st.opts.tab = 'detay'; st.opts.groupBy = 'fabrika'; saveOpts(); return render();
+            }
+            if (d.dgExpand) {
+                const k = st.opts.expandPlates ? d.dgExpand : 'open:' + d.dgExpand;
+                st.collapsed.has(k) ? st.collapsed.delete(k) : st.collapsed.add(k);
+                return renderOzet();
             }
             if (d.dgCollapse && !t.closest('input')) {
                 st.collapsed.has(d.dgCollapse) ? st.collapsed.delete(d.dgCollapse) : st.collapsed.add(d.dgCollapse);
@@ -1001,7 +1242,10 @@
             switch (act) {
                 case 'reload': return load();
                 case 'xlsx': b.closest('details') && b.closest('details').removeAttribute('open'); return exportExcel();
-                case 'pdf': b.closest('details') && b.closest('details').removeAttribute('open'); return exportPdf();
+                case 'print-dialog': b.closest('details') && b.closest('details').removeAttribute('open'); return openPrintDialog();
+                case 'print-close': { const dl = $('dagitim-print-dialog'); if (dl) dl.remove(); return undefined; }
+                case 'print-go': { const p = printOptions(); $('dagitim-print-dialog').remove(); printReport(p); return undefined; }
+                case 'print-pdf': { const p = printOptions(); $('dagitim-print-dialog').remove(); return exportPdf(p); }
                 case 'csv': b.closest('details') && b.closest('details').removeAttribute('open'); return exportCsv();
                 case 'clear-filters': $('dagitim-fabrika').value = ''; Object.assign(st.opts, { owner: '', puantaj: '', onlyEdited: false }); st.plates = null; savePlates(); saveOpts(); return render();
                 case 'toggle-picker': st.pickerOpen = !st.pickerOpen; return syncOptionInputs();
@@ -1092,7 +1336,7 @@
                 clearTimeout(pickerTimer); pickerTimer = setTimeout(renderPicker, 120);
             }
         }
-        doc.addEventListener('keydown', e => { if (e.key === 'Shift') st.shiftDown = true; });
+        doc.addEventListener('keydown', e => { if (e.key === 'Shift') st.shiftDown = true; if (e.key === 'Escape') { const dl = $('dagitim-print-dialog'); if (dl) dl.remove(); } });
         doc.addEventListener('keyup', e => { if (e.key === 'Shift') st.shiftDown = false; });
 
         return { fetchDagitimAnalizi: load };

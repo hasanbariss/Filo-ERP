@@ -48,3 +48,11 @@ assert.equal(gr.length, 2);
 assert.equal(d.sortRows(rows, 'tek', 'desc')[0].tek_top, 3);
 assert.equal(d.ownerKey('TAŞERON'), 'taseron');
 console.log('gelişmiş hesaplar OK');
+
+const fp = d.fabrikaPlates(rows);
+assert.equal(fp.size, 1);
+const ecc = fp.get('m1');
+assert.equal(ecc.owners.ozmal.length, 1); assert.equal(ecc.owners.ozmal[0].tek, 4); assert.equal(ecc.owners.ozmal[0].ay, 2);
+assert.equal(ecc.owners.taseron.length, 0, 'hariç tutulan taşeron satırı listede olmamalı');
+assert.deepEqual(d.OWNER_ORDER, ['taseron', 'ozmal', 'diger']);
+console.log('plaka listeleri OK');

@@ -188,3 +188,50 @@
   .dg-kpi strong { font-size: 20px; }
   .dg-add { margin-left: 0; }
 }
+
+/* v3: fabrika tablosu, plaka listeleri, ayarlar, yazdırma penceresi */
+.dg-menu > div button { display: flex; flex-direction: column; gap: 2px; }
+.dg-menu > div button small { font-size: 11px; color: var(--dg-muted); font-weight: 400; }
+.dg-settings > div { left: 0; right: auto; min-width: 320px; padding: 12px; gap: 10px; }
+.dg-settings > summary { font-size: 12.5px; }
+.dg-calc { justify-content: flex-start; }
+.dg-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; }
+.dg-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.dg-switch span { position: relative; width: 34px; height: 19px; border-radius: 999px; background: var(--dg-line); transition: background 0.15s; flex: none; }
+.dg-switch span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: transform 0.15s; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+.dg-switch input:checked + span { background: var(--dg-accent); }
+.dg-switch input:checked + span::after { transform: translateX(15px); }
+.dg-switch input:focus-visible + span { outline: 2px solid var(--dg-accent); outline-offset: 2px; }
+
+.dg-fab-table th.dg-own-head { text-align: center; font-size: 12px; }
+.dg-own-bg-taseron { background: rgba(167, 139, 250, 0.06); }
+.dg-own-bg-ozmal { background: rgba(16, 185, 129, 0.06); }
+th.dg-own-bg-taseron, th.dg-own-bg-ozmal { background-color: var(--dg-surface); background-image: linear-gradient(rgba(255,255,255,0), rgba(255,255,255,0)); }
+.dg-fab-row { cursor: pointer; }
+.dg-fab-row td:first-child { white-space: nowrap; }
+.dg-fab-row.is-open td { background: rgba(249, 115, 22, 0.07); border-bottom-color: transparent; }
+.dg-expand > td { padding: 4px 10px 14px 30px !important; background: rgba(249, 115, 22, 0.03); }
+.dg-expand:hover td { background: rgba(249, 115, 22, 0.03) !important; }
+.dg-mini { background: none; border: 1px solid var(--dg-line); border-radius: 6px; padding: 2px 8px; font-size: 11px; color: var(--dg-muted); }
+.dg-mini:hover { color: var(--dg-accent); border-color: var(--dg-accent); }
+.dg-plates { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.dg-plates-col { border: 1px solid var(--dg-line); border-radius: 8px; overflow: hidden; background: var(--dg-surface); }
+.dg-plates-title { padding: 7px 10px; font-weight: 800; font-size: 12px; border-bottom: 1px solid var(--dg-line); display: flex; justify-content: space-between; }
+.dg-plates-title span { font-weight: 500; color: var(--dg-muted); }
+.dg-own-col-taseron .dg-plates-title { border-left: 3px solid #a78bfa; }
+.dg-own-col-ozmal .dg-plates-title { border-left: 3px solid #10b981; }
+.dg-plates table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.dg-plates th, .dg-plates td { padding: 4px 10px; border-bottom: 1px solid var(--dg-line); text-align: left; position: static; }
+.dg-plates th { font-size: 10px; color: var(--dg-muted); text-transform: uppercase; background: transparent; }
+.dg-plates td small { display: block; font-size: 10px; color: var(--dg-muted); }
+.dg-plates tfoot td { font-weight: 800; border-top: 1px solid var(--dg-line); border-bottom: 0; position: static; background: var(--dg-subtle); }
+.dg-empty.is-small { padding: 12px; font-size: 12px; }
+
+.dg-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.dg-modal-card { width: min(460px, 100%); background: var(--dg-surface); border: 1px solid var(--dg-line); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4); }
+.dg-modal-card h4 { margin: 0; font-size: 16px; font-weight: 800; }
+.dg-modal-card p { margin: -6px 0 2px; font-size: 12px; }
+.dg-modal-card .dg-check { color: var(--dg-text); font-size: 13px; }
+.dg-pr-orient { align-self: flex-start; }
+.dg-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.dg-modal-card > small { font-size: 11px; }
