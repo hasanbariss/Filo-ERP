@@ -32,3 +32,19 @@ assert.equal(d.pctChange(150, 100), 50);
 assert.equal(d.pctChange(5, 0), null);
 assert.equal(d.prevMonth('2026-01'), '2025-12');
 console.log('pivot OK');
+
+// Yeni hesaplar
+const t = d.totals(rows, 2);
+assert.equal(t.tek, 4); assert.equal(t.vardiya, 1); assert.equal(t.sefer, 6);
+assert.equal(t.owner.ozmal.tek, 4); assert.equal(t.plaka.size, 1, 'hariç satırın plakası sayılmaz');
+const br = d.fabrikaBreakdown(rows, true);
+assert.equal(br.length, 1); assert.equal(br[0].own.ozmal.tek, 4); assert.equal(br[0].own.taseron.tek, 0);
+assert.equal(d.fabrikaBreakdown(rows, false).length, 2);
+const pb = d.pivotBy(rows, ['2026-11', '2026-12'], 'fabrika_plaka');
+assert.equal(pb.lines.length, 2); assert.equal(pb.lines[1].level, 1); assert.equal(pb.grand.tek, 4);
+assert.equal(pb.colTotals['2026-12'].vardiya, 1);
+const gr = d.groupRows(rows, 'plaka');
+assert.equal(gr.length, 2);
+assert.equal(d.sortRows(rows, 'tek', 'desc')[0].tek_top, 3);
+assert.equal(d.ownerKey('TAŞERON'), 'taseron');
+console.log('gelişmiş hesaplar OK');
