@@ -80,9 +80,9 @@
 </div>
 <div id="dg-more" class="dg-more" hidden>
   <div class="dg-more-item"><label>Sayılar nereden gelsin?</label>
-    <div class="dg-seg"><button type="button" data-dg-source="hakedis">Hakediş (düzeltilmiş)</button><button type="button" data-dg-source="puantaj">Fabrika puantajı</button></div></div>
+    <div class="dg-seg"><button type="button" data-dg-source="hakedis">Hakediş</button><button type="button" data-dg-source="puantaj">Fabrika puantajı</button></div></div>
   <div class="dg-more-item"><label for="dagitim-puantaj">Hangi satırlar?</label>
-    <select id="dagitim-puantaj"><option value="">Hepsi</option><option value="hakedis">Hakedişte elle düzeltilenler</option><option value="yok">Buradan elle eklenenler</option></select></div>
+    <select id="dagitim-puantaj"><option value="">Hepsi</option><option value="yok">Buradan elle eklenenler</option></select></div>
   <div class="dg-more-item"><label class="dg-switch"><input type="checkbox" id="dagitim-show-prices"><span></span>Fiyat ve tutar</label>
     <label class="dg-switch"><input type="checkbox" id="dagitim-hakedis-fiyat"><span></span>Fiyat girilmemişse hakediş fiyatı</label></div>
   <div class="dg-more-item"><label class="dg-switch"><input type="checkbox" id="dagitim-only-edited"><span></span>Sadece burada düzelttiklerim</label>
@@ -133,6 +133,7 @@
         set('dagitim-only-edited', 'checked', !!o.onlyEdited);
         set('dagitim-show-excluded', 'checked', !!o.showExcluded);
         set('dagitim-kdv', 'value', String(o.kdv));
+        if (o.puantaj === 'hakedis') o.puantaj = '';
         set('dagitim-puantaj', 'value', o.puantaj || '');
         const host = $('content-dagitim');
         host.querySelectorAll('[data-dg-owner]').forEach(b => b.classList.toggle('is-active', (b.dataset.dgOwner || '') === (o.owner || '')));
@@ -145,7 +146,7 @@
         // Ayarlar düğmesindeki sayı: varsayılandan farklı ayar adedi
         const changed = [o.source !== 'hakedis', !!o.puantaj, !!o.showPrices, !!o.onlyEdited, !!o.showExcluded].filter(Boolean).length;
         const badge = $('dg-more-badge'); if (badge) { badge.hidden = !changed; badge.textContent = changed; }
-        const pl = $('dg-period-label'); if (pl && st.months.length) pl.textContent = periodText() + ' · ' + (o.source === 'puantaj' ? 'fabrika puantajı' : 'hakediş sayıları');
+        const pl = $('dg-period-label'); if (pl && st.months.length) pl.textContent = periodText() + (o.source === 'puantaj' ? ' · fabrika puantajı gösteriliyor' : '');
     }
 
     // ---------------- Veri ----------------
@@ -343,9 +344,7 @@
         }
         // Dikkat gerektirenler tek satırda
         const notes = [];
-        const hk = rows.filter(r => r.hakedis_duzeltme && !r.gizli).length;
         const ex = rows.filter(r => r.gizli).length;
-        if (o.source !== 'puantaj' && hk) notes.push(`<button type="button" class="dg-note-btn" data-dg-filter="hakedis">✎ ${hk} satırda hakediş düzeltmesi kullanıldı</button>`);
         if (ex) notes.push(`<button type="button" class="dg-note-btn" data-dg-filter="excluded">${ex} satır hesaptan çıkarıldı</button>`);
         if (o.showPrices) {
             const unpriced = rows.filter(r => !r.gizli && ((r.tek_top && r.tek_fiyat == null) || (r.vardiya_top && r.vardiya_fiyat == null))).length;
@@ -471,7 +470,7 @@
         const rows = core.sortRows(detailRows(), o.sortCol, o.sortDir);
         const groups = core.groupRows(rows, o.groupBy);
         if (o.groupBy === 'mulkiyet') groups.sort((x, y) => core.OWNER_ORDER.indexOf(x.key.split(':')[1]) - core.OWNER_ORDER.indexOf(y.key.split(':')[1]));
-        const srcLbl = o.source === 'puantaj' ? 'Puantaj' : 'Hakediş';
+        const srcLbl = o.source === 'puantaj' ? 'Puantaj ' : 'Mevcut ';
         st.order = [];
         const sortTh = (col, label, cls) => `<th class="${cls || ''} dg-sortable ${o.sortCol === col ? 'is-sorted' : ''}" data-dg-sort="${col}">${label}${o.sortCol === col ? (o.sortDir === 'asc' ? ' ▲' : ' ▼') : ''}</th>`;
         const fabSel = $('dagitim-fabrika');
@@ -497,7 +496,7 @@
             if (collapsed) return;
             g.rows.forEach(r => {
                 const idx = st.order.push(r.key) - 1;
-                const tags = `${r.hakedis_duzeltme ? `<span class="dg-tag hk" title="Hakedişte elle düzeltilmiş — puantaj: ${r.puantaj_tek} tek / ${r.puantaj_vardiya} vardiya, hakediş: ${r.hakedis_tek} tek / ${r.hakedis_vardiya} vardiya">✎ hakediş</span>` : ''}${r.puantaj_yok ? '<span class="dg-tag warn">elle eklendi</span>' : ''}${r.gizli ? '<span class="dg-tag">hariç</span>' : ''}${r.not ? `<span class="dg-tag" title="${esc(r.not)}">not</span>` : ''}`;
+                const tags = `${r.puantaj_yok ? '<span class="dg-tag warn">elle eklendi</span>' : ''}${r.gizli ? '<span class="dg-tag">hariç</span>' : ''}${r.not ? `<span class="dg-tag" title="${esc(r.not)}">not</span>` : ''}`;
                 const plateCell = `<td><b>${esc(r.plaka)}</b> <span class="dg-own own-${r.owner}">${L[r.owner]}</span>${tags}</td>`;
                 body += `<tr class="${r.gizli ? 'is-excluded' : ''} ${st.selected.has(r.key) ? 'is-selected' : ''}">
   ${edit ? `<td><input type="checkbox" data-dg-sel="${esc(r.key)}" data-idx="${idx}" ${st.selected.has(r.key) ? 'checked' : ''} aria-label="${esc(r.plaka)} seç"></td>` : ''}
@@ -534,14 +533,14 @@
   <label class="dg-switch"><input type="checkbox" data-dg-opt="editMode" ${edit ? 'checked' : ''}><span></span>Düzenleme modu</label>
   ${edit ? '<button type="button" class="dg-btn" data-dg-act="open-add">+ Satır ekle</button>' : ''}
 </div>
-${edit ? `<p class="dg-help"><b>Nasıl düzenlenir?</b> “± Ek” kutusuna eklemek (+5) ya da çıkarmak (−3) istediğin adedi yaz. “Sonuç” sütunu = ${srcLbl.toLocaleLowerCase('tr')} + ek. Birden çok satıra aynı işlemi yapmak için soldan satırları seç (Shift ile aralık).</p>` : ''}
+${edit ? `<p class="dg-help"><b>Nasıl düzenlenir?</b> “± Ek” kutusuna eklemek (+5) ya da çıkarmak (−3) istediğin adedi yaz. “Sonuç” = ${srcLbl.trim().toLocaleLowerCase('tr')} sayı + ek. Birden çok satıra aynı işlemi yapmak için soldan satırları seç (Shift ile aralık).</p>` : ''}
 ${edit && st.selected.size ? bulkBar() : ''}
 <div id="dg-add-box"></div>
 <div class="dg-table-wrap is-tall"><table class="dg-table dg-detail">
   <thead><tr>
     ${edit ? `<th><input type="checkbox" data-dg-sel-all ${allSel ? 'checked' : ''} aria-label="Tümünü seç"></th>` : ''}
     ${sortTh('donem', 'Ay')}${showFab ? sortTh('fabrika', 'Fabrika') : ''}${sortTh('plaka', 'Plaka')}
-    ${edit ? `${sortTh('puantaj_tek', srcLbl + ' tek', 'num grp')}<th class="num">± Ek</th>${sortTh('tek', 'Sonuç tek', 'num')}${sortTh('puantaj_vardiya', srcLbl + ' vardiya', 'num grp')}<th class="num">± Ek</th>${sortTh('vardiya', 'Sonuç vardiya', 'num')}${prices ? `<th class="num">Tek ₺</th><th class="num">Vardiya ₺</th>${sortTh('tutar', 'Tutar', 'num')}` : ''}<th>Not</th>`
+    ${edit ? `${sortTh('puantaj_tek', srcLbl + 'tek', 'num grp')}<th class="num">± Ek</th>${sortTh('tek', 'Sonuç tek', 'num')}${sortTh('puantaj_vardiya', srcLbl + 'vardiya', 'num grp')}<th class="num">± Ek</th>${sortTh('vardiya', 'Sonuç vardiya', 'num')}${prices ? `<th class="num">Tek ₺</th><th class="num">Vardiya ₺</th>${sortTh('tutar', 'Tutar', 'num')}` : ''}<th>Not</th>`
         : `${sortTh('tek', 'Tek', 'num')}${sortTh('vardiya', 'Vardiya', 'num')}${prices ? sortTh('tutar', 'Tutar', 'num') : ''}`}
   </tr></thead>
   <tbody>${body || `<tr><td colspan="${colCount}" class="dg-empty">Bu filtrelerde kayıt yok</td></tr>`}</tbody>
@@ -769,7 +768,7 @@ ${list.length ? `<table class="pl"><thead><tr><th class="l">Plaka</th>${plateMet
 <tfoot><tr><td class="l">Toplam</td>${plateMetrics.map(([k]) => `<td>${v(k, s[k])}</td>`).join('')}</tr></tfoot></table>` : '<p class="none">Araç yok</p>'}</div>`;
         };
         const fabBlocks = m.plates.map((f, i) => `<section class="fab ${p.pageBreak && i > 0 ? 'brk' : ''}">
-  <div class="fabhead"><h3>${esc(f.fabrika)}</h3><div>${plateMetrics.map(([k, lbl]) => `${lbl}: <b>${v(k, f.total[k])}</b>`).join(' &nbsp; ')}</div></div>
+  <div class="fabhead"><h3>${esc(f.fabrika)}</h3><div class="fabtot">${plateMetrics.map(([k, lbl]) => `<span><small>Toplam ${lbl.toLocaleLowerCase('tr')}</small><b>${v(k, f.total[k])}</b></span>`).join('')}</div></div>
   <div class="cols">${m.owners.map(ow => plateList(f.owners[ow], ow)).join('')}</div>
 </section>`).join('');
         const fs = p.size === 'small' ? 10 : p.size === 'large' ? 13 : 11.5;
@@ -815,10 +814,12 @@ tfoot td:last-child{border-bottom-right-radius:8px}
 tr{break-inside:avoid}
 .fab{margin-top:1.1em;break-inside:avoid-page}
 .fab.brk{break-before:page}
-.fabhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
-.fabhead h3{margin:0;font-size:1.1em}
-.fabhead div{color:#475569}
-.fabhead div b{color:#0f172a}
+.fabhead{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#0f172a;color:#fff;border-radius:10px;padding:8px 8px 8px 14px;margin-bottom:8px;break-after:avoid}
+.fabhead h3{margin:0;font-size:1.2em;color:#fff}
+.fabtot{display:flex;gap:6px}
+.fabtot span{display:flex;align-items:baseline;gap:7px;background:#fff;color:#0f172a;border-radius:7px;padding:4px 11px}
+.fabtot small{font-size:.8em;color:#64748b;font-weight:600}
+.fabtot b{font-size:1.2em;font-weight:800}
 .cols{display:flex;gap:12px;align-items:flex-start}
 .col{flex:1;min-width:0;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}
 .colhead{font-weight:800;padding:6px 10px;border-left:4px solid #94a3b8;display:flex;justify-content:space-between}
@@ -1053,7 +1054,20 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
             heading('Fabrika bazında araçlar');
             m.plates.forEach((f, i) => {
                 if (p.pageBreak && i > 0) { pdf.addPage(); y = TOP + 6; }
-                heading(`${f.fabrika}   (${pm.map(([k, lbl]) => `${lbl} ${v(k, f.total[k])}`).join(' · ')})`, 10);
+                ensure(70);
+                pdf.setFillColor(15, 23, 42); pdf.roundedRect(SIDE, y, W - SIDE * 2, 22, 4, 4, 'F');
+                setF(); pdf.setFontSize(11); pdf.setTextColor(255, 255, 255); pdf.text(String(f.fabrika), SIDE + 9, y + 14.5);
+                let bx = W - SIDE - 4;
+                pm.slice().reverse().forEach(([k, lbl]) => {
+                    const val = v(k, f.total[k]), cap = `Toplam ${lbl.toLocaleLowerCase('tr')}`;
+                    pdf.setFontSize(10.5); const vw = pdf.getTextWidth(val); pdf.setFontSize(7.5); const cw = pdf.getTextWidth(cap);
+                    const bw = vw + cw + 16; bx -= bw;
+                    pdf.setFillColor(255, 255, 255); pdf.roundedRect(bx, y + 3.5, bw, 15, 3, 3, 'F');
+                    pdf.setTextColor(100, 116, 139); pdf.text(cap, bx + 6, y + 13.5);
+                    pdf.setFontSize(10.5); pdf.setTextColor(15, 23, 42); pdf.text(val, bx + 10 + cw, y + 14);
+                    bx -= 4;
+                });
+                y += 30;
                 const lists = m.owners.map(ow => f.owners[ow]);
                 const per = pm.length + 1;
                 const rowsN = Math.max(1, ...lists.map(l => l.length));
@@ -1119,8 +1133,8 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
         }
         if (p.excelDetail) {
             const prices = st.opts.showPrices;
-            const aoa = [['Ay', 'Fabrika', 'Bölge', 'Plaka', 'Araç türü', 'Firma', 'Puantaj tek', 'Hakediş tek', 'Ek tek', 'Tek', 'Puantaj vardiya', 'Hakediş vardiya', 'Ek vardiya', 'Vardiya'].concat(prices ? ['Tek ₺', 'Vardiya ₺', 'Tutar'] : [], ['Hariç', 'Not'])];
-            m.rows.forEach(r => aoa.push([r.donem, r.fabrika, r.bolge, r.plaka, L[r.owner], r.sahip, r.puantaj_tek, r.hakedis_tek, r.tek_ek, r.tek_top, r.puantaj_vardiya, r.hakedis_vardiya, r.vardiya_ek, r.vardiya_top]
+            const aoa = [['Ay', 'Fabrika', 'Bölge', 'Plaka', 'Araç türü', 'Firma', 'Tek', 'Ek tek', 'Toplam tek', 'Vardiya', 'Ek vardiya', 'Toplam vardiya'].concat(prices ? ['Tek ₺', 'Vardiya ₺', 'Tutar'] : [], ['Hariç', 'Not'])];
+            m.rows.forEach(r => aoa.push([r.donem, r.fabrika, r.bolge, r.plaka, L[r.owner], r.sahip, r.kaynak_tek, r.tek_ek, r.tek_top, r.kaynak_vardiya, r.vardiya_ek, r.vardiya_top]
                 .concat(prices ? [r.tek_fiyat == null ? '' : r.tek_fiyat, r.vardiya_fiyat == null ? '' : r.vardiya_fiyat, Math.round(r.tutar * 100) / 100] : [], [r.gizli ? 'Evet' : '', r.not])));
             sheet(aoa, 'Detay');
         }
