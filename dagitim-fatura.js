@@ -20,7 +20,7 @@
     const ikey = (m, d) => m + '|' + d;
     const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0).toLocaleString('tr-TR');
 
-    const S = { ok: true, err: '', invoices: new Map(), links: new Map(), cariler: null, ed: null, openKar: new Set(), api: null };
+    const S = { ok: true, err: '', invoices: new Map(), links: new Map(), cariler: null, ed: null, api: null, loading: null };
 
     // ---------------- Hesaplar (saf) ----------------
     function totalsOf(inv) {
@@ -30,7 +30,8 @@
         return { ara_toplam: ara, kdv_tutar: kdv, tevkifat_tutar: tev, genel_toplam: round2(ara + kdv), tahsil_tutar: round2(ara + kdv - tev) };
     }
     function snapshotOf(rows) {
-        const s = { tek: 0, vardiya: 0, tutar: 0, own: {}, plates: [] };
+        const EX = core.EXTRA_KEYS || [];
+        const s = { tek: 0, vardiya: 0, tutar: 0, own: {}, plates: [], ek: {} };
         const byCar = new Map();
         rows.forEach(r => {
             s.tek += r.tek_top; s.vardiya += r.vardiya_top; s.tutar += r.tutar;
@@ -38,6 +39,7 @@
             o.tek += r.tek_top; o.vardiya += r.vardiya_top; o.tutar += r.tutar;
             if (!byCar.has(r.arac_id)) { byCar.set(r.arac_id, { plaka: r.plaka, owner: r.owner, tek: 0, vardiya: 0, tutar: 0 }); o.arac += 1; }
             const p = byCar.get(r.arac_id); p.tek += r.tek_top; p.vardiya += r.vardiya_top; p.tutar += r.tutar;
+            EX.forEach(k => { const q = r[k + '_top'] || 0; if (q) { s.ek[k] = (s.ek[k] || 0) + q; p.ek = p.ek || {}; p.ek[k] = (p.ek[k] || 0) + q; } });
         });
         s.tutar = round2(s.tutar);
         s.plates = Array.from(byCar.values()).sort((a, b) => String(a.plaka).localeCompare(String(b.plaka), 'tr'));
@@ -52,11 +54,17 @@
             const list = Array.from(byPrice.entries()).sort((a, b) => b[1] - a[1]);
             list.forEach(([price, qty]) => lines.push({ aciklama: `${monthLabel(donem)} ${label}${list.length > 1 ? ` (₺${price.toLocaleString('tr-TR')})` : ''}`, miktar: qty, birim: unit, birim_fiyat: price }));
         });
+        // Ek kalemler (8 Çıkışı, 20:30 Giriş, Mesai): ayrı satır, fiyatı faturada girilir
+        (core.EXTRA_KEYS || []).forEach(k => {
+            const qty = rows.reduce((t, r) => t + (r[k + '_top'] || 0), 0);
+            if (qty) lines.push({ aciklama: `${monthLabel(donem)} ${core.EXTRA_LABEL[k]}`, miktar: qty, birim: 'Adet', birim_fiyat: 0 });
+        });
         return lines;
     }
 
     // ---------------- Veri ----------------
-    async function onData(api) {
+    function onData(api) { S.loading = loadData(api); return S.loading; }
+    async function loadData(api) {
         S.api = api;
         const months = api.months(); if (!months.length) return;
         const first = core.prevMonth(months[0]), last = months[months.length - 1];
@@ -229,7 +237,7 @@
             : `<button type="button" class="dg-btn df-wide" data-df="cari-post" ${inv.durum === 'taslak' || !inv.cari_id ? 'disabled' : ''}>Cari'ye işle</button><p class="dg-muted">${inv.durum === 'taslak' ? 'Önce “Kesildi” olarak işaretle.' : !inv.cari_id ? 'Önce cari seç.' : `${cari ? esc(cari.unvan) + ' carisine ' : ''}satış faturası olarak ${money(t.tahsil_tutar)} yazılır.`}</p>`}
       </section>
       <section><h4>Dağıtım özeti</h4>
-        <div class="df-sum"><span>Tek</span><b>${fmt(ed.snap.tek)}</b><span>Vardiya</span><b>${fmt(ed.snap.vardiya)}</b></div>
+        <div class="df-sum"><span>Tek</span><b>${fmt(ed.snap.tek)}</b><span>Vardiya</span><b>${fmt(ed.snap.vardiya)}</b>${Object.keys(ed.snap.ek || {}).map(k => `<span>${esc(core.EXTRA_LABEL[k] || k)}</span><b>${fmt(ed.snap.ek[k])}</b>`).join('')}</div>
         ${['taseron', 'ozmal', 'diger'].filter(o => own[o]).map(o => `<p class="dg-muted"><b class="own-${o}">${api.L[o]}</b>: ${fmt(own[o].tek)} tek · ${fmt(own[o].vardiya)} vardiya · ${own[o].arac} araç</p>`).join('')}
         <p class="dg-muted">Yazdırırken araç dökümü faturaya ek sayfa olarak eklenir.</p>
       </section>
@@ -385,6 +393,7 @@
         const co = window.CompanyBranding && window.CompanyBranding.currentCompany;
         const cari = (S.cariler || []).find(c => String(c.id) === String(inv.cari_id));
         const snap = inv.kaynak && inv.kaynak.plates ? inv.kaynak : ed.snap;
+        const exk = (core.EXTRA_KEYS || []).filter(k => snap && snap.ek && snap.ek[k]);
         const title = inv.durum === 'taslak' ? 'Fatura taslağı' : 'Fatura dökümü';
         return `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>${esc(title)} — ${esc(ed.fabrika)} ${esc(monthLabel(inv.donem))}</title><style>
 @page{size:A4 portrait;margin:14mm}*{box-sizing:border-box}
@@ -419,9 +428,9 @@ tfoot td{font-weight:800;background:#0f172a;color:#fff;border:none}tfoot{display
 ${inv.not_metni ? `<div class="note">${esc(inv.not_metni)}</div>` : ''}
 <div class="foot">Bu belge hizmet dökümüdür; resmi e-fatura yerine geçmez.</div>
 <section class="ek"><h2>Ek: Araç dökümü</h2><p>${esc(ed.fabrika)} · ${esc(monthLabel(inv.donem))}</p>
-<table><thead><tr><th>Plaka</th><th>Tek</th><th>Vardiya</th></tr></thead>
-<tbody>${snap.plates.map(p => `<tr><td><b>${esc(p.plaka)}</b></td><td>${fmt(p.tek)}</td><td>${fmt(p.vardiya)}</td></tr>`).join('')}</tbody>
-<tfoot><tr><td>Toplam · ${snap.plates.length} araç</td><td>${fmt(snap.tek)}</td><td>${fmt(snap.vardiya)}</td></tr></tfoot></table></section>
+<table><thead><tr><th>Plaka</th><th>Tek</th><th>Vardiya</th>${exk.map(k => `<th>${esc(core.EXTRA_LABEL[k])}</th>`).join('')}</tr></thead>
+<tbody>${snap.plates.map(p => `<tr><td><b>${esc(p.plaka)}</b></td><td>${fmt(p.tek)}</td><td>${fmt(p.vardiya)}</td>${exk.map(k => `<td>${fmt((p.ek || {})[k] || 0)}</td>`).join('')}</tr>`).join('')}</tbody>
+<tfoot><tr><td>Toplam · ${snap.plates.length} araç</td><td>${fmt(snap.tek)}</td><td>${fmt(snap.vardiya)}</td>${exk.map(k => `<td>${fmt(snap.ek[k])}</td>`).join('')}</tr></tfoot></table></section>
 </body></html>`;
     }
 
@@ -433,128 +442,6 @@ ${inv.not_metni ? `<div class="note">${esc(inv.not_metni)}</div>` : ''}
         });
     }
 
-    // ================= KÂRLILIK SEKMESİ =================
-    // Gelir: fatura varsa faturanın ara toplamı (KDV hariç), yoksa analizdeki tutar (tahmini).
-    // Gelir, fabrikanın o ayki satırlarına tutar payına göre (tutar yoksa tek+vardiya payına göre) dağıtılır.
-    // Taşeron maliyeti: hakediş sayıları × araca ödenen hakediş fiyatı (yalnız tek + vardiya).
-    function profitRows(api, monthsSet) {
-        const hp = api.hakedisPrices();
-        const groups = new Map();
-        api.rows().forEach(r => { if (!r.gizli && monthsSet.has(r.donem)) { const k = ikey(r.musteri_id, r.donem); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); } });
-        const out = new Map(); // row.key -> {gelir, maliyet, kaynak}
-        groups.forEach((rows, k) => {
-            const inv = S.invoices.get(k);
-            const tutar = rows.reduce((a, r) => a + r.tutar, 0);
-            const units = rows.reduce((a, r) => a + r.tek_top + r.vardiya_top, 0);
-            const gelir = inv ? num(inv.ara_toplam) : tutar;
-            const kaynak = inv ? (inv.durum === 'taslak' ? 'taslak' : 'fatura') : 'tahmini';
-            rows.forEach(r => {
-                const w = tutar > 0 ? r.tutar / tutar : (units > 0 ? (r.tek_top + r.vardiya_top) / units : 0);
-                const p = (hp && hp.get && hp.get(r.key)) || {};
-                const maliyet = r.owner === 'taseron' ? r.hakedis_tek * (num(p.tek_fiyat)) + r.hakedis_vardiya * (num(p.vardiya_fiyat)) : 0;
-                out.set(r.key, { gelir: gelir * w, maliyet, kaynak, satisYok: !inv && r.fiyat_kaynak === 'hakedis' && r.owner === 'taseron' });
-            });
-        });
-        return out;
-    }
-    function aggProfit(rows, pr) {
-        const z = () => ({ tek: 0, vardiya: 0, gelir: 0, maliyet: 0, arac: new Set() });
-        const a = { all: z(), taseron: z(), ozmal: z(), diger: z(), kaynak: new Set(), satisYok: 0 };
-        rows.forEach(r => {
-            const p = pr.get(r.key); if (!p) return;
-            [a.all, a[r.owner] || a.diger].forEach(x => { x.tek += r.tek_top; x.vardiya += r.vardiya_top; x.gelir += p.gelir; x.maliyet += p.maliyet; x.arac.add(r.arac_id); });
-            a.kaynak.add(p.kaynak); if (p.satisYok) a.satisYok += 1;
-        });
-        return a;
-    }
-    function renderKarlilik(el, api) {
-        if (!el) return;
-        if (!S.ok) { el.innerHTML = missingSql(api); return; }
-        const { esc, money, fmt, monthLabel } = api;
-        const months = api.months(); if (!months.length) { el.innerHTML = ''; return; }
-        const last = months[months.length - 1], prev = core.prevMonth(last);
-        const pr = profitRows(api, new Set(months.concat([prev])));
-        const scoped = api.scopeRows(true).filter(r => !r.gizli);
-        const inRange = scoped.filter(r => r.donem >= months[0]);
-        const fabs = new Map();
-        inRange.forEach(r => { if (!fabs.has(r.musteri_id)) fabs.set(r.musteri_id, { id: r.musteri_id, ad: r.fabrika, rows: [] }); fabs.get(r.musteri_id).rows.push(r); });
-        const list = Array.from(fabs.values()).map(f => Object.assign(f, { a: aggProfit(f.rows, pr) })).sort((x, y) => y.a.all.gelir - x.a.all.gelir || api.trCmp(x.ad, y.ad));
-        const T = aggProfit(inRange, pr);
-        const units = x => x.tek + x.vardiya;
-        const share = (x, of) => pct(units(x), units(of));
-        const kar = x => x.gelir - x.maliyet;
-        const marj = x => (x.gelir > 0 ? Math.round((kar(x) / x.gelir) * 1000) / 10 : 0).toLocaleString('tr-TR');
-        const kTag = a => (a.kaynak.has('tahmini') ? `<span class="dg-tag">${a.kaynak.size > 1 ? 'kısmen tahmini' : 'tahmini'}</span>` : a.kaynak.has('taslak') ? '<span class="dg-tag">taslak</span>' : '<span class="dg-tag hk">fatura</span>');
-        const kp = v => `<b class="${v < 0 ? 'df-neg' : 'df-pos'}">${money(v)}</b>`;
-        const body = list.map(f => {
-            const a = f.a, open = S.openKar.has(f.id);
-            const plates = open ? (() => {
-                const byCar = new Map();
-                f.rows.forEach(r => { const p = pr.get(r.key) || {}; if (!byCar.has(r.arac_id)) byCar.set(r.arac_id, { plaka: r.plaka, owner: r.owner, tek: 0, vardiya: 0, gelir: 0, maliyet: 0 }); const x = byCar.get(r.arac_id); x.tek += r.tek_top; x.vardiya += r.vardiya_top; x.gelir += p.gelir || 0; x.maliyet += p.maliyet || 0; });
-                const ls = Array.from(byCar.values()).sort((x, y) => api.core.OWNER_ORDER.indexOf(x.owner) - api.core.OWNER_ORDER.indexOf(y.owner) || kar(y) - kar(x));
-                return `<tr class="dg-expand"><td colspan="9"><table class="df-sub"><thead><tr><th>Plaka</th><th>Tür</th><th class="num">Tek</th><th class="num">Vardiya</th><th class="num">Gelir payı</th><th class="num">Taşeron maliyeti</th><th class="num">Kâr</th></tr></thead><tbody>${ls.map(x => `<tr><td><b>${esc(x.plaka)}</b></td><td><span class="dg-own own-${x.owner}">${api.L[x.owner]}</span></td><td class="num">${fmt(x.tek)}</td><td class="num">${fmt(x.vardiya)}</td><td class="num">${money(x.gelir)}</td><td class="num">${x.owner === 'taseron' ? money(x.maliyet) : '<span class="dg-z">–</span>'}</td><td class="num">${kp(kar(x))}</td></tr>`).join('')}</tbody></table></td></tr>`;
-            })() : '';
-            return `<tr class="dg-fab-row ${open ? 'is-open' : ''}" data-df-kar="${esc(f.id)}">
-  <td><span class="dg-caret">${open ? '▾' : '▸'}</span>${esc(f.ad)} ${a.satisYok ? '<span class="dg-tag warn" title="Bu fabrikada satış fiyatı girilmemiş taşeron satırları var; hakediş fiyatı kullanıldığı için kâr sıfır görünür. Fiyatlar sekmesinden fabrika fiyatı gir.">satış fiyatı yok</span>' : ''}</td>
-  <td class="num grp own-bg-taseron">${fmt(units(a.taseron))} <span class="dg-muted">%${share(a.taseron, a.all)}</span></td>
-  <td class="num own-bg-ozmal">${fmt(units(a.ozmal))} <span class="dg-muted">%${share(a.ozmal, a.all)}</span></td>
-  <td class="num grp">${money(a.all.gelir)} ${kTag(a)}</td>
-  <td class="num grp own-bg-taseron">${money(a.taseron.gelir)}</td>
-  <td class="num own-bg-taseron">${money(a.taseron.maliyet)}</td>
-  <td class="num own-bg-taseron">${kp(kar(a.taseron))}</td>
-  <td class="num grp own-bg-ozmal">${money(a.ozmal.gelir)}</td>
-  <td class="num grp">${kp(kar(a.all))} <span class="dg-muted">%${marj(a.all)}</span></td>
-</tr>${plates}`;
-        }).join('');
-
-        // Önceki ay karşılaştırma (son ay ↔ bir önceki ay)
-        const cmp = new Map();
-        scoped.forEach(r => {
-            if (r.donem !== last && r.donem !== prev) return;
-            if (!cmp.has(r.musteri_id)) cmp.set(r.musteri_id, { ad: r.fabrika, cur: { tek: 0, vardiya: 0, gelir: 0 }, old: { tek: 0, vardiya: 0, gelir: 0 } });
-            const x = cmp.get(r.musteri_id)[r.donem === last ? 'cur' : 'old'];
-            x.tek += r.tek_top; x.vardiya += r.vardiya_top; x.gelir += (pr.get(r.key) || {}).gelir || 0;
-        });
-        const pill = (c, o) => { const v = core.pctChange(c, o); if (v === null) return c ? '<span class="dg-pill up">yeni</span>' : '<span class="dg-z">–</span>'; if (v === 0) return '<span class="dg-muted">aynı</span>'; return `<span class="dg-pill ${v > 0 ? 'up' : 'down'}">${v > 0 ? '▲' : '▼'} %${Math.abs(v).toLocaleString('tr-TR')}</span>`; };
-        const cmpList = Array.from(cmp.values()).sort((x, y) => api.trCmp(x.ad, y.ad));
-        const alerts = cmpList.filter(x => { const v = core.pctChange(units(x.cur), units(x.old)); return v !== null && Math.abs(v) >= 10; });
-        const cmpHtml = `<h4 class="df-h">${esc(monthLabel(last))} ↔ ${esc(monthLabel(prev))} karşılaştırması</h4>
-${alerts.length ? `<div class="dg-notes">${alerts.map(x => { const v = core.pctChange(units(x.cur), units(x.old)); return `<span class="dg-note-btn ${v < 0 ? 'is-warn' : ''}">${esc(x.ad)}: tek+vardiya ${v < 0 ? '%' + Math.abs(v).toLocaleString('tr-TR') + ' düştü' : '%' + v.toLocaleString('tr-TR') + ' arttı'}</span>`; }).join('')}</div>` : ''}
-<div class="dg-table-wrap"><table class="dg-table"><thead><tr><th>Fabrika</th><th class="num grp">Tek</th><th class="num">Değişim</th><th class="num grp">Vardiya</th><th class="num">Değişim</th><th class="num grp">Gelir</th><th class="num">Değişim</th></tr></thead>
-<tbody>${cmpList.map(x => `<tr><td><b>${esc(x.ad)}</b></td><td class="num grp">${fmt(x.old.tek)} → <b>${fmt(x.cur.tek)}</b></td><td class="num">${pill(x.cur.tek, x.old.tek)}</td><td class="num grp">${fmt(x.old.vardiya)} → <b>${fmt(x.cur.vardiya)}</b></td><td class="num">${pill(x.cur.vardiya, x.old.vardiya)}</td><td class="num grp">${money(x.old.gelir)} → <b>${money(x.cur.gelir)}</b></td><td class="num">${pill(x.cur.gelir, x.old.gelir)}</td></tr>`).join('') || '<tr><td colspan="7" class="dg-empty">Karşılaştıracak veri yok</td></tr>'}</tbody></table></div>`;
-
-        el.innerHTML = `
-<div class="df-head"><div>
-  <p class="dg-fp-lead">Gelir fabrikaya kesilen faturadan (KDV hariç) gelir; fatura yoksa analizdeki tutar <b>tahmini</b> olarak kullanılır. Gelir, araçlara dağıttığın tek/vardiya payına göre bölünür.</p>
-  <p class="dg-muted">Taşeron maliyeti = hakedişteki tek/vardiya × araca ödenen hakediş fiyatı (çıkış/giriş/mesai hariç). Özmal için maliyet bu ekranda yok; özmalın ürettiği gelir gösterilir.</p>
-</div></div>
-<div class="dg-kpis">
-  <div class="dg-kpi is-money"><small>Gelir</small><strong>${money(T.all.gelir)}</strong><span class="dg-split"><i>${T.kaynak.has('tahmini') ? 'bir kısmı tahmini' : 'faturalardan'}</i></span></div>
-  <div class="dg-kpi"><small>Taşeron maliyeti</small><strong>${money(T.taseron.maliyet)}</strong><span class="dg-split"><i>${T.taseron.arac.size} taşeron araç</i></span></div>
-  <div class="dg-kpi is-tek"><small>Brüt kâr</small><strong>${money(kar(T.all))}</strong><span class="dg-split"><i>marj %${marj(T.all)}</i></span></div>
-  <div class="dg-kpi"><small>Dağılım (tek + vardiya)</small><strong>%${share(T.taseron, T.all)} <span class="dg-muted">/</span> %${share(T.ozmal, T.all)}</strong><span class="dg-split"><i class="own-taseron">Taşeron <b>${fmt(units(T.taseron))}</b></i><i class="own-ozmal">Özmal <b>${fmt(units(T.ozmal))}</b></i></span></div>
-</div>
-<div class="dg-table-wrap"><table class="dg-table df-kar">
-  <thead>
-    <tr><th rowspan="2">Fabrika</th><th colspan="2" class="grp own-head">Dağıtılan (tek+vardiya)</th><th rowspan="2" class="num grp">Gelir</th><th colspan="3" class="grp own-head own-taseron">Taşeron</th><th class="grp own-head own-ozmal">Özmal</th><th rowspan="2" class="num grp">Brüt kâr · marj</th></tr>
-    <tr><th class="num grp">Taşeron</th><th class="num">Özmal</th><th class="num grp">Gelir payı</th><th class="num">Maliyet</th><th class="num">Kâr</th><th class="num grp">Gelir payı</th></tr>
-  </thead>
-  <tbody>${body || '<tr><td colspan="9" class="dg-empty">Bu filtrelerde kayıt yok</td></tr>'}</tbody>
-  <tfoot><tr><td>Toplam</td><td class="num grp">${fmt(units(T.taseron))} <span class="dg-muted">%${share(T.taseron, T.all)}</span></td><td class="num">${fmt(units(T.ozmal))} <span class="dg-muted">%${share(T.ozmal, T.all)}</span></td><td class="num grp">${money(T.all.gelir)}</td><td class="num grp">${money(T.taseron.gelir)}</td><td class="num">${money(T.taseron.maliyet)}</td><td class="num">${money(kar(T.taseron))}</td><td class="num grp">${money(T.ozmal.gelir)}</td><td class="num grp">${money(kar(T.all))} <span class="dg-muted">%${marj(T.all)}</span></td></tr></tfoot>
-</table></div>
-${cmpHtml}`;
-    }
-    function mountKar(el, api) {
-        el.addEventListener('click', e => {
-            const r = e.target.closest('[data-df-kar]'); if (!r) return;
-            const id = r.dataset.dfKar; S.openKar.has(id) ? S.openKar.delete(id) : S.openKar.add(id);
-            renderKarlilik(el, api);
-        });
-    }
-
-    doc.addEventListener('keydown', e => { if (e.key === 'Escape' && S.ed && doc.getElementById('df-editor')) closeEditor(); });
-
     UI.registerTab({ id: 'fatura', label: 'Faturalar', mount: mountFatura, render: renderFatura, onData });
-    UI.registerTab({ id: 'karlilik', label: 'Kârlılık', mount: mountKar, render: renderKarlilik, onData: null });
-    window.DagitimFatura = { totalsOf, snapshotOf, defaultLines, tevRate };
+    window.DagitimFatura = { totalsOf, snapshotOf, defaultLines, tevRate, invoices: () => S.invoices, whenLoaded: () => S.loading || Promise.resolve() };
 }());

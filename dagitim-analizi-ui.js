@@ -205,9 +205,12 @@
                     const d = HC.selectPriceDefinition(defsFor(r.musteri_id, r.arac_id), { musteriId: r.musteri_id, aracId: r.arac_id, bolge: r.bolge, donem: r.donem });
                     if (!d) return;
                     const ctx = { bolge: r.bolge, donem: r.donem, fallback: null };
-                    const ot = HC.periodOverride(d, 'override_tek', ctx), ov = HC.periodOverride(d, 'override_vardiya', ctx);
-                    if (ot !== null || ov !== null) raw.overrides.set(r.key, { tek: ot, vardiya: ov });
-                    raw.prices.set(r.key, { tek_fiyat: parseFloat(d.tek_fiyat) || 0, vardiya_fiyat: parseFloat(d.vardiya_fiyat) || 0 });
+                    const o = { tek: HC.periodOverride(d, 'override_tek', ctx), vardiya: HC.periodOverride(d, 'override_vardiya', ctx) };
+                    core.EXTRA_KEYS.forEach(k => { o[k] = HC.periodOverride(d, 'override_' + k, ctx); });
+                    if (Object.values(o).some(x => x !== null)) raw.overrides.set(r.key, o);
+                    const pr = { tek_fiyat: parseFloat(d.tek_fiyat) || 0, vardiya_fiyat: parseFloat(d.vardiya_fiyat) || 0 };
+                    core.EXTRA_KEYS.forEach(k => { pr[k + '_fiyat'] = parseFloat(d[k + '_fiyat']) || 0; });
+                    raw.prices.set(r.key, pr);
                 });
             }
             st.months = months;
@@ -339,6 +342,17 @@
         if (c === null || c === 0) return '';
         return `<em class="dg-pill ${c > 0 ? 'up' : 'down'}" title="Önceki aya göre">${c > 0 ? '▲' : '▼'} %${Math.abs(c).toLocaleString('tr-TR')}</em>`;
     }
+    // ---- Ek kalemler (8 çıkışı, 20:30 giriş, mesai) — yalnızca varsa gösterilir ----
+    const EXK = core.EXTRA_KEYS, EXL = core.EXTRA_LABEL;
+    function extrasSum(rows) {
+        const t = { any: false };
+        EXK.forEach(k => { t[k] = 0; });
+        rows.forEach(r => { if (r.gizli) return; EXK.forEach(k => { t[k] += r[k + '_top'] || 0; }); });
+        t.any = EXK.some(k => t[k] > 0);
+        return t;
+    }
+    const extrasKeys = rows => { const t = extrasSum(rows); return EXK.filter(k => t[k] > 0); };
+    const extrasText = t => EXK.filter(k => t[k] > 0).map(k => `${EXL[k]} <b>${fmt(t[k])}</b>`).join('<span class="dg-sep">·</span>') || '<span class="dg-z">–</span>';
     function renderKpis() {
         const el = $('dg-kpis'); if (!el) return;
         const o = st.opts;
@@ -350,6 +364,12 @@
 <div class="dg-kpi is-tek"><small>Tek</small><strong>${fmt(t.tek)}${prev ? deltaPill(t.tek, prev.tek) : ''}</strong>${split('tek')}</div>
 <div class="dg-kpi is-vardiya"><small>Vardiya</small><strong>${fmt(t.vardiya)}${prev ? deltaPill(t.vardiya, prev.vardiya) : ''}</strong>${split('vardiya')}</div>
 <div class="dg-kpi"><small>Tek + vardiya</small><strong>${fmt(t.tek + t.vardiya)}</strong><span class="dg-split"><i>${t.plaka.size} araç</i><i>${t.fabrika.size} fabrika</i></span></div>`;
+        const exs = extrasSum(rows);
+        if (exs.any) {
+            const exOwn = ow => extrasSum(rows.filter(r => r.owner === ow));
+            const et = exOwn('taseron'), eo = exOwn('ozmal');
+            html += `<div class="dg-kpi is-extra"><small>Ek kalemler</small><div class="dg-extra-list">${EXK.filter(k => exs[k] > 0).map(k => `<div><span>${EXL[k]}</span><b>${fmt(exs[k])}</b><i>Taşeron ${fmt(et[k])} · Özmal ${fmt(eo[k])}</i></div>`).join('')}</div></div>`;
+        }
         if (o.showPrices) {
             const kdv = t.tutar * (Number(o.kdv) || 0) / 100;
             html += `<div class="dg-kpi is-money"><small>Tutar</small><strong>${money(t.tutar)}</strong><span class="dg-split"><i>KDV dahil <b>${money(t.tutar + kdv)}</b></i></span></div>`;
@@ -367,16 +387,22 @@
 
     // ---- Fabrikalar ----
     function sumPlates(list) { return list.reduce((a, p) => ({ tek: a.tek + p.tek, vardiya: a.vardiya + p.vardiya, tutar: a.tutar + p.tutar }), { tek: 0, vardiya: 0, tutar: 0 }); }
-    function platesHtml(fp, owners, prices, musteriId) {
+    function platesHtml(fp, owners, prices, musteriId, fabRows) {
         if (!fp) return '';
+        const exk = extrasKeys(fabRows || []);
+        const exBy = new Map();
+        (fabRows || []).forEach(r => { if (r.gizli) return; const x = exBy.get(r.arac_id) || {}; exk.forEach(k => { x[k] = (x[k] || 0) + (r[k + '_top'] || 0); }); exBy.set(r.arac_id, x); });
+        const exTh = exk.map(k => `<th class="num">${EXL[k]}</th>`).join('');
+        const exTd = id => exk.map(k => `<td class="num">${fmt((exBy.get(id) || {})[k] || 0)}</td>`).join('');
+        const exFoot = list => exk.map(k => `<td class="num">${fmt(list.reduce((a, p) => a + ((exBy.get(p.arac_id) || {})[k] || 0), 0))}</td>`).join('');
         return `<div class="dg-plates">${owners.map(ow => {
             const list = fp.owners[ow] || [];
             const s = sumPlates(list);
             return `<div class="dg-plates-col own-${ow}">
   <div class="dg-plates-title">${L[ow]} <span>${list.length} araç</span></div>
-  ${list.length ? `<table><thead><tr><th>Plaka</th><th class="num">Tek</th><th class="num">Vardiya</th>${prices ? '<th class="num">Tutar</th>' : ''}</tr></thead>
-  <tbody>${list.map(p => `<tr><td><b>${esc(p.plaka)}</b>${p.sahip && ow !== 'ozmal' ? ` <span class="dg-firm">${esc(p.sahip)}</span>` : ''}</td><td class="num">${fmt(p.tek)}</td><td class="num">${fmt(p.vardiya)}</td>${prices ? `<td class="num">${money(p.tutar)}</td>` : ''}</tr>`).join('')}</tbody>
-  <tfoot><tr><td>Toplam</td><td class="num">${fmt(s.tek)}</td><td class="num">${fmt(s.vardiya)}</td>${prices ? `<td class="num">${money(s.tutar)}</td>` : ''}</tr></tfoot></table>`
+  ${list.length ? `<table><thead><tr><th>Plaka</th><th class="num">Tek</th><th class="num">Vardiya</th>${exTh}${prices ? '<th class="num">Tutar</th>' : ''}</tr></thead>
+  <tbody>${list.map(p => `<tr><td><b>${esc(p.plaka)}</b>${p.sahip && ow !== 'ozmal' ? ` <span class="dg-firm">${esc(p.sahip)}</span>` : ''}</td><td class="num">${fmt(p.tek)}</td><td class="num">${fmt(p.vardiya)}</td>${exTd(p.arac_id)}${prices ? `<td class="num">${money(p.tutar)}</td>` : ''}</tr>`).join('')}</tbody>
+  <tfoot><tr><td>Toplam</td><td class="num">${fmt(s.tek)}</td><td class="num">${fmt(s.vardiya)}</td>${exFoot(list)}${prices ? `<td class="num">${money(s.tutar)}</td>` : ''}</tr></tfoot></table>`
                 : `<p class="dg-none">${L[ow]} araç yok</p>`}
 </div>`;
         }).join('')}</div><button type="button" class="dg-link" data-dg-goto="${esc(musteriId)}">Bu fabrikanın satırlarını aç / düzenle →</button>`;
@@ -397,14 +423,17 @@
         const cells = g => owners.map(ow => `<td class="num grp own-bg-${ow}">${z(g.own[ow].tek)}</td><td class="num own-bg-${ow}">${z(g.own[ow].vardiya)}</td>`).join('')
             + `<td class="num grp tot">${fmt(g.top.tek)}</td><td class="num tot">${fmt(g.top.vardiya)}</td>${prices ? `<td class="num">${money(g.top.tutar)}</td>` : ''}`;
         const lead = 0;
-        const colCount = 1 + lead + owners.length * 2 + 2 + (prices ? 1 : 0);
+        const hasEx = extrasSum(rows).any;
+        const exCell = rs => hasEx ? `<td class="grp dg-extra-cell">${extrasText(extrasSum(rs))}</td>` : '';
+        const colCount = 1 + lead + owners.length * 2 + 2 + (prices ? 1 : 0) + (hasEx ? 1 : 0);
+        const gRows = g => rows.filter(r => r.musteri_id === g.musteri_id && (merge || r.donem === g.donem));
         const rowHtml = g => {
             const k = 'fab:' + g.key;
             const open = o.expandPlates ? !st.collapsed.has(k) : st.collapsed.has('open:' + k);
             const fp = merge ? plates.get(g.musteri_id) : core.fabrikaPlates(rows.filter(r => r.donem === g.donem)).get(g.musteri_id);
             return `<tr class="dg-fab-row ${open ? 'is-open' : ''}" data-dg-expand="${esc(k)}">
-  ${lead ? '<td></td>' : ''}<td><span class="dg-caret">${open ? '▾' : '▸'}</span>${esc(g.fabrika)}</td>${cells(g)}
-</tr>${open ? `<tr class="dg-expand"><td colspan="${colCount}">${platesHtml(fp, owners, prices, g.musteri_id)}</td></tr>` : ''}`;
+  ${lead ? '<td></td>' : ''}<td><span class="dg-caret">${open ? '▾' : '▸'}</span>${esc(g.fabrika)}</td>${cells(g)}${exCell(gRows(g))}
+</tr>${open ? `<tr class="dg-expand"><td colspan="${colCount}">${platesHtml(fp, owners, prices, g.musteri_id, gRows(g))}</td></tr>` : ''}`;
         };
         let body = '';
         if (!merge) {
@@ -413,7 +442,7 @@
                 if (!ls.length) return;
                 body += `<tr class="dg-month-head"><td colspan="${colCount}">${esc(monthLabel(m))}</td></tr>` + ls.map(rowHtml).join('');
                 const sub = grandOf(rows.filter(r => r.donem === m));
-                if (sub) body += `<tr class="dg-subtotal"><td>${esc(monthLabel(m))} toplamı</td>${cells(sub)}</tr>`;
+                if (sub) body += `<tr class="dg-subtotal"><td>${esc(monthLabel(m))} toplamı</td>${cells(sub)}${exCell(rows.filter(r => r.donem === m))}</tr>`;
             });
         } else body = lines.map(rowHtml).join('');
         el.innerHTML = `
@@ -423,11 +452,11 @@
 </div>
 <div class="dg-table-wrap"><table class="dg-table dg-fab-table">
   <thead>
-    <tr>${lead ? '<th rowspan="2"></th>' : ''}<th rowspan="2">Fabrika</th>${owners.map(ow => `<th colspan="2" class="grp own-head own-${ow}">${L[ow]}</th>`).join('')}<th colspan="2" class="grp own-head">Toplam</th>${prices ? '<th rowspan="2" class="num">Tutar</th>' : ''}</tr>
+    <tr>${lead ? '<th rowspan="2"></th>' : ''}<th rowspan="2">Fabrika</th>${owners.map(ow => `<th colspan="2" class="grp own-head own-${ow}">${L[ow]}</th>`).join('')}<th colspan="2" class="grp own-head">Toplam</th>${prices ? '<th rowspan="2" class="num">Tutar</th>' : ''}${hasEx ? '<th rowspan="2" class="grp">Ek kalemler</th>' : ''}</tr>
     <tr>${owners.map(ow => `<th class="num grp own-bg-${ow}">Tek</th><th class="num own-bg-${ow}">Vardiya</th>`).join('')}<th class="num grp">Tek</th><th class="num">Vardiya</th></tr>
   </thead>
   <tbody>${body || `<tr><td colspan="${colCount}" class="dg-empty">Bu filtrelerde kayıt yok</td></tr>`}</tbody>
-  ${grand ? `<tfoot><tr>${lead ? '<td></td>' : ''}<td>Genel toplam</td>${cells(grand)}</tr></tfoot>` : ''}
+  ${grand ? `<tfoot><tr>${lead ? '<td></td>' : ''}<td>Genel toplam</td>${cells(grand)}${exCell(rows)}</tr></tfoot>` : ''}
 </table></div>`;
     }
 
@@ -489,11 +518,13 @@
         const fabId = st.focus ? st.focus.id : (fabSel ? fabSel.value : '');
         const fabName = fabId && st.raw.customers[fabId] ? st.raw.customers[fabId].ad : '';
         const showFab = o.groupBy !== 'fabrika' && !fabId;
-        const sum = rs => { const t = { tek: 0, vardiya: 0, tutar: 0, ktek: 0, kvar: 0, plaka: new Set() }; rs.forEach(r => { if (r.gizli) return; t.tek += r.tek_top; t.vardiya += r.vardiya_top; t.tutar += r.tutar; t.ktek += r.kaynak_tek; t.kvar += r.kaynak_vardiya; t.plaka.add(r.arac_id); }); return t; };
+        const sum = rs => { const t = { tek: 0, vardiya: 0, tutar: 0, ktek: 0, kvar: 0, plaka: new Set() }; EXK.forEach(k => { t[k] = 0; }); rs.forEach(r => { if (r.gizli) return; t.tek += r.tek_top; t.vardiya += r.vardiya_top; t.tutar += r.tutar; t.ktek += r.kaynak_tek; t.kvar += r.kaynak_vardiya; t.plaka.add(r.arac_id); EXK.forEach(k => { t[k] += r[k + '_top'] || 0; }); }); return t; };
+        const exk = extrasKeys(rows);
+        const exCells = (x, bold) => exk.map(k => `<td class="num ${exk[0] === k ? 'grp' : ''}">${bold ? `<b>${fmt(x[k + (bold === 'row' ? '_top' : '')] || 0)}</b>` : fmt(x[k + '_top'] || 0)}</td>`).join('');
         const lead = (edit ? 1 : 0) + 2 + (showFab ? 1 : 0); // [☐] Ay [Fabrika] Plaka
         const totCells = t => edit
-            ? `<td class="num">${fmt(t.ktek)}</td><td></td><td class="num"><b>${fmt(t.tek)}</b></td><td class="num">${fmt(t.kvar)}</td><td></td><td class="num"><b>${fmt(t.vardiya)}</b></td>${prices ? `<td></td><td></td><td class="num"><b>${money(t.tutar)}</b></td>` : ''}<td></td>`
-            : `<td class="num"><b>${fmt(t.tek)}</b></td><td class="num"><b>${fmt(t.vardiya)}</b></td>${prices ? `<td class="num"><b>${money(t.tutar)}</b></td>` : ''}`;
+            ? `<td class="num">${fmt(t.ktek)}</td><td></td><td class="num"><b>${fmt(t.tek)}</b></td><td class="num">${fmt(t.kvar)}</td><td></td><td class="num"><b>${fmt(t.vardiya)}</b></td>${exCells(t, 'sum')}${prices ? `<td></td><td></td><td class="num"><b>${money(t.tutar)}</b></td>` : ''}<td></td>`
+            : `<td class="num"><b>${fmt(t.tek)}</b></td><td class="num"><b>${fmt(t.vardiya)}</b></td>${exCells(t, 'sum')}${prices ? `<td class="num"><b>${money(t.tutar)}</b></td>` : ''}`;
         let body = '';
         groups.forEach(g => {
             const collapsed = st.collapsed.has(g.key);
@@ -514,19 +545,19 @@
   ${edit ? `<td><input type="checkbox" data-dg-sel="${esc(r.key)}" data-idx="${idx}" ${st.selected.has(r.key) ? 'checked' : ''} aria-label="${esc(r.plaka)} seç"></td>` : ''}
   <td>${esc(monthShort(r.donem))}</td>${showFab ? `<td>${esc(r.fabrika)}</td>` : ''}${plateCell}
   ${edit ? `<td class="num dg-muted grp">${fmt(r.kaynak_tek)}</td><td class="num">${numInput('tek_ek', r, r.tek_ek, 1, '±')}</td><td class="num"><b>${fmt(r.tek_top)}</b></td>
-  <td class="num dg-muted grp">${fmt(r.kaynak_vardiya)}</td><td class="num">${numInput('vardiya_ek', r, r.vardiya_ek, 1, '±')}</td><td class="num"><b>${fmt(r.vardiya_top)}</b></td>
+  <td class="num dg-muted grp">${fmt(r.kaynak_vardiya)}</td><td class="num">${numInput('vardiya_ek', r, r.vardiya_ek, 1, '±')}</td><td class="num"><b>${fmt(r.vardiya_top)}</b></td>${exCells(r)}
   ${prices ? (r.fiyat_yontem === 'fabrika'
         ? `<td class="num" colspan="2"><span class="dg-fp-lock" title="Bu fabrikada fabrika fiyatı kullanılıyor. Fiyatlar sekmesinden değiştirilir.">Fabrika fiyatı · ${r.tek_fiyat != null ? money(r.tek_fiyat) : '–'} / ${r.vardiya_fiyat != null ? money(r.vardiya_fiyat) : '–'}</span></td>`
         : (() => { const own = st.raw.settings.get(r.key) || {}; const ph = (ov, v) => ov == null && v != null ? `${fmt(v)} ₺` : '₺';
             return `<td class="num">${numInput('tek_fiyat', r, own.tek_fiyat == null ? null : own.tek_fiyat, 0.01, ph(own.tek_fiyat, r.tek_fiyat))}</td><td class="num">${numInput('vardiya_fiyat', r, own.vardiya_fiyat == null ? null : own.vardiya_fiyat, 0.01, ph(own.vardiya_fiyat, r.vardiya_fiyat))}</td>`; })()) + `<td class="num">${r.tutar ? money(r.tutar) : '<span class="dg-z">–</span>'}</td>` : ''}
   <td><input type="text" class="dg-note" data-dg-field="not_metni" data-key="${esc(r.key)}" value="${esc(r.not)}" placeholder="Not" aria-label="Not"></td>`
-                    : `<td class="num">${fmt(r.tek_top)}</td><td class="num">${fmt(r.vardiya_top)}</td>${prices ? `<td class="num">${r.tutar ? money(r.tutar) : '<span class="dg-z">–</span>'}</td>` : ''}`}
+                    : `<td class="num">${fmt(r.tek_top)}</td><td class="num">${fmt(r.vardiya_top)}</td>${exCells(r)}${prices ? `<td class="num">${r.tutar ? money(r.tutar) : '<span class="dg-z">–</span>'}</td>` : ''}`}
 </tr>`;
             });
         });
         const all = sum(rows);
         const allSel = rows.length && rows.every(r => st.selected.has(r.key));
-        const colCount = lead + (edit ? 7 + (prices ? 3 : 0) : 2 + (prices ? 1 : 0));
+        const colCount = lead + (edit ? 7 + (prices ? 3 : 0) : 2 + (prices ? 1 : 0)) + exk.length;
         const tot = sum(rows.filter(r => !r.gizli));
         const ownTot = ['taseron', 'ozmal', 'diger'].map(ow => { const t = sum(rows.filter(r => r.owner === ow)); return t.plaka.size ? `<span class="own-${ow}">${L[ow]}: <b>${fmt(t.tek)}</b> tek · <b>${fmt(t.vardiya)}</b> vardiya <i>(${t.plaka.size} araç)</i></span>` : ''; }).join('');
         const saved = st.savedAt ? `<span class="dg-saved">✓ Kaydedildi ${st.savedAt.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>` : '';
@@ -555,8 +586,8 @@ ${edit && st.selected.size ? bulkBar() : ''}
   <thead><tr>
     ${edit ? `<th><input type="checkbox" data-dg-sel-all ${allSel ? 'checked' : ''} aria-label="Tümünü seç"></th>` : ''}
     ${sortTh('donem', 'Ay')}${showFab ? sortTh('fabrika', 'Fabrika') : ''}${sortTh('plaka', 'Plaka')}
-    ${edit ? `${sortTh('puantaj_tek', srcLbl + 'tek', 'num grp')}<th class="num">± Ek</th>${sortTh('tek', 'Sonuç tek', 'num')}${sortTh('puantaj_vardiya', srcLbl + 'vardiya', 'num grp')}<th class="num">± Ek</th>${sortTh('vardiya', 'Sonuç vardiya', 'num')}${prices ? `<th class="num">Tek ₺</th><th class="num">Vardiya ₺</th>${sortTh('tutar', 'Tutar', 'num')}` : ''}<th>Not</th>`
-        : `${sortTh('tek', 'Tek', 'num')}${sortTh('vardiya', 'Vardiya', 'num')}${prices ? sortTh('tutar', 'Tutar', 'num') : ''}`}
+    ${edit ? `${sortTh('puantaj_tek', srcLbl + 'tek', 'num grp')}<th class="num">± Ek</th>${sortTh('tek', 'Sonuç tek', 'num')}${sortTh('puantaj_vardiya', srcLbl + 'vardiya', 'num grp')}<th class="num">± Ek</th>${sortTh('vardiya', 'Sonuç vardiya', 'num')}${exk.map((k, i) => `<th class="num ${i === 0 ? 'grp' : ''}">${EXL[k]}</th>`).join('')}${prices ? `<th class="num">Tek ₺</th><th class="num">Vardiya ₺</th>${sortTh('tutar', 'Tutar', 'num')}` : ''}<th>Not</th>`
+        : `${sortTh('tek', 'Tek', 'num')}${sortTh('vardiya', 'Vardiya', 'num')}${exk.map((k, i) => `<th class="num ${i === 0 ? 'grp' : ''}">${EXL[k]}</th>`).join('')}${prices ? sortTh('tutar', 'Tutar', 'num') : ''}`}
   </tr></thead>
   <tbody>${body || `<tr><td colspan="${colCount}" class="dg-empty">Bu filtrelerde kayıt yok</td></tr>`}</tbody>
   <tfoot><tr>${edit ? '<td></td>' : ''}<td colspan="${lead - (edit ? 1 : 0)}">${fabName ? esc(fabName) + ' toplamı' : 'Genel toplam'} <span class="dg-muted">${all.plaka.size} araç</span></td>${totCells(all)}</tr></tfoot>
@@ -812,7 +843,17 @@ ${edit && st.selected.size ? bulkBar() : ''}
         fps.sort((a, b) => (p.sort === 'total' ? (b.total.tek + b.total.vardiya) - (a.total.tek + a.total.vardiya) : 0) || trCmp(a.fabrika, b.fabrika));
         const pivot = st.months.length > 1 ? core.pivotBy(rows, st.months, 'fabrika') : null;
         const val = (c, k) => k === 'toplam' ? c.tek + c.vardiya : c[k];
-        return { p, rows, t, owners, metrics, sections, plates: fps, pivot, val };
+        // Ek kalemler (varsa): fabrika başına toplamlar
+        const exk = extrasKeys(rows);
+        let extras = null;
+        if (exk.length) {
+            const by = new Map();
+            rows.forEach(r => { if (r.gizli) return; if (!by.has(r.musteri_id)) by.set(r.musteri_id, { fabrika: r.fabrika, v: {} }); const x = by.get(r.musteri_id).v; exk.forEach(k => { x[k] = (x[k] || 0) + (r[k + '_top'] || 0); }); });
+            const lines = Array.from(by.values()).filter(x => exk.some(k => x.v[k] > 0)).sort((a, b) => trCmp(a.fabrika, b.fabrika));
+            const grand = {}; exk.forEach(k => { grand[k] = lines.reduce((a, x) => a + (x.v[k] || 0), 0); });
+            extras = { keys: exk, lines, grand };
+        }
+        return { p, rows, t, owners, metrics, sections, plates: fps, pivot, val, extras };
     }
     function fmtMetric(k, v) { return k === 'tutar' ? Number(v || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺' : (v ? Number(v).toLocaleString('tr-TR') : '–'); }
 
@@ -933,6 +974,7 @@ ${p.kpis ? kpis : ''}
 ${!m.rows.length ? '<p class="none">Rapora dahil fabrika yok.</p>' : ''}
 ${p.fabTable ? `<h2>${num()}Fabrika dağılımı</h2>${m.sections.map(fabTable).join('') || '<p class="none">Kayıt yok</p>'}` : ''}
 ${p.monthly && m.pivot ? monthly().replace('<h2>', `<h2>${num()}`) : ''}
+${p.fabTable && m.extras ? `<h2>${num()}Ek kalemler</h2><table class="sum"><thead><tr><th class="l">Fabrika</th>${m.extras.keys.map(k => `<th>${EXL[k]}</th>`).join('')}</tr></thead><tbody>${m.extras.lines.map(x => `<tr><td class="l">${esc(x.fabrika)}</td>${m.extras.keys.map(k => `<td>${v('tek', x.v[k])}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><td class="l">Toplam</td>${m.extras.keys.map(k => `<td>${v('tek', m.extras.grand[k])}</td>`).join('')}</tr></tfoot></table>` : ''}
 ${p.plates && m.plates.length ? `<h2 ${p.pageBreak ? 'style="break-before:page"' : ''}>${num()}Fabrika bazında araçlar</h2>${fabBlocks}` : ''}
 ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
 <div class="foot"><span>Hazırlanma: ${esc(new Date().toLocaleString('tr-TR'))}</span><span>${co ? esc(co.name || co.shortName || '') : ''}</span></div>`;
@@ -1128,6 +1170,11 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
             table({ head: [['Fabrika'].concat(st.months.map(monthShort), ['Toplam'])], body: m.pivot.lines.map(l => [l.label].concat(st.months.map(mo => cell(l.cells[mo])), [cell(l.total)])),
                 foot: [['Toplam'].concat(st.months.map(mo => cell(m.pivot.colTotals[mo])), [cell(m.pivot.grand)])] });
         }
+        if (p.fabTable && m.extras) {
+            heading('Ek kalemler');
+            table({ head: [['Fabrika'].concat(m.extras.keys.map(k => EXL[k]))], body: m.extras.lines.map(x => [x.fabrika].concat(m.extras.keys.map(k => v('tek', x.v[k])))),
+                foot: [['Toplam'].concat(m.extras.keys.map(k => v('tek', m.extras.grand[k])))] });
+        }
         if (p.plates && m.plates.length) {
             const pm = m.metrics.filter(([k]) => k !== 'toplam');
             if (p.pageBreak) { pdf.addPage(); y = TOP + 6; }
@@ -1191,6 +1238,12 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
             m.sections.forEach(sec => { if (sec.title) aoa.push([sec.title]); sec.lines.forEach(g => aoa.push(line(g.fabrika, g))); if (sec.grand) aoa.push(line('GENEL TOPLAM', sec.grand)); if (sec.title) aoa.push([]); });
             sheet(aoa, 'Fabrika dağılımı');
         }
+        if (m.extras) {
+            const aoa = [['Fabrika'].concat(m.extras.keys.map(k => EXL[k]))];
+            m.extras.lines.forEach(x => aoa.push([x.fabrika].concat(m.extras.keys.map(k => x.v[k] || 0))));
+            aoa.push(['TOPLAM'].concat(m.extras.keys.map(k => m.extras.grand[k])));
+            sheet(aoa, 'Ek kalemler');
+        }
         if (p.plates) {
             const pm = m.metrics.filter(([k]) => k !== 'toplam');
             const aoa = [['Fabrika', 'Araç türü', 'Plaka', 'Firma'].concat(pm.map(([, l]) => l))];
@@ -1213,8 +1266,8 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
         }
         if (p.excelDetail) {
             const prices = st.opts.showPrices;
-            const aoa = [['Ay', 'Fabrika', 'Bölge', 'Plaka', 'Araç türü', 'Firma', 'Tek', 'Ek tek', 'Toplam tek', 'Vardiya', 'Ek vardiya', 'Toplam vardiya'].concat(prices ? ['Tek ₺', 'Vardiya ₺', 'Tutar', 'Fiyat'] : [], ['Hariç', 'Not'])];
-            m.rows.forEach(r => aoa.push([r.donem, r.fabrika, r.bolge, r.plaka, L[r.owner], r.sahip, r.kaynak_tek, r.tek_ek, r.tek_top, r.kaynak_vardiya, r.vardiya_ek, r.vardiya_top]
+            const aoa = [['Ay', 'Fabrika', 'Bölge', 'Plaka', 'Araç türü', 'Firma', 'Tek', 'Ek tek', 'Toplam tek', 'Vardiya', 'Ek vardiya', 'Toplam vardiya'].concat(EXK.map(k => EXL[k])).concat(prices ? ['Tek ₺', 'Vardiya ₺', 'Tutar', 'Fiyat'] : [], ['Hariç', 'Not'])];
+            m.rows.forEach(r => aoa.push([r.donem, r.fabrika, r.bolge, r.plaka, L[r.owner], r.sahip, r.kaynak_tek, r.tek_ek, r.tek_top, r.kaynak_vardiya, r.vardiya_ek, r.vardiya_top].concat(EXK.map(k => r[k + '_top'] || 0))
                 .concat(prices ? [r.tek_fiyat == null ? '' : r.tek_fiyat, r.vardiya_fiyat == null ? '' : r.vardiya_fiyat, Math.round(r.tutar * 100) / 100, ({ ozel: 'Araç fiyatı', fabrika: 'Fabrika fiyatı', hakedis: 'Hakediş fiyatı' })[r.fiyat_kaynak] || ''] : [], [r.gizli ? 'Evet' : '', r.not])));
             sheet(aoa, 'Detay');
         }

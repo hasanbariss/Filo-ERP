@@ -40,6 +40,8 @@
     // overrides: Map(key -> {tek, vardiya}) hakediş ekranında elle girilen dönem düzeltmeleri (null = düzeltme yok)
     // source: 'hakedis' (varsayılan; hakedişteki düzeltilmiş sayılar) | 'puantaj' (ham fabrika puantajı)
     // fabPrices: [{musteri_id, gecerli_donem, yontem, tek_fiyat, vardiya_fiyat}] — yalnızca bu ekranın fabrika fiyatları
+    const EXTRA_KEYS = ['cikis_8', 'giris_2030', 'mesai'];
+    const EXTRA_LABEL = { cikis_8: '8 Çıkışı', giris_2030: '20:30 Giriş', mesai: 'Mesai' };
     function aggregate({ puantaj, settings, vehicles, customers, prices, overrides, source, fabPrices }) {
         const fabPrice = fabPriceResolver(fabPrices);
         const useHakedis = source !== 'puantaj';
@@ -54,7 +56,7 @@
                     key, donem, musteri_id: musteriId, arac_id: aracId, bolge: bolge || 'Manisa',
                     fabrika: (customers[musteriId] && customers[musteriId].ad) || '?',
                     plaka: v.plaka || 'Bilinmiyor', mulkiyet, owner: ownerKey(mulkiyet),
-                    sahip: v.firma_adi || '', tek: 0, vardiya: 0, gun: new Set()
+                    sahip: v.firma_adi || '', tek: 0, vardiya: 0, cikis_8: 0, giris_2030: 0, mesai: 0, gun: new Set()
                 });
             }
             return rows.get(key);
@@ -67,6 +69,7 @@
             const isDikkan = /D[İI]KKAN/i.test((customers[p.musteri_id] && customers[p.musteri_id].ad) || '');
             const r = ensure(String(p.tarih).slice(0, 7), p.musteri_id, p.arac_id, isDikkan ? 'İzmir' : (p.bolge || 'Manisa'));
             r.tek += t; r.vardiya += v; r.gun.add(String(p.tarih).slice(0, 10));
+            r.cikis_8 += Math.max(0, int(p.cikis_8)); r.giris_2030 += Math.max(0, int(p.giris_2030)); r.mesai += Math.max(0, int(p.mesai));
         });
         // Elle eklenen satırlar (puantajı olmayanlar dahil)
         settings.forEach(s => {
@@ -81,6 +84,12 @@
             r.hakedis_tek = ov.tek != null ? ov.tek : r.puantaj_tek;
             r.hakedis_vardiya = ov.vardiya != null ? ov.vardiya : r.puantaj_vardiya;
             r.hakedis_duzeltme = r.hakedis_tek !== r.puantaj_tek || r.hakedis_vardiya !== r.puantaj_vardiya;
+            // Ek kalemler (Dikkan vb.: 8 çıkışı, 20:30 giriş, mesai) — ek/düzeltme yok, hakediş düzeltmesi okunur
+            EXTRA_KEYS.forEach(k => {
+                r['puantaj_' + k] = r[k];
+                r['hakedis_' + k] = ov[k] != null ? ov[k] : r[k];
+                r[k + '_top'] = useHakedis ? r['hakedis_' + k] : r[k];
+            });
             r.kaynak_tek = useHakedis ? r.hakedis_tek : r.puantaj_tek;
             r.kaynak_vardiya = useHakedis ? r.hakedis_vardiya : r.puantaj_vardiya;
             r.tek_ek = int(set.tek_ek); r.vardiya_ek = int(set.vardiya_ek);
@@ -109,7 +118,7 @@
             r.duzeltildi = r.tek_ek !== 0 || r.vardiya_ek !== 0 || ownTek !== null || ownVar !== null || !!set.not_metni;
             r.puantaj_yok = r.puantaj_tek === 0 && r.puantaj_vardiya === 0 && !r.hakedis_tek && !r.hakedis_vardiya;
             return r;
-        }).filter(r => r.kayitli || r.kaynak_tek > 0 || r.kaynak_vardiya > 0 || r.puantaj_tek > 0 || r.puantaj_vardiya > 0).sort((a, b) => a.donem.localeCompare(b.donem) || trCmp(a.fabrika, b.fabrika) || trCmp(a.plaka, b.plaka));
+        }).filter(r => r.kayitli || r.kaynak_tek > 0 || r.kaynak_vardiya > 0 || r.puantaj_tek > 0 || r.puantaj_vardiya > 0 || EXTRA_KEYS.some(k => r[k + '_top'] > 0)).sort((a, b) => a.donem.localeCompare(b.donem) || trCmp(a.fabrika, b.fabrika) || trCmp(a.plaka, b.plaka));
     }
 
     // Bir satır kümesinin toplamları (hesaptan çıkarılanlar sayılmaz)
@@ -257,6 +266,6 @@
     }
 
     const core = {
-        fabPriceResolver, aggregate, totals, summarize, fabrikaBreakdown, fabrikaPlates, OWNER_ORDER: ['taseron', 'ozmal', 'diger'], pivot, pivotBy, groupRows, sortRows, pctChange, prevMonth, monthsBetween, keyOf, int, num, ownerKey, OWNER_LABEL };
+        EXTRA_KEYS, EXTRA_LABEL, fabPriceResolver, aggregate, totals, summarize, fabrikaBreakdown, fabrikaPlates, OWNER_ORDER: ['taseron', 'ozmal', 'diger'], pivot, pivotBy, groupRows, sortRows, pctChange, prevMonth, monthsBetween, keyOf, int, num, ownerKey, OWNER_LABEL };
     return core;
 }));

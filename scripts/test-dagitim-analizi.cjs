@@ -69,7 +69,14 @@ assert.equal(raw2.find(r => r.key === hkNov.key).tek_top, 3, 'ham kaynakta düze
 const onlyMesai = [{ arac_id: 'a1', musteri_id: 'm1', tarih: '2026-10-05', tek: 0, vardiya: 0, mesai: 2 }];
 const okt = d.aggregate({ puantaj: onlyMesai, vehicles, customers, overrides: new Map([[d.keyOf('2026-10', 'm1', 'a1', 'Manisa'), { tek: 4, vardiya: null }]]) });
 assert.equal(okt.length, 1); assert.equal(okt[0].tek_top, 4);
-assert.equal(d.aggregate({ puantaj: onlyMesai, vehicles, customers }).length, 0, 'sayısı olmayan satır listelenmez');
+{ const om = d.aggregate({ puantaj: onlyMesai, vehicles, customers }); assert.equal(om.length, 1, 'sadece mesaisi olan satır da listelenir'); assert.equal(om[0].mesai_top, 2); assert.equal(om[0].tek_top, 0); }
+assert.equal(d.aggregate({ puantaj: [{ arac_id: 'a1', musteri_id: 'm1', tarih: '2026-10-05', tek: 0, vardiya: 0 }], vehicles, customers }).length, 0, 'hiç sayısı olmayan satır listelenmez');
+// Ek kalemler ve hakediş düzeltmesi
+{ const ek = d.aggregate({ puantaj: [{ arac_id: 'a1', musteri_id: 'm1', tarih: '2026-10-05', tek: 1, vardiya: 0, cikis_8: 2, giris_2030: 1, mesai: 3 }, { arac_id: 'a1', musteri_id: 'm1', tarih: '2026-10-06', tek: 0, vardiya: 1, cikis_8: 1 }], vehicles, customers,
+    overrides: new Map([[d.keyOf('2026-10', 'm1', 'a1', 'Manisa'), { tek: null, vardiya: null, mesai: 5 }]]) });
+  assert.equal(ek[0].cikis_8_top, 3); assert.equal(ek[0].giris_2030_top, 1); assert.equal(ek[0].mesai_top, 5, 'mesai hakediş düzeltmesi'); assert.equal(ek[0].puantaj_mesai, 3);
+  const raw = d.aggregate({ puantaj: [{ arac_id: 'a1', musteri_id: 'm1', tarih: '2026-10-05', tek: 1, mesai: 3 }], vehicles, customers, overrides: new Map([[d.keyOf('2026-10', 'm1', 'a1', 'Manisa'), { mesai: 5 }]]), source: 'puantaj' });
+  assert.equal(raw[0].mesai_top, 3, 'ham kaynakta mesai düzeltmesi yok'); }
 console.log('hakediş kaynağı OK');
 
 // Fiyatlar: araç araç (özel > hakediş) ve fabrika fiyatı (geçerlilik ayı)
