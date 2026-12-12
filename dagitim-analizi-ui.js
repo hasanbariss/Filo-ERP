@@ -43,7 +43,7 @@
         opts: Object.assign({}, DEFAULTS, readLS(LS_OPTS, {})),
         plates: (() => { const p = readLS(LS_PLATES, null); return Array.isArray(p) ? new Set(p) : null; })(),
         selected: new Set(), collapsed: new Set(), order: [], lastIdx: -1,
-        pickerQuery: '', detailQuery: '', shiftDown: false, report: null
+        pickerQuery: '', detailQuery: '', shiftDown: false, report: null, focus: null, savedAt: null
     };
     // Eski sekme adlarını taşı
     st.opts.tab = { ozet: 'fabrika', pivot: 'aylik', detay: 'plaka' }[st.opts.tab] || st.opts.tab;
@@ -463,10 +463,15 @@
         const prices = !!o.showPrices;
         const rows = core.sortRows(detailRows(), o.sortCol, o.sortDir);
         const groups = core.groupRows(rows, o.groupBy);
+        if (o.groupBy === 'mulkiyet') groups.sort((x, y) => core.OWNER_ORDER.indexOf(x.key.split(':')[1]) - core.OWNER_ORDER.indexOf(y.key.split(':')[1]));
         const srcLbl = o.source === 'puantaj' ? 'Puantaj' : 'Hakediş';
         st.order = [];
         const sortTh = (col, label, cls) => `<th class="${cls || ''} dg-sortable ${o.sortCol === col ? 'is-sorted' : ''}" data-dg-sort="${col}">${label}${o.sortCol === col ? (o.sortDir === 'asc' ? ' ▲' : ' ▼') : ''}</th>`;
-        const showFab = o.groupBy !== 'fabrika';
+        const fabSel = $('dagitim-fabrika');
+        const fabId = fabSel ? fabSel.value : '';
+        if (st.focus && st.focus.id !== fabId) st.focus = null;
+        const fabName = fabId && st.raw.customers[fabId] ? st.raw.customers[fabId].ad : '';
+        const showFab = o.groupBy !== 'fabrika' && !fabId;
         const sum = rs => { const t = { tek: 0, vardiya: 0, tutar: 0, ktek: 0, kvar: 0, plaka: new Set() }; rs.forEach(r => { if (r.gizli) return; t.tek += r.tek_top; t.vardiya += r.vardiya_top; t.tutar += r.tutar; t.ktek += r.kaynak_tek; t.kvar += r.kaynak_vardiya; t.plaka.add(r.arac_id); }); return t; };
         const lead = (edit ? 1 : 0) + 2 + (showFab ? 1 : 0); // [☐] Ay [Fabrika] Plaka
         const totCells = t => edit
@@ -491,8 +496,8 @@
                 body += `<tr class="${r.gizli ? 'is-excluded' : ''} ${st.selected.has(r.key) ? 'is-selected' : ''}">
   ${edit ? `<td><input type="checkbox" data-dg-sel="${esc(r.key)}" data-idx="${idx}" ${st.selected.has(r.key) ? 'checked' : ''} aria-label="${esc(r.plaka)} seç"></td>` : ''}
   <td>${esc(monthShort(r.donem))}</td>${showFab ? `<td>${esc(r.fabrika)}</td>` : ''}${plateCell}
-  ${edit ? `<td class="num dg-muted">${fmt(r.kaynak_tek)}</td><td class="num">${numInput('tek_ek', r, r.tek_ek, 1, '±')}</td><td class="num"><b>${fmt(r.tek_top)}</b></td>
-  <td class="num dg-muted">${fmt(r.kaynak_vardiya)}</td><td class="num">${numInput('vardiya_ek', r, r.vardiya_ek, 1, '±')}</td><td class="num"><b>${fmt(r.vardiya_top)}</b></td>
+  ${edit ? `<td class="num dg-muted grp">${fmt(r.kaynak_tek)}</td><td class="num">${numInput('tek_ek', r, r.tek_ek, 1, '±')}</td><td class="num"><b>${fmt(r.tek_top)}</b></td>
+  <td class="num dg-muted grp">${fmt(r.kaynak_vardiya)}</td><td class="num">${numInput('vardiya_ek', r, r.vardiya_ek, 1, '±')}</td><td class="num"><b>${fmt(r.vardiya_top)}</b></td>
   ${prices ? `<td class="num">${numInput('tek_fiyat', r, r.tek_fiyat, 0.01, '₺')}</td><td class="num">${numInput('vardiya_fiyat', r, r.vardiya_fiyat, 0.01, '₺')}</td><td class="num">${r.tutar ? money(r.tutar) : '<span class="dg-z">–</span>'}</td>` : ''}
   <td><input type="text" class="dg-note" data-dg-field="not_metni" data-key="${esc(r.key)}" value="${esc(r.not)}" placeholder="Not" aria-label="Not"></td>`
                     : `<td class="num">${fmt(r.tek_top)}</td><td class="num">${fmt(r.vardiya_top)}</td>${prices ? `<td class="num">${r.tutar ? money(r.tutar) : '<span class="dg-z">–</span>'}</td>` : ''}`}
@@ -502,25 +507,39 @@
         const all = sum(rows);
         const allSel = rows.length && rows.every(r => st.selected.has(r.key));
         const colCount = lead + (edit ? 7 + (prices ? 3 : 0) : 2 + (prices ? 1 : 0));
-        el.innerHTML = `
+        const tot = sum(rows.filter(r => !r.gizli));
+        const ownTot = ['taseron', 'ozmal', 'diger'].map(ow => { const t = sum(rows.filter(r => r.owner === ow)); return t.plaka.size ? `<span class="own-${ow}">${L[ow]}: <b>${fmt(t.tek)}</b> tek · <b>${fmt(t.vardiya)}</b> vardiya <i>(${t.plaka.size} araç)</i></span>` : ''; }).join('');
+        const saved = st.savedAt ? `<span class="dg-saved">✓ Kaydedildi ${st.savedAt.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>` : '';
+        const where = `<div class="dg-where ${edit ? 'is-edit' : ''}" id="dg-where">
+  <div class="dg-where-main">
+    ${st.focus ? '<button type="button" class="dg-btn" data-dg-act="focus-back">← Fabrikalara dön</button>' : ''}
+    <div class="dg-where-title">
+      <small>${fabName ? 'Fabrika' : 'Kapsam'} · ${esc(periodText())}</small>
+      <strong>${esc(fabName || 'Tüm fabrikalar')}</strong>
+    </div>
+    <div class="dg-where-mode">${edit ? '<b>✎ Düzenleme modu</b><span>Değişiklikler otomatik kaydedilir · hakedişi etkilemez</span>' : '<b>Görüntüleme</b><span>Değiştirmek için düzenleme modunu aç</span>'}${saved}</div>
+  </div>
+  <div class="dg-where-sum"><span>Toplam: <b>${fmt(tot.tek)}</b> tek · <b>${fmt(tot.vardiya)}</b> vardiya</span>${ownTot}</div>
+</div>`;
+        el.innerHTML = `${where}
 <div class="dg-tools">
-  <input type="search" id="dagitim-detail-search" placeholder="Plaka veya fabrika ara" value="${esc(st.detailQuery)}">
+  <input type="search" id="dagitim-detail-search" placeholder="${fabName ? 'Bu fabrikada plaka ara' : 'Plaka veya fabrika ara'}" value="${esc(st.detailQuery)}">
   <label class="dg-inline">Grupla <select data-dg-opt="groupBy">${[['fabrika', 'Fabrika'], ['plaka', 'Plaka'], ['donem', 'Ay'], ['mulkiyet', 'Araç türü'], ['none', 'Yok']].map(([k, v]) => `<option value="${k}" ${o.groupBy === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
   <label class="dg-switch"><input type="checkbox" data-dg-opt="editMode" ${edit ? 'checked' : ''}><span></span>Düzenleme modu</label>
   ${edit ? '<button type="button" class="dg-btn" data-dg-act="open-add">+ Satır ekle</button>' : ''}
 </div>
-${edit ? `<p class="dg-help">“Ek” kutusuna eklemek istediğin (+) ya da çıkarmak istediğin (−) adedi yaz; ${srcLbl.toLocaleLowerCase('tr')} sayısının üstüne eklenir. Toplu işlem için satırları seç (Shift ile aralık).</p>` : ''}
+${edit ? `<p class="dg-help"><b>Nasıl düzenlenir?</b> “± Ek” kutusuna eklemek (+5) ya da çıkarmak (−3) istediğin adedi yaz. “Sonuç” sütunu = ${srcLbl.toLocaleLowerCase('tr')} + ek. Birden çok satıra aynı işlemi yapmak için soldan satırları seç (Shift ile aralık).</p>` : ''}
 ${edit && st.selected.size ? bulkBar() : ''}
 <div id="dg-add-box"></div>
 <div class="dg-table-wrap is-tall"><table class="dg-table dg-detail">
   <thead><tr>
     ${edit ? `<th><input type="checkbox" data-dg-sel-all ${allSel ? 'checked' : ''} aria-label="Tümünü seç"></th>` : ''}
     ${sortTh('donem', 'Ay')}${showFab ? sortTh('fabrika', 'Fabrika') : ''}${sortTh('plaka', 'Plaka')}
-    ${edit ? `${sortTh('puantaj_tek', srcLbl + ' tek', 'num')}<th class="num">Ek</th>${sortTh('tek', 'Tek', 'num')}${sortTh('puantaj_vardiya', srcLbl + ' vardiya', 'num')}<th class="num">Ek</th>${sortTh('vardiya', 'Vardiya', 'num')}${prices ? `<th class="num">Tek ₺</th><th class="num">Vardiya ₺</th>${sortTh('tutar', 'Tutar', 'num')}` : ''}<th>Not</th>`
+    ${edit ? `${sortTh('puantaj_tek', srcLbl + ' tek', 'num grp')}<th class="num">± Ek</th>${sortTh('tek', 'Sonuç tek', 'num')}${sortTh('puantaj_vardiya', srcLbl + ' vardiya', 'num grp')}<th class="num">± Ek</th>${sortTh('vardiya', 'Sonuç vardiya', 'num')}${prices ? `<th class="num">Tek ₺</th><th class="num">Vardiya ₺</th>${sortTh('tutar', 'Tutar', 'num')}` : ''}<th>Not</th>`
         : `${sortTh('tek', 'Tek', 'num')}${sortTh('vardiya', 'Vardiya', 'num')}${prices ? sortTh('tutar', 'Tutar', 'num') : ''}`}
   </tr></thead>
   <tbody>${body || `<tr><td colspan="${colCount}" class="dg-empty">Bu filtrelerde kayıt yok</td></tr>`}</tbody>
-  <tfoot><tr>${edit ? '<td></td>' : ''}<td colspan="${lead - (edit ? 1 : 0)}">Genel toplam <span class="dg-muted">${all.plaka.size} araç</span></td>${totCells(all)}</tr></tfoot>
+  <tfoot><tr>${edit ? '<td></td>' : ''}<td colspan="${lead - (edit ? 1 : 0)}">${fabName ? esc(fabName) + ' toplamı' : 'Genel toplam'} <span class="dg-muted">${all.plaka.size} araç</span></td>${totCells(all)}</tr></tfoot>
 </table></div>`;
         el.querySelectorAll('[data-indeterminate]').forEach(cb => { cb.indeterminate = true; });
     }
@@ -596,6 +615,7 @@ ${edit && st.selected.size ? bulkBar() : ''}
         const { data, error } = await sb().from('dagitim_analizi_ayarlari').upsert(recs, { onConflict: 'donem,musteri_id,arac_id,bolge' }).select();
         if (error) { notify('Kaydedilemedi: ' + error.message, true); return false; }
         (data || []).forEach(s => st.raw.settings.set(core.keyOf(s.donem, s.musteri_id, s.arac_id, s.bolge), s));
+        st.savedAt = new Date();
         recompute();
         return true;
     }
@@ -1083,7 +1103,20 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
             const g = $('dagitim-grup'); if (g) g.value = '';
             savePlates(); return render();
         }
-        if (d.dgGoto) { $('dagitim-fabrika').value = d.dgGoto; Object.assign(st.opts, { tab: 'plaka', groupBy: 'plaka' }); saveOpts(); return render(); }
+        if (d.dgAct === 'focus-back') {
+            const f = st.focus || {};
+            const sel = $('dagitim-fabrika'); if (sel) sel.value = f.prevFab || '';
+            Object.assign(st.opts, { tab: 'fabrika', groupBy: f.prevGroup || 'fabrika', editMode: !!f.prevEdit });
+            st.focus = null; st.selected.clear(); saveOpts(); return render();
+        }
+        if (d.dgGoto) {
+            const sel = $('dagitim-fabrika');
+            st.focus = { id: d.dgGoto, prevFab: sel.value, prevGroup: st.opts.groupBy, prevEdit: !!st.opts.editMode };
+            sel.value = d.dgGoto; st.detailQuery = ''; st.selected.clear();
+            Object.assign(st.opts, { tab: 'plaka', groupBy: 'mulkiyet', editMode: true }); saveOpts(); render();
+            const top = $('dg-where'); if (top && top.scrollIntoView) top.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            return undefined;
+        }
         if (d.dgExpand) {
             const k = st.opts.expandPlates ? d.dgExpand : 'open:' + d.dgExpand;
             st.collapsed.has(k) ? st.collapsed.delete(k) : st.collapsed.add(k);

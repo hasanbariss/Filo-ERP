@@ -213,3 +213,22 @@ body.dg-report-open { overflow: hidden; }
   .dg-field-end { margin-left: 0; }
   .dg-kpi strong { font-size: 26px; }
 }
+
+/* Plakalar: "neredeyim" şeridi */
+.dg-where { border: 1px solid var(--dg-line); border-left: 5px solid var(--dg-muted); border-radius: 12px; background: var(--dg-subtle); padding: 12px 16px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px; }
+.dg-where.is-edit { border-left-color: var(--dg-accent); background: rgba(249, 115, 22, 0.06); }
+.dg-where-main { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.dg-where-title small { display: block; font-size: 13px; font-weight: 600; color: var(--dg-muted); }
+.dg-where-title strong { display: block; font-size: 22px; font-weight: 800; line-height: 1.2; }
+.dg-where-mode { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.dg-where-mode b { font-size: 15px; }
+.dg-where.is-edit .dg-where-mode b { color: var(--dg-accent); }
+.dg-where-mode span { font-size: 13px; color: var(--dg-muted); }
+.dg-saved { color: #34d399 !important; font-weight: 700; }
+.dg-where-sum { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--dg-muted); border-top: 1px solid var(--dg-line); padding-top: 8px; }
+.dg-where-sum b { color: var(--dg-text); }
+.dg-where-sum i { font-style: normal; }
+.dg-where-sum .own-taseron b { color: #a78bfa; }
+.dg-where-sum .own-ozmal b { color: #34d399; }
+.dg-help b { color: var(--dg-text); }
+@media (max-width: 700px) { .dg-where-mode { margin-left: 0; align-items: flex-start; text-align: left; } }
