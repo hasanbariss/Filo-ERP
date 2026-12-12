@@ -1,0 +1,110 @@
+/*
+ * Baris.Flow — Sade / sıkı yerleşim (yalnızca görünüm)
+ * - Sayfa başlıkları kısa: üst etiket ve boşluklar küçültüldü
+ * - Özet kutucukları küçük ve tek satır
+ * - Sekmeler kutucukların üstünde (bf-layout.js taşır), kutucuklar yalnızca ilgili sekmede
+ * İş mantığına dokunmaz; bf-focus.css'ten sonra yüklenir.
+ */
+
+/* Kutucuk, kendi sekmesi açık değilken gizli (bf-layout.js) */
+body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .bf-kpi-off { display: none !important; }
+
+@media (min-width: 769px) {
+    /* İçerik alanı üst boşluğu */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .bf-content { padding-top: 18px !important; }
+
+    /* Sayfa başlığı: tek satır, küçük */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module :is(.page-header, .report-page-header) {
+        min-height: 0 !important;
+        padding: 6px 0 10px !important;
+        margin: 0 0 14px !important;
+        align-items: center !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module :is(.page-header, .report-page-header) :is([class*="eyebrow"]) { display: none !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module :is(.page-header, .report-page-header) .page-title,
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module .report-page-header h1 {
+        margin: 0 !important;
+        font-size: 24px !important;
+        line-height: 1.2 !important;
+    }
+
+    /* Sekmeler: biraz daha ince */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module :is(.bf-fleet-tabs, .contractor-tabs, .personnel-tabs, .fuel-tabs, .receivables-tabs, .progress-tabs, .report-tabs) > button {
+        min-height: 34px !important;
+        height: auto !important;
+        padding-top: 6px !important;
+        padding-bottom: 6px !important;
+    }
+
+    /* Özet kutucukları: küçük, ikon + başlık + değer */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module :is(.fleet-kpi-grid, .personnel-kpi-grid, .receivables-kpi-grid, .contractor-kpi-grid, .factory-kpi-grid, .progress-kpi-grid) {
+        gap: 10px !important;
+        margin: 12px 0 !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module :is(.fleet-kpi-card, .personnel-kpi-card, .receivables-kpi-card, .contractor-kpi-card, .factory-kpi-card) {
+        min-height: 0 !important;
+        padding: 9px 12px 9px 16px !important;
+        gap: 10px !important;
+        border-radius: 12px !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module :is(.fleet-kpi-card, .personnel-kpi-card, .receivables-kpi-card, .contractor-kpi-card, .factory-kpi-card) > span:first-child,
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module :is(.fleet-kpi-icon, .personnel-kpi-icon, .receivables-kpi-icon, .contractor-kpi-icon, .factory-kpi-icon) {
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+        border-radius: 9px !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module :is(.fleet-kpi-card, .personnel-kpi-card, .receivables-kpi-card, .contractor-kpi-card, .factory-kpi-card) svg { width: 16px !important; height: 16px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module :is(.fleet-kpi-card, .personnel-kpi-card, .receivables-kpi-card, .contractor-kpi-card, .factory-kpi-card) > div > span { font-size: 11px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module :is(.fleet-kpi-card, .personnel-kpi-card, .receivables-kpi-card, .contractor-kpi-card, .factory-kpi-card) strong { font-size: 18px !important; line-height: 1.2 !important; }
+
+    /* Hakediş kutucukları: tek satır — ikon, başlık, sağda tutar */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-finans .progress-kpi-card {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 10px !important;
+        min-height: 0 !important;
+        padding: 9px 14px 9px 16px !important;
+        border-radius: 12px !important;
+    }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-finans .progress-kpi-head { margin: 0 !important; gap: 10px !important; min-width: 0; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-finans .progress-kpi-icon { width: 32px !important; height: 32px !important; min-width: 32px !important; border-radius: 9px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-finans .progress-kpi-icon svg { width: 16px !important; height: 16px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-finans .progress-kpi-head [id$="-title"] { font-size: 11px !important; white-space: nowrap; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-finans .progress-kpi-card > p[id^="fin-kpi"] { font-size: 19px !important; line-height: 1.2 !important; white-space: nowrap; }
+
+    /* Kutucuklar sekmelerin altına taşındığında çalışma alanı içinde iç boşluk */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module .bf-kpi-moved { padding: 0 16px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module .contractor-kpi-grid.bf-kpi-moved,
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) .main-module .factory-kpi-grid.bf-kpi-moved { padding: 0 !important; }
+
+    /* Dağıtım Analizi Hakediş içinde: dış boşluk daha az */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #content-dagitim.dagitim-panel { padding: 16px !important; }
+
+    /* Izgara düzenli menülerde (Personel, Taşeron) satır boşluğu başlık boşluğuna eklenmesin */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) :is(#module-personel, #module-taseron) { row-gap: 14px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) :is(#module-personel, #module-taseron) > :is(.page-header) { margin-bottom: 0 !important; }
+
+    /* Yakıt & KM özet kutucukları */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-yakit-km .fuel-period-summary { margin-bottom: 10px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-yakit-km .fuel-kpi-grid { gap: 10px !important; margin-bottom: 10px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-yakit-km .fuel-kpi-grid > article { min-height: 0 !important; padding: 9px 12px 9px 16px !important; gap: 10px !important; border-radius: 12px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-yakit-km .fuel-kpi-icon { width: 32px !important; height: 32px !important; min-width: 32px !important; border-radius: 9px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-yakit-km .fuel-kpi-icon svg { width: 16px !important; height: 16px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-yakit-km .fuel-kpi-grid small { font-size: 11px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-yakit-km .fuel-kpi-grid strong { font-size: 18px !important; line-height: 1.2 !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-yakit-km .fuel-insights { margin-bottom: 10px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-yakit-km .fuel-insights > div { min-height: 0 !important; padding: 8px 12px !important; border-radius: 12px !important; }
+
+    /* Raporlar özet kutucukları: sekmelerin altında, küçük */
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-raporlar .report-summary-band { gap: 10px !important; margin: 12px 0 10px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-raporlar .report-summary-band > .dashboard-card { padding: 9px 12px !important; border-radius: 12px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-raporlar .report-summary-band > .dashboard-card .mb-2 { margin-bottom: 4px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-raporlar .report-summary-band > .dashboard-card .w-8 { width: 26px !important; height: 26px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-raporlar .report-summary-band > .dashboard-card [id^="rapor-"]:not(small):not(span) { font-size: 17px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-raporlar .report-operations-band { gap: 10px !important; margin: 0 0 10px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-raporlar .report-operations-band > article { padding: 9px 12px !important; border-radius: 12px !important; }
+    body.bf-app:not(#u-a):not(#u-b):not(#u-c):not(#u-d):not(#u-e) #module-raporlar .report-operations-band > article strong { font-size: 17px !important; }
+}

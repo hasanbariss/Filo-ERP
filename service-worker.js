@@ -3,7 +3,7 @@
 // PWA offline destek + statik asset caching
 // ============================================================
 
-var CACHE_NAME = 'filo-erp-v1.0.124';
+var CACHE_NAME = 'filo-erp-v1.0.125';
 
 var STATIC_ASSETS = [
     '/filoyonetim.html',
@@ -13,6 +13,7 @@ var STATIC_ASSETS = [
     '/config.js',
     '/supabase-paging.js?v=1.0.1',
     '/sidebar-flyout.js?v=1.0.2',
+    '/bf-layout.js?v=1.0.0',
     '/sidebar-flyout.css?v=1.0.3',
     '/keyboard-shortcuts.js?v=1.0.1',
     '/lucide-subset.js?v=1.0.1',
@@ -51,7 +52,7 @@ var STATIC_ASSETS = [
     '/feedback-ui.css?v=1.0.0',
     '/interface-polish.css?v=1.1.1',
     '/hakedis-panel.css?v=2.0.5',
-    '/dagitim-analizi.css?v=4.4.0',
+    '/dagitim-analizi.css?v=4.5.0',
     '/genesis-theme.css?v=1.0.1',
     '/bf-type-scale.css?v=1.0.0',
     '/bf-dark-fix.css?v=1.0.0',
@@ -62,15 +63,16 @@ var STATIC_ASSETS = [
     '/interface-polish.js?v=2.0.1',
     '/taseron-kazanc.js?v=1.0.0',
     '/dagitim-analizi.js?v=4.3.0',
-    '/dagitim-analizi-ui.js?v=4.4.0',
-    '/dagitim-fatura.js?v=1.1.0',
-    '/dagitim-karlilik.js?v=1.0.0',
+    '/dagitim-analizi-ui.js?v=4.5.0',
+    '/dagitim-fatura.js?v=1.2.0',
+    '/dagitim-karlilik.js?v=1.1.0',
     '/taseron-kazanc.css?v=1.0.1',
     '/fiyat-analizi.js?v=1.0.0',
     '/fiyat-analizi.css?v=1.0.0',
     '/fuel-report.js?v=2.0.0',
     '/fuel-report.css?v=2.0.0',
     '/bf-focus.css?v=1.0.5',
+    '/bf-compact.css?v=1.0.0',
     '/bf-search.css?v=1.0.0',
     '/bf-search.js?v=1.0.0',
     '/bf-skeleton.js?v=1.0.0',
