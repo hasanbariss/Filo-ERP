@@ -99,11 +99,11 @@
 .dg-table-wrap { overflow: auto; max-height: 72vh; border: 1px solid var(--dg-line); border-radius: 12px; }
 .dg-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 .dg-table th, .dg-table td { padding: 9px 12px; border-bottom: 1px solid var(--dg-line); white-space: nowrap; text-align: left; }
-.dg-table th { position: sticky; top: 0; z-index: 3; background: var(--dg-surface); font-size: 13px; font-weight: 700; color: var(--dg-muted); }
-.dg-table thead tr:nth-child(2) th { top: 38px; }
+.dg-table > thead { position: sticky; top: 0; z-index: 3; }
+.dg-table th { background: linear-gradient(var(--dg-surface), var(--dg-surface)), var(--bf-surface-base, #15181c); font-size: 13px; font-weight: 700; color: var(--dg-muted); }
 .dg-table .num { text-align: right; }
 .dg-table tbody tr:hover > td { background: var(--dg-subtle); }
-.dg-table tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--dg-surface); font-weight: 800; border-top: 2px solid var(--dg-accent); border-bottom: 0; font-size: 15px; }
+.dg-table tfoot td, .dg-table tfoot td.own-bg-taseron, .dg-table tfoot td.own-bg-ozmal { position: static; background: var(--dg-subtle); font-weight: 800; border-top: 2px solid var(--dg-accent); border-bottom: 0; font-size: 15px; }
 .dg-table .grp { border-left: 1px solid var(--dg-line); }
 .dg-table td.tot { font-weight: 700; }
 .dg-table th.own-head { text-align: center; font-size: 14px; color: var(--dg-text); }
@@ -150,6 +150,7 @@
 .dg-plates-col.own-ozmal .dg-plates-title { box-shadow: inset 4px 0 0 var(--dg-ozmal); }
 .dg-plates table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .dg-plates th, .dg-plates td { padding: 6px 12px; border-bottom: 1px solid var(--dg-line); text-align: left; position: static; }
+.dg-plates thead { position: static; }
 .dg-plates th { font-size: 13px; color: var(--dg-muted); background: transparent; font-weight: 600; }
 .dg-plates .num { text-align: right; }
 .dg-plates tfoot td { font-weight: 800; border-bottom: 0; background: var(--dg-subtle); position: static; font-size: 14px; border-top: 0; }

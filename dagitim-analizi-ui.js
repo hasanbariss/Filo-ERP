@@ -753,6 +753,7 @@ th{background:#f3f4f6;font-size:.82em;text-transform:uppercase;letter-spacing:.0
 .grp{border-left:1px solid #9ca3af}
 td.tot{background:#f9fafb;font-weight:700}
 th.tot{background:#e5e7eb}
+tfoot{display:table-row-group}thead{display:table-header-group}
 tfoot td{font-weight:800;border-top:2px solid #111827;border-bottom:none;background:#f3f4f6}
 tr{break-inside:avoid}
 .fab{margin-top:1.2em;break-inside:avoid-page}
