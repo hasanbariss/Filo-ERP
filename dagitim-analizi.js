@@ -39,7 +39,9 @@
     // settings: Map(key -> ayar satırı)  vehicles/customers: id -> kayıt  prices: Map(key -> {tek_fiyat, vardiya_fiyat})
     // overrides: Map(key -> {tek, vardiya}) hakediş ekranında elle girilen dönem düzeltmeleri (null = düzeltme yok)
     // source: 'hakedis' (varsayılan; hakedişteki düzeltilmiş sayılar) | 'puantaj' (ham fabrika puantajı)
-    function aggregate({ puantaj, settings, vehicles, customers, prices, overrides, source }) {
+    // fabPrices: [{musteri_id, gecerli_donem, yontem, tek_fiyat, vardiya_fiyat}] — yalnızca bu ekranın fabrika fiyatları
+    function aggregate({ puantaj, settings, vehicles, customers, prices, overrides, source, fabPrices }) {
+        const fabPrice = fabPriceResolver(fabPrices);
         const useHakedis = source !== 'puantaj';
         settings = settings || new Map();
         const rows = new Map();
@@ -85,9 +87,20 @@
             r.tek_top = Math.max(0, r.kaynak_tek + r.tek_ek); r.vardiya_top = Math.max(0, r.kaynak_vardiya + r.vardiya_ek);
             const ref = (prices && prices.get && prices.get(r.key)) || {};
             const ownTek = num(set.tek_fiyat), ownVar = num(set.vardiya_fiyat);
-            r.tek_fiyat = ownTek !== null ? ownTek : (ref.tek_fiyat != null ? ref.tek_fiyat : null);
-            r.vardiya_fiyat = ownVar !== null ? ownVar : (ref.vardiya_fiyat != null ? ref.vardiya_fiyat : null);
-            r.fiyat_kaynak = ownTek !== null || ownVar !== null ? 'ozel' : (ref.tek_fiyat != null || ref.vardiya_fiyat != null ? 'hakedis' : '');
+            const hkTek = ref.tek_fiyat > 0 ? ref.tek_fiyat : null, hkVar = ref.vardiya_fiyat > 0 ? ref.vardiya_fiyat : null;
+            const fp = fabPrice(r.musteri_id, r.donem);
+            r.fiyat_yontem = fp && fp.yontem === 'fabrika' ? 'fabrika' : 'arac';
+            if (r.fiyat_yontem === 'fabrika') {
+                // Fabrika fiyatı tüm araçlara uygulanır; boş bırakılan alan için hakediş fiyatı
+                const ft = num(fp.tek_fiyat), fv = num(fp.vardiya_fiyat);
+                r.tek_fiyat = ft !== null ? ft : hkTek;
+                r.vardiya_fiyat = fv !== null ? fv : hkVar;
+                r.fiyat_kaynak = ft !== null || fv !== null ? 'fabrika' : (hkTek !== null || hkVar !== null ? 'hakedis' : '');
+            } else {
+                r.tek_fiyat = ownTek !== null ? ownTek : hkTek;
+                r.vardiya_fiyat = ownVar !== null ? ownVar : hkVar;
+                r.fiyat_kaynak = ownTek !== null || ownVar !== null ? 'ozel' : (hkTek !== null || hkVar !== null ? 'hakedis' : '');
+            }
             r.tek_tutar = r.tek_top * (r.tek_fiyat || 0);
             r.vardiya_tutar = r.vardiya_top * (r.vardiya_fiyat || 0);
             r.tutar = r.tek_tutar + r.vardiya_tutar;
@@ -100,6 +113,14 @@
     }
 
     // Bir satır kümesinin toplamları (hesaptan çıkarılanlar sayılmaz)
+    // Bir fabrikanın verilen aydaki geçerli fiyat kaydı: gecerli_donem <= ay olan en son kayıt
+    function fabPriceResolver(list) {
+        const by = new Map();
+        (list || []).forEach(p => { if (!p || !p.musteri_id || !p.gecerli_donem) return; if (!by.has(p.musteri_id)) by.set(p.musteri_id, []); by.get(p.musteri_id).push(p); });
+        by.forEach(arr => arr.sort((a, b) => b.gecerli_donem.localeCompare(a.gecerli_donem)));
+        return (musteriId, donem) => { const arr = by.get(musteriId); return (arr && arr.find(p => p.gecerli_donem <= donem)) || null; };
+    }
+
     function totals(rows, ratio) {
         const t = { tek: 0, vardiya: 0, tutar: 0, tek_tutar: 0, vardiya_tutar: 0, sefer: 0, plaka: new Set(), fabrika: new Set(), satir: 0,
             owner: { ozmal: { tek: 0, vardiya: 0, plaka: new Set() }, taseron: { tek: 0, vardiya: 0, plaka: new Set() }, diger: { tek: 0, vardiya: 0, plaka: new Set() } } };
@@ -235,6 +256,7 @@
         });
     }
 
-    const core = { aggregate, totals, summarize, fabrikaBreakdown, fabrikaPlates, OWNER_ORDER: ['taseron', 'ozmal', 'diger'], pivot, pivotBy, groupRows, sortRows, pctChange, prevMonth, monthsBetween, keyOf, int, num, ownerKey, OWNER_LABEL };
+    const core = {
+        fabPriceResolver, aggregate, totals, summarize, fabrikaBreakdown, fabrikaPlates, OWNER_ORDER: ['taseron', 'ozmal', 'diger'], pivot, pivotBy, groupRows, sortRows, pctChange, prevMonth, monthsBetween, keyOf, int, num, ownerKey, OWNER_LABEL };
     return core;
 }));

@@ -38,7 +38,7 @@
 
     const st = {
         token: 0, built: false,
-        raw: { puantaj: [], vehicles: {}, customers: {}, settings: new Map(), groups: [], prices: new Map(), overrides: new Map(), allVehicles: [] },
+        raw: { puantaj: [], vehicles: {}, customers: {}, settings: new Map(), groups: [], prices: new Map(), overrides: new Map(), allVehicles: [], fabPrices: [], fabPricesOk: true },
         months: [], allRows: [], rows: [],
         opts: Object.assign({}, DEFAULTS, readLS(LS_OPTS, {})),
         plates: (() => { const p = readLS(LS_PLATES, null); return Array.isArray(p) ? new Set(p) : null; })(),
@@ -47,7 +47,7 @@
     };
     // Eski sekme adlarını taşı
     st.opts.tab = { ozet: 'fabrika', pivot: 'aylik', detay: 'plaka' }[st.opts.tab] || st.opts.tab;
-    if (!['fabrika', 'aylik', 'plaka'].includes(st.opts.tab)) st.opts.tab = 'fabrika';
+    if (!['fabrika', 'aylik', 'plaka', 'fiyat'].includes(st.opts.tab)) st.opts.tab = 'fabrika';
     const saveOpts = () => writeLS(LS_OPTS, st.opts);
     const savePlates = () => writeLS(LS_PLATES, st.plates ? Array.from(st.plates) : null);
 
@@ -83,8 +83,7 @@
     <div class="dg-seg"><button type="button" data-dg-source="hakedis">Hakediş</button><button type="button" data-dg-source="puantaj">Fabrika puantajı</button></div></div>
   <div class="dg-more-item"><label for="dagitim-puantaj">Hangi satırlar?</label>
     <select id="dagitim-puantaj"><option value="">Hepsi</option><option value="yok">Buradan elle eklenenler</option></select></div>
-  <div class="dg-more-item"><label class="dg-switch"><input type="checkbox" id="dagitim-show-prices"><span></span>Fiyat ve tutar</label>
-    <label class="dg-switch"><input type="checkbox" id="dagitim-hakedis-fiyat"><span></span>Fiyat girilmemişse hakediş fiyatı</label></div>
+  <div class="dg-more-item"><label class="dg-switch"><input type="checkbox" id="dagitim-show-prices"><span></span>Fiyat ve tutar</label></div>
   <div class="dg-more-item"><label class="dg-switch"><input type="checkbox" id="dagitim-only-edited"><span></span>Sadece burada düzelttiklerim</label>
     <label class="dg-switch"><input type="checkbox" id="dagitim-show-excluded"><span></span>Hariç tuttuklarımı da göster</label></div>
   <div class="dg-more-item"><label for="dagitim-kdv">KDV %</label><input type="number" id="dagitim-kdv" min="0" step="1"></div>
@@ -95,10 +94,12 @@
   <button type="button" data-dg-tab="fabrika">Fabrikalar</button>
   <button type="button" data-dg-tab="aylik">Ay ay</button>
   <button type="button" data-dg-tab="plaka">Plakalar</button>
+  <button type="button" data-dg-tab="fiyat">Fiyatlar</button>
 </div>
 <div id="dg-tab-fabrika" class="dg-tab"></div>
 <div id="dg-tab-aylik" class="dg-tab"></div>
 <div id="dg-tab-plaka" class="dg-tab"></div>
+<div id="dg-tab-fiyat" class="dg-tab"></div>
 <div id="dg-drawer" class="dg-drawer" hidden>
   <div class="dg-drawer-backdrop" data-dg-act="close-drawer"></div>
   <aside class="dg-drawer-panel" role="dialog" aria-label="Plaka seçimi">
@@ -129,7 +130,6 @@
         const o = st.opts;
         const set = (id, prop, v) => { const el = $(id); if (el && el[prop] !== v) el[prop] = v; };
         set('dagitim-show-prices', 'checked', !!o.showPrices);
-        set('dagitim-hakedis-fiyat', 'checked', !!o.hakedisFiyat);
         set('dagitim-only-edited', 'checked', !!o.onlyEdited);
         set('dagitim-show-excluded', 'checked', !!o.showExcluded);
         set('dagitim-kdv', 'value', String(o.kdv));
@@ -141,7 +141,7 @@
         if (diger) diger.hidden = !(st.rows.some(r => r.owner === 'diger') || o.owner === 'diger');
         host.querySelectorAll('[data-dg-source]').forEach(b => b.classList.toggle('is-active', b.dataset.dgSource === o.source));
         host.querySelectorAll('[data-dg-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.dgTab === o.tab));
-        ['fabrika', 'aylik', 'plaka'].forEach(t => { const el = $('dg-tab-' + t); if (el) el.hidden = t !== o.tab; });
+        ['fabrika', 'aylik', 'plaka', 'fiyat'].forEach(t => { const el = $('dg-tab-' + t); if (el) el.hidden = t !== o.tab; });
         host.classList.toggle('dg-prices-on', !!o.showPrices);
         // Ayarlar düğmesindeki sayı: varsayılandan farklı ayar adedi
         const changed = [o.source !== 'hakedis', !!o.puantaj, !!o.showPrices, !!o.onlyEdited, !!o.showExcluded].filter(Boolean).length;
@@ -166,14 +166,16 @@
         const lp = last.split('-').map(Number);
         const end = `${last}-${String(new Date(lp[0], lp[1], 0).getDate()).padStart(2, '0')}`;
         try {
-            const [pz, ar, mu, ay, gr, tn] = await Promise.all([
+            const [pz, ar, mu, ay, gr, tn, fy] = await Promise.all([
                 sb().from('musteri_servis_puantaj').select('arac_id, musteri_id, tarih, tek, vardiya, cikis_8, giris_2030, mesai, bolge').gte('tarih', `${first}-01`).lte('tarih', end),
                 sb().from('araclar').select('id, plaka, mulkiyet_durumu, firma_adi'),
                 sb().from('musteriler').select('id, ad'),
                 sb().from('dagitim_analizi_ayarlari').select('*').gte('donem', first).lte('donem', last),
                 sb().from('dagitim_analizi_gruplari').select('*').order('ad'),
                 // Hakediş ekranının fiyat ve elle düzeltilen sayı kayıtları (yalnızca okunur)
-                sb().from('musteri_arac_tanimlari').select('*').or(`donem.lte.${last},donem.is.null`)
+                sb().from('musteri_arac_tanimlari').select('*').or(`donem.lte.${last},donem.is.null`),
+                // Bu ekranın kendi fabrika fiyatları (hakediş / cari tablolarından ayrı)
+                sb().from('dagitim_analizi_fiyatlari').select('*').lte('gecerli_donem', last)
             ]);
             if (myToken !== st.token) return;
             [pz, ar, mu].forEach(r => { if (r.error) throw r.error; });
@@ -186,6 +188,8 @@
             raw.customers = {}; (mu.data || []).forEach(m => { raw.customers[m.id] = m; });
             raw.settings = new Map(); (ay.data || []).forEach(s => raw.settings.set(core.keyOf(s.donem, s.musteri_id, s.arac_id, s.bolge), s));
             raw.groups = gr && !gr.error ? (gr.data || []) : [];
+            raw.fabPricesOk = !(fy && fy.error);
+            raw.fabPrices = fy && !fy.error ? (fy.data || []) : [];
             raw.prices = new Map(); raw.overrides = new Map();
             const defs = (tn && tn.data) || [];
             const HC = win.HakedisCalculations;
@@ -217,7 +221,7 @@
     function recompute() {
         const raw = st.raw;
         st.allRows = core.aggregate({ puantaj: raw.puantaj, settings: raw.settings, vehicles: raw.vehicles, customers: raw.customers,
-            prices: st.opts.hakedisFiyat ? raw.prices : null, overrides: raw.overrides, source: st.opts.source });
+            prices: raw.prices, overrides: raw.overrides, source: st.opts.source, fabPrices: raw.fabPrices });
         st.rows = st.allRows.filter(r => r.donem >= st.months[0]);
         const keys = new Set(st.rows.map(r => r.key));
         st.selected.forEach(k => { if (!keys.has(k)) st.selected.delete(k); });
@@ -295,6 +299,7 @@
         renderKpis();
         if (st.opts.tab === 'fabrika') renderFabrika();
         else if (st.opts.tab === 'aylik') renderAylik();
+        else if (st.opts.tab === 'fiyat') renderFiyat();
         else renderPlaka();
         if (focus) {
             const el = Array.from(doc.querySelectorAll('#content-dagitim [data-dg-field]')).find(x => x.dataset.dgField === focus.f && x.dataset.key === focus.k);
@@ -503,7 +508,10 @@
   <td>${esc(monthShort(r.donem))}</td>${showFab ? `<td>${esc(r.fabrika)}</td>` : ''}${plateCell}
   ${edit ? `<td class="num dg-muted grp">${fmt(r.kaynak_tek)}</td><td class="num">${numInput('tek_ek', r, r.tek_ek, 1, '±')}</td><td class="num"><b>${fmt(r.tek_top)}</b></td>
   <td class="num dg-muted grp">${fmt(r.kaynak_vardiya)}</td><td class="num">${numInput('vardiya_ek', r, r.vardiya_ek, 1, '±')}</td><td class="num"><b>${fmt(r.vardiya_top)}</b></td>
-  ${prices ? `<td class="num">${numInput('tek_fiyat', r, r.tek_fiyat, 0.01, '₺')}</td><td class="num">${numInput('vardiya_fiyat', r, r.vardiya_fiyat, 0.01, '₺')}</td><td class="num">${r.tutar ? money(r.tutar) : '<span class="dg-z">–</span>'}</td>` : ''}
+  ${prices ? (r.fiyat_yontem === 'fabrika'
+        ? `<td class="num" colspan="2"><span class="dg-fp-lock" title="Bu fabrikada fabrika fiyatı kullanılıyor. Fiyatlar sekmesinden değiştirilir.">Fabrika fiyatı · ${r.tek_fiyat != null ? money(r.tek_fiyat) : '–'} / ${r.vardiya_fiyat != null ? money(r.vardiya_fiyat) : '–'}</span></td>`
+        : (() => { const own = st.raw.settings.get(r.key) || {}; const ph = (ov, v) => ov == null && v != null ? `${fmt(v)} ₺` : '₺';
+            return `<td class="num">${numInput('tek_fiyat', r, own.tek_fiyat == null ? null : own.tek_fiyat, 0.01, ph(own.tek_fiyat, r.tek_fiyat))}</td><td class="num">${numInput('vardiya_fiyat', r, own.vardiya_fiyat == null ? null : own.vardiya_fiyat, 0.01, ph(own.vardiya_fiyat, r.vardiya_fiyat))}</td>`; })()) + `<td class="num">${r.tutar ? money(r.tutar) : '<span class="dg-z">–</span>'}</td>` : ''}
   <td><input type="text" class="dg-note" data-dg-field="not_metni" data-key="${esc(r.key)}" value="${esc(r.not)}" placeholder="Not" aria-label="Not"></td>`
                     : `<td class="num">${fmt(r.tek_top)}</td><td class="num">${fmt(r.vardiya_top)}</td>${prices ? `<td class="num">${r.tutar ? money(r.tutar) : '<span class="dg-z">–</span>'}</td>` : ''}`}
 </tr>`;
@@ -533,7 +541,7 @@
   <label class="dg-switch"><input type="checkbox" data-dg-opt="editMode" ${edit ? 'checked' : ''}><span></span>Düzenleme modu</label>
   ${edit ? '<button type="button" class="dg-btn" data-dg-act="open-add">+ Satır ekle</button>' : ''}
 </div>
-${edit ? `<p class="dg-help"><b>Nasıl düzenlenir?</b> “± Ek” kutusuna eklemek (+5) ya da çıkarmak (−3) istediğin adedi yaz. “Sonuç” = ${srcLbl.trim().toLocaleLowerCase('tr')} sayı + ek. Birden çok satıra aynı işlemi yapmak için soldan satırları seç (Shift ile aralık).</p>` : ''}
+${edit ? `<p class="dg-help">${prices ? 'Fiyat kutusunda gri görünen sayı hakediş fiyatıdır; kutuya yazarsan o araç için sadece burada geçerli özel fiyat olur. ' : ''}<b>Nasıl düzenlenir?</b> “± Ek” kutusuna eklemek (+5) ya da çıkarmak (−3) istediğin adedi yaz. “Sonuç” = ${srcLbl.trim().toLocaleLowerCase('tr')} sayı + ek. Birden çok satıra aynı işlemi yapmak için soldan satırları seç (Shift ile aralık).</p>` : ''}
 ${edit && st.selected.size ? bulkBar() : ''}
 <div id="dg-add-box"></div>
 <div class="dg-table-wrap is-tall"><table class="dg-table dg-detail">
@@ -547,6 +555,71 @@ ${edit && st.selected.size ? bulkBar() : ''}
   <tfoot><tr>${edit ? '<td></td>' : ''}<td colspan="${lead - (edit ? 1 : 0)}">${fabName ? esc(fabName) + ' toplamı' : 'Genel toplam'} <span class="dg-muted">${all.plaka.size} araç</span></td>${totCells(all)}</tr></tfoot>
 </table></div>`;
         el.querySelectorAll('[data-indeterminate]').forEach(cb => { cb.indeterminate = true; });
+    }
+    // ---- Fiyatlar (yalnızca bu ekran; hakediş / cari kayıtlarına yazılmaz) ----
+    function fabPriceAt(musteriId, donem) { return core.fabPriceResolver(st.raw.fabPrices)(musteriId, donem); }
+    function renderFiyat() {
+        const el = $('dg-tab-fiyat'); if (!el) return;
+        const o = st.opts, start = st.months[0];
+        if (!st.raw.fabPricesOk) {
+            el.innerHTML = `<div class="dg-empty is-error">Fiyat tablosu henüz kurulmamış. Supabase'de <b>20261212120000_dagitim_analizi_fiyatlari.sql</b> dosyasını çalıştırın, sonra sayfayı yenileyin.</div>`;
+            return;
+        }
+        const rows = scopeRows(false).filter(r => !r.gizli);
+        const fabs = new Map();
+        rows.forEach(r => {
+            if (!fabs.has(r.musteri_id)) fabs.set(r.musteri_id, { id: r.musteri_id, ad: r.fabrika, tek: 0, vardiya: 0, tutar: 0, araclar: new Set(), ozel: new Set(), hk: new Set(), eksik: new Set() });
+            const x = fabs.get(r.musteri_id);
+            x.tek += r.tek_top; x.vardiya += r.vardiya_top; x.tutar += r.tutar; x.araclar.add(r.arac_id);
+            if (r.fiyat_kaynak === 'ozel') x.ozel.add(r.arac_id); else if (r.fiyat_kaynak === 'hakedis') x.hk.add(r.arac_id);
+            if ((r.tek_top && r.tek_fiyat == null) || (r.vardiya_top && r.vardiya_fiyat == null)) x.eksik.add(r.arac_id);
+        });
+        const list = Array.from(fabs.values()).sort((a, b) => trCmp(a.ad, b.ad));
+        const all = list.reduce((t, x) => ({ tek: t.tek + x.tek, vardiya: t.vardiya + x.vardiya, tutar: t.tutar + x.tutar }), { tek: 0, vardiya: 0, tutar: 0 });
+        const inp = (id, field, val, ph) => `<label class="dg-fp-lbl"><span>${esc(ph)}</span><input type="number" step="0.01" min="0" class="dg-num dg-fp-in" data-dg-fp-field="${field}" data-fab="${esc(id)}" value="${val == null ? '' : val}" placeholder="hakediş"></label>`;
+        const body = list.map(x => {
+            const fp = fabPriceAt(x.id, start);
+            const mode = fp && fp.yontem === 'fabrika' ? 'fabrika' : 'arac';
+            const later = st.months.slice(1).filter(m => { const q = fabPriceAt(x.id, m); return q && q !== fp && q.gecerli_donem === m; });
+            const since = fp ? `${monthLabel(fp.gecerli_donem)} ayından beri` : '';
+            const detail = mode === 'fabrika'
+                ? `<div class="dg-fp-prices">${inp(x.id, 'tek_fiyat', fp ? fp.tek_fiyat : null, 'Tek ₺')}${inp(x.id, 'vardiya_fiyat', fp ? fp.vardiya_fiyat : null, 'Vardiya ₺')}</div>
+                   <small class="dg-muted">Tüm araçlara uygulanır. Boş bırakılan alan için hakediş fiyatı kullanılır.</small>`
+                : `<div class="dg-fp-info">${x.ozel.size ? `<span><b>${x.ozel.size}</b> araç özel fiyat</span>` : ''}${x.hk.size ? `<span><b>${x.hk.size}</b> araç hakediş fiyatı</span>` : ''}${x.eksik.size ? `<span class="warn"><b>${x.eksik.size}</b> araçta fiyat yok</span>` : ''}</div>
+                   <button type="button" class="dg-link" data-dg-fp-goto="${esc(x.id)}">Araç fiyatlarını düzenle →</button>`;
+            return `<tr>
+  <td><b class="dg-fp-name">${esc(x.ad)}</b>${since ? `<small class="dg-muted dg-fp-since">${esc(since)}</small>` : ''}${later.length ? `<small class="dg-fp-warn">${later.map(m => monthLabel(m)).join(', ')} için farklı fiyat kaydı var</small>` : ''}</td>
+  <td><div class="dg-seg dg-fp-seg"><button type="button" data-dg-fp-mode="arac" data-fab="${esc(x.id)}" class="${mode === 'arac' ? 'is-active' : ''}">Araç araç</button><button type="button" data-dg-fp-mode="fabrika" data-fab="${esc(x.id)}" class="${mode === 'fabrika' ? 'is-active' : ''}">Fabrika fiyatı</button></div></td>
+  <td class="dg-fp-detail">${detail}</td>
+  <td class="num">${fmt(x.tek)}</td><td class="num">${fmt(x.vardiya)}</td><td class="num"><b>${x.tutar ? money(x.tutar) : '<span class="dg-z">–</span>'}</b></td>
+</tr>`;
+        }).join('');
+        el.innerHTML = `
+<div class="dg-fp-head">
+  <div>
+    <p class="dg-fp-lead">Fiyatlar <b>sadece bu ekranda</b> kullanılır; hakediş ve cari kayıtları değişmez. Fiyat girilmeyen yerde hakedişteki fiyat kullanılır.</p>
+    <p class="dg-muted">Burada yaptığın değişiklik <b>${esc(monthLabel(start))}</b> ayından itibaren geçerli olur (sonraki aylar için yeni fiyat girilene kadar).</p>
+  </div>
+  <label class="dg-switch"><input type="checkbox" data-dg-opt="showPrices" ${o.showPrices ? 'checked' : ''}><span></span>Tutarları diğer tablolarda ve raporda göster</label>
+</div>
+<div class="dg-table-wrap"><table class="dg-table dg-fp-table">
+  <thead><tr><th>Fabrika</th><th>Hesaplama</th><th>Fiyat</th><th class="num">Tek</th><th class="num">Vardiya</th><th class="num">Tutar</th></tr></thead>
+  <tbody>${body || '<tr><td colspan="6" class="dg-empty">Bu filtrelerde fabrika yok</td></tr>'}</tbody>
+  <tfoot><tr><td colspan="3">Toplam</td><td class="num">${fmt(all.tek)}</td><td class="num">${fmt(all.vardiya)}</td><td class="num">${money(all.tutar)}</td></tr></tfoot>
+</table></div>`;
+    }
+    async function saveFabPrice(musteriId, patch) {
+        const start = st.months[0];
+        const cur = fabPriceAt(musteriId, start) || {};
+        const rec = Object.assign({ musteri_id: musteriId, gecerli_donem: start, yontem: cur.yontem || 'arac',
+            tek_fiyat: cur.tek_fiyat == null ? null : cur.tek_fiyat, vardiya_fiyat: cur.vardiya_fiyat == null ? null : cur.vardiya_fiyat }, patch, { updated_at: new Date().toISOString() });
+        const { data, error } = await sb().from('dagitim_analizi_fiyatlari').upsert([rec], { onConflict: 'musteri_id,gecerli_donem' }).select();
+        if (error) { notify('Fiyat kaydedilemedi: ' + error.message, true); return; }
+        const saved = (data && data[0]) || rec;
+        st.raw.fabPrices = st.raw.fabPrices.filter(p => !(p.musteri_id === musteriId && p.gecerli_donem === start)).concat([saved]);
+        st.savedAt = new Date();
+        recompute();
+        notify('Fiyat kaydedildi (sadece Dağıtım Analizi)');
     }
     function bulkBar() {
         return `<div class="dg-bulk">
@@ -1133,9 +1206,9 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
         }
         if (p.excelDetail) {
             const prices = st.opts.showPrices;
-            const aoa = [['Ay', 'Fabrika', 'Bölge', 'Plaka', 'Araç türü', 'Firma', 'Tek', 'Ek tek', 'Toplam tek', 'Vardiya', 'Ek vardiya', 'Toplam vardiya'].concat(prices ? ['Tek ₺', 'Vardiya ₺', 'Tutar'] : [], ['Hariç', 'Not'])];
+            const aoa = [['Ay', 'Fabrika', 'Bölge', 'Plaka', 'Araç türü', 'Firma', 'Tek', 'Ek tek', 'Toplam tek', 'Vardiya', 'Ek vardiya', 'Toplam vardiya'].concat(prices ? ['Tek ₺', 'Vardiya ₺', 'Tutar', 'Fiyat'] : [], ['Hariç', 'Not'])];
             m.rows.forEach(r => aoa.push([r.donem, r.fabrika, r.bolge, r.plaka, L[r.owner], r.sahip, r.kaynak_tek, r.tek_ek, r.tek_top, r.kaynak_vardiya, r.vardiya_ek, r.vardiya_top]
-                .concat(prices ? [r.tek_fiyat == null ? '' : r.tek_fiyat, r.vardiya_fiyat == null ? '' : r.vardiya_fiyat, Math.round(r.tutar * 100) / 100] : [], [r.gizli ? 'Evet' : '', r.not])));
+                .concat(prices ? [r.tek_fiyat == null ? '' : r.tek_fiyat, r.vardiya_fiyat == null ? '' : r.vardiya_fiyat, Math.round(r.tutar * 100) / 100, ({ ozel: 'Araç fiyatı', fabrika: 'Fabrika fiyatı', hakedis: 'Hakediş fiyatı' })[r.fiyat_kaynak] || ''] : [], [r.gizli ? 'Evet' : '', r.not])));
             sheet(aoa, 'Detay');
         }
         X.writeFile(wb, fileBase() + '.xlsx');
@@ -1190,6 +1263,13 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
             const g = $('dagitim-grup'); if (g) g.value = '';
             savePlates(); return render();
         }
+        if (d.dgFpMode) { return saveFabPrice(d.fab, { yontem: d.dgFpMode }); }
+        if (d.dgFpGoto) {
+            st.opts.showPrices = true;
+            if (!st.focus) st.focus = { prevGroup: st.opts.groupBy, prevEdit: !!st.opts.editMode };
+            st.focus.id = d.dgFpGoto; st.detailQuery = ''; st.selected.clear();
+            Object.assign(st.opts, { tab: 'plaka', groupBy: 'mulkiyet', editMode: true }); saveOpts(); return render();
+        }
         if (d.dgAct === 'focus-back') { endFocus(); st.opts.tab = 'fabrika'; saveOpts(); return render(); }
         if (d.dgGoto) {
             if (!st.focus) st.focus = { prevGroup: st.opts.groupBy, prevEdit: !!st.opts.editMode };
@@ -1239,6 +1319,10 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
 
     function onChange(e) {
         const t = e.target, d = t.dataset;
+        if (d.dgFpField) {
+            const v = t.value === '' ? null : core.num(t.value);
+            return saveFabPrice(d.fab, { [d.dgFpField]: v });
+        }
         if (d.dgField) {
             const r = st.rows.find(x => x.key === d.key); if (!r) return undefined;
             const f = d.dgField;
@@ -1264,7 +1348,6 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
             case 'dagitim-only-edited': st.opts.onlyEdited = t.checked; saveOpts(); return render();
             case 'dagitim-show-excluded': st.opts.showExcluded = t.checked; saveOpts(); return render();
             case 'dagitim-show-prices': st.opts.showPrices = t.checked; saveOpts(); return render();
-            case 'dagitim-hakedis-fiyat': st.opts.hakedisFiyat = t.checked; saveOpts(); return recompute();
             case 'dagitim-kdv': st.opts.kdv = Math.max(0, core.num(t.value) || 0); saveOpts(); return render();
             case 'dagitim-grup': { const g = currentGroup(); if (g) { st.plates = new Set(g.arac_idler || []); savePlates(); render(); } return undefined; }
         }

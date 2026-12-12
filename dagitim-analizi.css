@@ -245,3 +245,25 @@ body.dg-report-open { overflow: hidden; }
 .dg-where-sum .own-ozmal b { color: #34d399; }
 .dg-help b { color: var(--dg-text); }
 @media (max-width: 700px) { .dg-where-mode { margin-left: 0; align-items: flex-start; text-align: left; } }
+
+/* Fiyatlar sekmesi */
+.dg-fp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--dg-line); border-left: 5px solid #34d399; border-radius: 12px; background: var(--dg-subtle); }
+.dg-fp-head p { margin: 0; font-size: 14px; }
+.dg-fp-head p + p { margin-top: 4px; }
+.dg-fp-lead { font-size: 15px !important; }
+.dg-fp-table td { vertical-align: middle; }
+.dg-fp-name { display: block; font-size: 15px; }
+.dg-fp-since, .dg-fp-warn { display: block; font-size: 12px; margin-top: 2px; }
+.dg-fp-warn { color: #fbbf24; }
+.dg-fp-seg button { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.dg-fp-detail { white-space: normal !important; min-width: 280px; }
+.dg-fp-detail small { display: block; font-size: 12px; margin-top: 4px; }
+.dg-fp-prices { display: flex; gap: 8px; }
+.dg-fp-prices .dg-num { width: 120px; }
+.dg-fp-info { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--dg-muted); }
+.dg-fp-info b { color: var(--dg-text); }
+.dg-fp-info .warn, .dg-fp-info .warn b { color: #fbbf24; }
+.dg-fp-lock { display: inline-block; font-size: 12px; color: var(--dg-muted); background: var(--dg-subtle); border: 1px dashed var(--dg-line); border-radius: 6px; padding: 4px 8px; }
+.dg-fp-lbl { display: flex; flex-direction: column; gap: 2px; }
+.dg-fp-lbl span { font-size: 12px; font-weight: 600; color: var(--dg-muted); }
+.dg-detail .dg-num::placeholder { color: var(--dg-muted); opacity: 0.8; }

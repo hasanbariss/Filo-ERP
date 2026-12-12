@@ -71,3 +71,21 @@ const okt = d.aggregate({ puantaj: onlyMesai, vehicles, customers, overrides: ne
 assert.equal(okt.length, 1); assert.equal(okt[0].tek_top, 4);
 assert.equal(d.aggregate({ puantaj: onlyMesai, vehicles, customers }).length, 0, 'sayısı olmayan satır listelenmez');
 console.log('hakediş kaynağı OK');
+
+// Fiyatlar: araç araç (özel > hakediş) ve fabrika fiyatı (geçerlilik ayı)
+{
+    const pz = [{ arac_id: 'a1', musteri_id: 'm1', tarih: '2026-11-02', tek: 2, vardiya: 1 }, { arac_id: 'a1', musteri_id: 'm1', tarih: '2026-12-02', tek: 2, vardiya: 1 }];
+    const hkPrices = new Map([[d.keyOf('2026-11', 'm1', 'a1', 'Manisa'), { tek_fiyat: 100, vardiya_fiyat: 0 }], [d.keyOf('2026-12', 'm1', 'a1', 'Manisa'), { tek_fiyat: 100, vardiya_fiyat: 200 }]]);
+    const own = new Map([[d.keyOf('2026-12', 'm1', 'a1', 'Manisa'), { donem: '2026-12', musteri_id: 'm1', arac_id: 'a1', bolge: 'Manisa', tek_fiyat: 150 }]]);
+    let r = d.aggregate({ puantaj: pz, settings: own, vehicles, customers, prices: hkPrices });
+    const nov = r.find(x => x.donem === '2026-11'), dec = r.find(x => x.donem === '2026-12');
+    assert.equal(nov.tek_fiyat, 100); assert.equal(nov.vardiya_fiyat, null, '0 hakediş fiyatı fiyat yok sayılır'); assert.equal(nov.fiyat_kaynak, 'hakedis');
+    assert.equal(dec.tek_fiyat, 150); assert.equal(dec.vardiya_fiyat, 200); assert.equal(dec.fiyat_kaynak, 'ozel'); assert.equal(dec.fiyat_yontem, 'arac');
+    const fab = [{ musteri_id: 'm1', gecerli_donem: '2026-12', yontem: 'fabrika', tek_fiyat: 80, vardiya_fiyat: null }];
+    r = d.aggregate({ puantaj: pz, settings: own, vehicles, customers, prices: hkPrices, fabPrices: fab });
+    const nov2 = r.find(x => x.donem === '2026-11'), dec2 = r.find(x => x.donem === '2026-12');
+    assert.equal(nov2.fiyat_yontem, 'arac', 'geçerlilik ayından önce fabrika fiyatı uygulanmaz'); assert.equal(nov2.tek_fiyat, 100);
+    assert.equal(dec2.fiyat_yontem, 'fabrika'); assert.equal(dec2.tek_fiyat, 80, 'fabrika fiyatı özel araç fiyatını geçer'); assert.equal(dec2.vardiya_fiyat, 200, 'boş fabrika alanı hakediş fiyatı');
+    assert.equal(dec2.tutar, 2 * 80 + 1 * 200);
+    console.log('fiyatlar OK');
+}
