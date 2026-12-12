@@ -47,7 +47,10 @@
     };
     // Eski sekme adlarını taşı
     st.opts.tab = { ozet: 'fabrika', pivot: 'aylik', detay: 'plaka' }[st.opts.tab] || st.opts.tab;
-    if (!['fabrika', 'aylik', 'plaka', 'fiyat'].includes(st.opts.tab)) st.opts.tab = 'fabrika';
+    // Ek sekmeler (ör. dagitim-fatura.js) registerTab ile eklenir
+    const CORE_TABS = ['fabrika', 'aylik', 'plaka', 'fiyat'];
+    const plugins = new Map();
+    const knownTab = t => CORE_TABS.includes(t) || plugins.has(t);
     const saveOpts = () => writeLS(LS_OPTS, st.opts);
     const savePlates = () => writeLS(LS_PLATES, st.plates ? Array.from(st.plates) : null);
 
@@ -119,6 +122,7 @@
     <button type="button" class="dg-btn is-primary dg-drawer-done" data-dg-act="close-drawer">Tamam</button>
   </aside>
 </div>`;
+        plugins.forEach(injectPlugin);
         host.addEventListener('click', onClick);
         host.addEventListener('change', onChange);
         host.addEventListener('input', onInput);
@@ -141,7 +145,7 @@
         if (diger) diger.hidden = !(st.rows.some(r => r.owner === 'diger') || o.owner === 'diger');
         host.querySelectorAll('[data-dg-source]').forEach(b => b.classList.toggle('is-active', b.dataset.dgSource === o.source));
         host.querySelectorAll('[data-dg-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.dgTab === o.tab));
-        ['fabrika', 'aylik', 'plaka', 'fiyat'].forEach(t => { const el = $('dg-tab-' + t); if (el) el.hidden = t !== o.tab; });
+        CORE_TABS.concat(Array.from(plugins.keys())).forEach(t => { const el = $('dg-tab-' + t); if (el) el.hidden = t !== o.tab; });
         host.classList.toggle('dg-prices-on', !!o.showPrices);
         // Ayarlar düğmesindeki sayı: varsayılandan farklı ayar adedi
         const changed = [o.source !== 'hakedis', !!o.puantaj, !!o.showPrices, !!o.onlyEdited, !!o.showExcluded].filter(Boolean).length;
@@ -208,6 +212,7 @@
             }
             st.months = months;
             recompute();
+            plugins.forEach(pl => { if (pl.onData) Promise.resolve(pl.onData(api)).then(() => { if (st.opts.tab === pl.id) render(); }).catch(e => console.error(e)); });
         } catch (e) {
             console.error('Dağıtım analizi hatası:', e);
             const el = $('dg-tab-' + st.opts.tab);
@@ -290,6 +295,7 @@
 
     // ---------------- Çizim ----------------
     function render() {
+        if (!knownTab(st.opts.tab)) st.opts.tab = 'fabrika';
         const a = doc.activeElement;
         const focus = a && a.dataset && a.dataset.dgField ? { f: a.dataset.dgField, k: a.dataset.key } : null;
         syncInputs();
@@ -298,6 +304,7 @@
         if (!$('dg-drawer').hidden) renderPicker();
         renderKpis();
         if (st.opts.tab === 'fabrika') renderFabrika();
+        else if (plugins.has(st.opts.tab)) { const pl = plugins.get(st.opts.tab); try { pl.render($('dg-tab-' + pl.id), api); } catch (e) { console.error(e); } }
         else if (st.opts.tab === 'aylik') renderAylik();
         else if (st.opts.tab === 'fiyat') renderFiyat();
         else renderPlaka();
@@ -1367,6 +1374,33 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
     });
     doc.addEventListener('keyup', e => { if (e.key === 'Shift') st.shiftDown = false; });
 
+    function injectPlugin(pl) {
+        const tabs = doc.querySelector('#content-dagitim .dg-tabs');
+        if (!tabs || $('dg-tab-' + pl.id)) return;
+        tabs.insertAdjacentHTML('beforeend', `<button type="button" data-dg-tab="${esc(pl.id)}">${esc(pl.label)}</button>`);
+        const last = Array.from(doc.querySelectorAll('#content-dagitim > .dg-tab')).pop();
+        last.insertAdjacentHTML('afterend', `<div id="dg-tab-${esc(pl.id)}" class="dg-tab" hidden></div>`);
+        if (pl.mount) pl.mount($('dg-tab-' + pl.id), api);
+    }
+    // Ek sekmelerin kullandığı salt-okunur erişim
+    const api = {
+        core, esc, fmt, money, trCmp, normQ, monthLabel, monthShort, notify, sb, L,
+        months: () => st.months.slice(),
+        rows: () => st.allRows,                       // önceki ay dahil, filtresiz
+        scopeRows: prev => scopeRows(!!prev),         // ekrandaki filtrelerle
+        customers: () => st.raw.customers,
+        vehicles: () => st.raw.vehicles,
+        hakedisPrices: () => st.raw.prices,           // araca ödenen hakediş fiyatları (key -> {tek_fiyat, vardiya_fiyat})
+        opts: () => Object.assign({}, st.opts),
+        periodText: () => periodText(),
+        selectedFabrika: () => (($('dagitim-fabrika') || {}).value || ''),
+        render: () => render(),
+        setTab: t => { st.opts.tab = t; saveOpts(); render(); },
+        printHtml: html => printHtml(html)
+    };
     win.fetchDagitimAnalizi = load;
-    win.DagitimAnaliziUI = { load, reportHtml: p => reportHtml(Object.assign({}, REPORT_DEFAULTS, p || {})) };
+    win.DagitimAnaliziUI = {
+        load, reportHtml: p => reportHtml(Object.assign({}, REPORT_DEFAULTS, p || {})),
+        registerTab(pl) { if (!pl || !pl.id || plugins.has(pl.id)) return; plugins.set(pl.id, pl); if (st.built) { injectPlugin(pl); if (st.months.length && pl.onData) Promise.resolve(pl.onData(api)).then(() => { if (st.opts.tab === pl.id) render(); }); } }
+    };
 }());

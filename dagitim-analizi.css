@@ -14,7 +14,7 @@
 .dagitim-panel.is-loading .dg-kpis, .dagitim-panel.is-loading .dg-tab { opacity: 0.45; pointer-events: none; transition: opacity 0.15s; }
 .dagitim-panel input, .dagitim-panel select, .dagitim-panel textarea { color: inherit; font: inherit; }
 .dagitim-panel input[type="number"], .dagitim-panel input[type="text"], .dagitim-panel input[type="search"],
-.dagitim-panel input[type="month"], .dagitim-panel select, .dagitim-panel textarea {
+.dagitim-panel input[type="month"], .dagitim-panel input[type="date"], .dagitim-panel select, .dagitim-panel textarea {
   background: var(--dg-subtle); border: 1px solid var(--dg-line); border-radius: 8px; padding: 7px 10px; font-size: 14px; min-height: 38px; outline: none;
 }
 .dagitim-panel input:focus, .dagitim-panel select:focus, .dagitim-panel textarea:focus { border-color: var(--dg-accent); }
@@ -267,3 +267,72 @@ body.dg-report-open { overflow: hidden; }
 .dg-fp-lbl { display: flex; flex-direction: column; gap: 2px; }
 .dg-fp-lbl span { font-size: 12px; font-weight: 600; color: var(--dg-muted); }
 .dg-detail .dg-num::placeholder { color: var(--dg-muted); opacity: 0.8; }
+
+/* Faturalar ve Kârlılık */
+.df-head { margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--dg-line); border-left: 5px solid var(--dg-accent); border-radius: 12px; background: var(--dg-subtle); }
+.df-head p { margin: 0; font-size: 14px; }
+.df-head p + p { margin-top: 4px; }
+.df-cal td { padding: 6px !important; vertical-align: top; }
+.df-cal td:first-child { padding: 10px 12px !important; vertical-align: middle; }
+.df-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; min-width: 130px; border: 1px solid var(--dg-line); border-radius: 9px; padding: 7px 10px; background: var(--dg-subtle); color: inherit; text-align: left; font-size: 13px; }
+.df-cell:hover { border-color: var(--dg-accent); }
+.df-cell b { font-size: 13px; }
+.df-cell span { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.df-cell small { font-size: 12px; color: var(--dg-muted); }
+.df-cell.is-none { border: 0; background: none; color: var(--dg-muted); min-height: 0; }
+.df-cell.is-yok { border-style: dashed; }
+.df-cell.is-yok b { color: var(--dg-muted); }
+.df-cell.is-yok small { color: var(--dg-accent); font-weight: 700; }
+.df-cell.is-taslak { border-left: 4px solid #94a3b8; }
+.df-cell.is-kesildi { border-left: 4px solid #fbbf24; }
+.df-cell.is-kesildi b { color: #fbbf24; }
+.df-cell.is-tahsil { border-left: 4px solid #34d399; }
+.df-cell.is-tahsil b { color: #34d399; }
+.df-pill { display: inline-block; vertical-align: middle; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; margin-left: 6px; background: var(--dg-subtle); color: var(--dg-muted); }
+.df-pill.is-kesildi { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+.df-pill.is-tahsil { background: rgba(52, 211, 153, 0.15); color: #34d399; }
+.df-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: 0; }
+.df-main { overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+.df-side { overflow-y: auto; padding: 16px; border-left: 1px solid var(--dg-line); display: flex; flex-direction: column; gap: 12px; }
+.df-side section { border: 1px solid var(--dg-line); border-radius: 12px; padding: 12px 14px; background: var(--dg-subtle); display: flex; flex-direction: column; gap: 8px; }
+.df-side h4 { margin: 0; font-size: 15px; font-weight: 800; }
+.df-side p { margin: 0; font-size: 13px; }
+.df-side select { width: 100%; }
+.df-wide { justify-content: center; width: 100%; }
+.df-steps { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--dg-muted); }
+.df-steps span { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--dg-line); }
+.df-steps span.is-on { background: var(--dg-accent); border-color: var(--dg-accent); color: #fff; font-weight: 700; }
+.df-steps i { font-style: normal; }
+.df-ok { color: #34d399 !important; font-weight: 700; }
+.df-del { color: #fb7185 !important; align-self: flex-start; }
+.df-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.df-fields label, .df-note { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--dg-muted); }
+.df-fields input, .df-fields select, .df-note textarea { color: var(--dg-text); }
+.df-lines td { padding: 6px 8px !important; }
+.df-lines input[type="text"] { width: 100%; min-width: 220px; }
+.df-lines .df-unit { min-width: 80px !important; width: 100px; }
+.df-lines td:nth-child(3) { width: 110px; }
+.df-lines .dg-num { width: 110px; }
+.df-line-actions { display: flex; align-items: center; gap: 16px; }
+.df-totals { align-self: flex-end; width: min(380px, 100%); border: 1px solid var(--dg-line); border-radius: 12px; overflow: hidden; }
+.df-totals div { display: flex; justify-content: space-between; padding: 8px 14px; font-size: 14px; border-bottom: 1px solid var(--dg-line); font-variant-numeric: tabular-nums; }
+.df-totals div span { color: var(--dg-muted); }
+.df-totals .is-grand { background: var(--dg-accent); color: #fff; font-size: 17px; font-weight: 800; border-bottom: 0; }
+.df-totals .is-grand span { color: #fff; }
+.df-warn { padding: 10px 14px; border-radius: 10px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24; font-size: 14px; }
+.df-lock { padding: 10px 14px; border-radius: 10px; background: var(--dg-subtle); border: 1px dashed var(--dg-line); font-size: 14px; }
+.df-sum { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 4px 10px; align-items: baseline; font-size: 14px; }
+.df-sum span { color: var(--dg-muted); }
+.df-sum b { font-size: 18px; }
+.df-h { font-size: 16px; font-weight: 800; margin: 22px 0 10px; }
+.df-neg { color: #fb7185; }
+.df-pos { color: #34d399; }
+.df-sub { width: 100%; border-collapse: collapse; font-size: 13px; }
+.df-sub th, .df-sub td { padding: 5px 10px; border-bottom: 1px solid var(--dg-line); text-align: left; position: static !important; background: transparent !important; }
+.df-sub .num { text-align: right; }
+.dagitim-panel .own-taseron b, .df-side .own-taseron { color: #a78bfa; }
+.dagitim-panel .own-ozmal b, .df-side .own-ozmal { color: #34d399; }
+@media (max-width: 900px) { .df-body { grid-template-columns: 1fr; } .df-side { border-left: 0; border-top: 1px solid var(--dg-line); } }
+.dg-report-bar h3 .df-pill { display: inline-block; margin: 0 0 0 8px; max-width: none; }
+.df-editor input:disabled, .df-editor select:disabled, .df-editor textarea:disabled { opacity: 0.75; background: var(--dg-subtle); color: var(--dg-text); -webkit-text-fill-color: var(--dg-text); cursor: not-allowed; }
+.df-editor input[type="date"] { color-scheme: dark; }
