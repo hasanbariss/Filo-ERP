@@ -56,3 +56,18 @@ assert.equal(ecc.owners.ozmal.length, 1); assert.equal(ecc.owners.ozmal[0].tek, 
 assert.equal(ecc.owners.taseron.length, 0, 'hariç tutulan taşeron satırı listede olmamalı');
 assert.deepEqual(d.OWNER_ORDER, ['taseron', 'ozmal', 'diger']);
 console.log('plaka listeleri OK');
+
+// Hakediş elle düzeltmeleri kaynak olarak kullanılır
+const ovr = new Map([[d.keyOf('2026-11', 'm1', 'a1', 'Manisa'), { tek: 10, vardiya: null }]]);
+const hk = d.aggregate({ puantaj, settings, vehicles, customers, overrides: ovr });
+const hkNov = hk.find(r => r.donem === '2026-11' && r.arac_id === 'a1');
+assert.equal(hkNov.puantaj_tek, 1); assert.equal(hkNov.hakedis_tek, 10); assert.equal(hkNov.tek_top, 12, 'hakediş 10 + ek 2');
+assert.equal(hkNov.hakedis_vardiya, 1, 'vardiya düzeltmesi yoksa puantaj'); assert.ok(hkNov.hakedis_duzeltme);
+const raw2 = d.aggregate({ puantaj, settings, vehicles, customers, overrides: ovr, source: 'puantaj' });
+assert.equal(raw2.find(r => r.key === hkNov.key).tek_top, 3, 'ham kaynakta düzeltme uygulanmaz');
+// Sadece ek sütunu dolu gün + hakedişte tek düzeltmesi
+const onlyMesai = [{ arac_id: 'a1', musteri_id: 'm1', tarih: '2026-10-05', tek: 0, vardiya: 0, mesai: 2 }];
+const okt = d.aggregate({ puantaj: onlyMesai, vehicles, customers, overrides: new Map([[d.keyOf('2026-10', 'm1', 'a1', 'Manisa'), { tek: 4, vardiya: null }]]) });
+assert.equal(okt.length, 1); assert.equal(okt[0].tek_top, 4);
+assert.equal(d.aggregate({ puantaj: onlyMesai, vehicles, customers }).length, 0, 'sayısı olmayan satır listelenmez');
+console.log('hakediş kaynağı OK');

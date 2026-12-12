@@ -17,7 +17,7 @@
     const num = v => { if (v === null || v === undefined || v === '') return null; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
     const keyOf = (donem, musteriId, aracId, bolge) => [donem, musteriId, aracId, bolge || 'Manisa'].join('|');
     const OWNERS = ['ozmal', 'taseron', 'diger'];
-    const OWNER_LABEL = { ozmal: 'Özmal', taseron: 'Taşeron', diger: 'Diğer' };
+    const OWNER_LABEL = { ozmal: 'Özmal', taseron: 'Taşeron', diger: 'Diğer araç' };
     const ownerKey = m => (m === 'ÖZMAL' ? 'ozmal' : m === 'TAŞERON' ? 'taseron' : 'diger');
     const trCmp = (a, b) => String(a).localeCompare(String(b), 'tr');
 
@@ -35,9 +35,12 @@
     function prevMonth(m) { const [y, mo] = m.split('-').map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`; }
     function pctChange(cur, prev) { return prev > 0 ? Math.round(((cur - prev) / prev) * 1000) / 10 : null; }
 
-    // puantaj: [{arac_id, musteri_id, tarih, tek, vardiya, bolge}]
+    // puantaj: [{arac_id, musteri_id, tarih, tek, vardiya, bolge, cikis_8, giris_2030, mesai}]
     // settings: Map(key -> ayar satırı)  vehicles/customers: id -> kayıt  prices: Map(key -> {tek_fiyat, vardiya_fiyat})
-    function aggregate({ puantaj, settings, vehicles, customers, prices }) {
+    // overrides: Map(key -> {tek, vardiya}) hakediş ekranında elle girilen dönem düzeltmeleri (null = düzeltme yok)
+    // source: 'hakedis' (varsayılan; hakedişteki düzeltilmiş sayılar) | 'puantaj' (ham fabrika puantajı)
+    function aggregate({ puantaj, settings, vehicles, customers, prices, overrides, source }) {
+        const useHakedis = source !== 'puantaj';
         settings = settings || new Map();
         const rows = new Map();
         const ensure = (donem, musteriId, aracId, bolge) => {
@@ -57,7 +60,8 @@
         (puantaj || []).forEach(p => {
             if (!vehicles[p.arac_id]) return;
             const t = int(p.tek), v = int(p.vardiya);
-            if (t <= 0 && v <= 0) return;
+            // Hakediş, yalnızca ek sütunları dolu günleri de satır olarak alır (orada tek/vardiya elle düzeltilebilir)
+            if (t <= 0 && v <= 0 && int(p.cikis_8) <= 0 && int(p.giris_2030) <= 0 && int(p.mesai) <= 0) return;
             const isDikkan = /D[İI]KKAN/i.test((customers[p.musteri_id] && customers[p.musteri_id].ad) || '');
             const r = ensure(String(p.tarih).slice(0, 7), p.musteri_id, p.arac_id, isDikkan ? 'İzmir' : (p.bolge || 'Manisa'));
             r.tek += t; r.vardiya += v; r.gun.add(String(p.tarih).slice(0, 10));
@@ -71,8 +75,14 @@
             const s = settings.get(r.key) || null;
             const set = s || {};
             r.puantaj_tek = r.tek; r.puantaj_vardiya = r.vardiya; r.gun_sayisi = r.gun.size; delete r.gun;
+            const ov = (overrides && overrides.get && overrides.get(r.key)) || {};
+            r.hakedis_tek = ov.tek != null ? ov.tek : r.puantaj_tek;
+            r.hakedis_vardiya = ov.vardiya != null ? ov.vardiya : r.puantaj_vardiya;
+            r.hakedis_duzeltme = r.hakedis_tek !== r.puantaj_tek || r.hakedis_vardiya !== r.puantaj_vardiya;
+            r.kaynak_tek = useHakedis ? r.hakedis_tek : r.puantaj_tek;
+            r.kaynak_vardiya = useHakedis ? r.hakedis_vardiya : r.puantaj_vardiya;
             r.tek_ek = int(set.tek_ek); r.vardiya_ek = int(set.vardiya_ek);
-            r.tek_top = Math.max(0, r.tek + r.tek_ek); r.vardiya_top = Math.max(0, r.vardiya + r.vardiya_ek);
+            r.tek_top = Math.max(0, r.kaynak_tek + r.tek_ek); r.vardiya_top = Math.max(0, r.kaynak_vardiya + r.vardiya_ek);
             const ref = (prices && prices.get && prices.get(r.key)) || {};
             const ownTek = num(set.tek_fiyat), ownVar = num(set.vardiya_fiyat);
             r.tek_fiyat = ownTek !== null ? ownTek : (ref.tek_fiyat != null ? ref.tek_fiyat : null);
@@ -84,9 +94,9 @@
             r.gizli = !!set.gizli; r.not = set.not_metni || '';
             r.kayitli = !!s;
             r.duzeltildi = r.tek_ek !== 0 || r.vardiya_ek !== 0 || ownTek !== null || ownVar !== null || !!set.not_metni;
-            r.puantaj_yok = r.puantaj_tek === 0 && r.puantaj_vardiya === 0;
+            r.puantaj_yok = r.puantaj_tek === 0 && r.puantaj_vardiya === 0 && !r.hakedis_tek && !r.hakedis_vardiya;
             return r;
-        }).sort((a, b) => a.donem.localeCompare(b.donem) || trCmp(a.fabrika, b.fabrika) || trCmp(a.plaka, b.plaka));
+        }).filter(r => r.kayitli || r.kaynak_tek > 0 || r.kaynak_vardiya > 0 || r.puantaj_tek > 0 || r.puantaj_vardiya > 0).sort((a, b) => a.donem.localeCompare(b.donem) || trCmp(a.fabrika, b.fabrika) || trCmp(a.plaka, b.plaka));
     }
 
     // Bir satır kümesinin toplamları (hesaptan çıkarılanlar sayılmaz)
@@ -216,7 +226,7 @@
         const val = {
             donem: r => r.donem, plaka: r => r.plaka, fabrika: r => r.fabrika, mulkiyet: r => r.owner,
             tek: r => r.tek_top, vardiya: r => r.vardiya_top, sefer: r => r.tek_top + r.vardiya_top * (ratio == null ? 2 : ratio),
-            tutar: r => r.tutar, gun: r => r.gun_sayisi, puantaj_tek: r => r.puantaj_tek, puantaj_vardiya: r => r.puantaj_vardiya
+            tutar: r => r.tutar, gun: r => r.gun_sayisi, puantaj_tek: r => r.kaynak_tek, puantaj_vardiya: r => r.kaynak_vardiya
         }[col];
         if (!val) return rows;
         return rows.slice().sort((a, b) => {
@@ -247,10 +257,10 @@
         const writeLS = (k, v) => { try { win.localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* yoksay */ } };
 
         const defaults = { tab: 'ozet', pivotDim: 'fabrika', pivotMetric: 'ikisi', pivotHeat: true, mergeMonths: true, showPrices: false,
-            kdv: 20, ratio: 2, showExcluded: false, groupBy: 'fabrika', sortCol: '', sortDir: 'asc', hakedisFiyat: false, onlyEdited: false, puantaj: '', expandPlates: false };
+            kdv: 20, ratio: 2, showExcluded: false, groupBy: 'fabrika', sortCol: '', sortDir: 'asc', hakedisFiyat: false, onlyEdited: false, puantaj: '', expandPlates: false, source: 'hakedis' };
         const st = {
             token: 0, built: false,
-            raw: { puantaj: [], vehicles: {}, customers: {}, settings: new Map(), groups: [], prices: new Map(), allVehicles: [] },
+            raw: { puantaj: [], vehicles: {}, customers: {}, settings: new Map(), groups: [], prices: new Map(), overrides: new Map(), allVehicles: [] },
             months: [], allRows: [], rows: [],
             opts: Object.assign({}, defaults, readLS(LS_OPTS, {})),
             plates: (() => { const p = readLS(LS_PLATES, null); return Array.isArray(p) ? new Set(p) : null; })(),
@@ -268,7 +278,7 @@
             const now = new Date().toISOString().slice(0, 7);
             host.innerHTML = `
 <div class="dg-head">
-  <div><h3>Dağıtım Analizi</h3><p>Fabrikalara ay ay dağıtılan tek / vardiya. Puantajdan okunur; buradaki fiyat, ek ve hariç tutmalar hakedişi etkilemez.</p></div>
+  <div><h3>Dağıtım Analizi</h3><p>Fabrikalara ay ay dağıtılan tek / vardiya. Sayılar hakedişten (elle düzelttiğin hâliyle) okunur; buradaki fiyat, ek ve hariç tutmalar hakedişi etkilemez.</p></div>
   <div class="dg-head-actions">
     <details class="dg-menu"><summary><i data-lucide="download"></i> Dışa aktar</summary><div>
       <button type="button" data-dg-act="print-dialog"><b>Yazdır / PDF</b><small>Sade rapor: fabrika tablosu ve plaka listeleri</small></button>
@@ -291,16 +301,21 @@
   <div class="dg-filter-row">
     <select id="dagitim-fabrika" aria-label="Fabrika"><option value="">Tüm fabrikalar</option></select>
     <div class="dg-seg" id="dagitim-owner-seg" role="group" aria-label="Mülkiyet">
-      <button type="button" data-dg-owner="">Tümü</button><button type="button" data-dg-owner="ozmal">Özmal</button><button type="button" data-dg-owner="taseron">Taşeron</button><button type="button" data-dg-owner="diger">Diğer</button>
+      <button type="button" data-dg-owner="">Tümü</button><button type="button" data-dg-owner="ozmal">Özmal</button><button type="button" data-dg-owner="taseron">Taşeron</button><button type="button" data-dg-owner="diger" hidden>Diğer araç</button>
     </div>
     <select id="dagitim-puantaj" aria-label="Puantaj durumu">
-      <option value="">Puantajlı + puantajsız</option><option value="var">Sadece puantajı olan</option><option value="yok">Sadece puantajı olmayan (elle eklenen)</option>
+      <option value="">Puantajlı + puantajsız</option><option value="var">Sadece puantajı olan</option><option value="yok">Sadece puantajı olmayan (elle eklenen)</option><option value="hakedis">Hakedişte elle düzeltilenler</option>
     </select>
     <label class="dg-check"><input type="checkbox" id="dagitim-only-edited"> Sadece düzeltilmiş</label>
     <label class="dg-check"><input type="checkbox" id="dagitim-show-excluded"> Hariç tutulanları göster</label>
     <button type="button" class="dg-link" data-dg-act="clear-filters">Filtreleri temizle</button>
   </div>
   <div class="dg-filter-row dg-calc">
+    <span class="dg-inline">Sayı kaynağı</span>
+    <div class="dg-seg" role="group" aria-label="Tek / vardiya kaynağı">
+      <button type="button" data-dg-source="hakedis" title="Hakediş ekranında elle düzelttiğin tek / vardiya sayıları (düzeltme yoksa puantaj)">Hakediş (düzeltilmiş)</button>
+      <button type="button" data-dg-source="puantaj" title="Fabrika puantajındaki ham sayılar">Fabrika puantajı (ham)</button>
+    </div>
     <label class="dg-switch"><input type="checkbox" id="dagitim-show-prices"><span></span> Fiyat ve tutarı göster</label>
     <details class="dg-menu dg-settings"><summary>⚙ Hesap ayarları</summary><div>
       <label class="dg-check"><input type="checkbox" id="dagitim-hakedis-fiyat"> Fiyatı girilmemiş satırlarda hakediş fiyatını kullan <small>(salt okunur)</small></label>
@@ -364,6 +379,9 @@
             set('dagitim-only-edited', 'checked', o.onlyEdited);
             set('dagitim-puantaj', 'value', o.puantaj || '');
             doc.querySelectorAll('#content-dagitim [data-dg-owner]').forEach(b => b.classList.toggle('is-active', (b.dataset.dgOwner || '') === (o.owner || '')));
+            const digerBtn = doc.querySelector('#content-dagitim [data-dg-owner="diger"]');
+            if (digerBtn) digerBtn.hidden = !(st.rows.some(r => r.owner === 'diger') || o.owner === 'diger');
+            doc.querySelectorAll('#content-dagitim [data-dg-source]').forEach(b => b.classList.toggle('is-active', b.dataset.dgSource === (o.source || 'hakedis')));
             doc.querySelectorAll('#content-dagitim [data-dg-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.dgTab === o.tab));
             ['ozet', 'pivot', 'detay'].forEach(t => { const el = $('dagitim-tab-' + t); if (el) el.hidden = t !== o.tab; });
             const host = $('content-dagitim'); if (host) host.classList.toggle('dg-prices-on', !!o.showPrices);
@@ -387,14 +405,13 @@
             const end = `${months[months.length - 1]}-${String(new Date(lastParts[0], lastParts[1], 0).getDate()).padStart(2, '0')}`;
             try {
                 const [pz, ar, mu, ay, gr, tn] = await Promise.all([
-                    sb().from('musteri_servis_puantaj').select('arac_id, musteri_id, tarih, tek, vardiya, bolge').gte('tarih', start).lte('tarih', end),
+                    sb().from('musteri_servis_puantaj').select('arac_id, musteri_id, tarih, tek, vardiya, cikis_8, giris_2030, mesai, bolge').gte('tarih', start).lte('tarih', end),
                     sb().from('araclar').select('id, plaka, mulkiyet_durumu, firma_adi'),
                     sb().from('musteriler').select('id, ad'),
                     sb().from('dagitim_analizi_ayarlari').select('*').gte('donem', first).lte('donem', months[months.length - 1]),
                     sb().from('dagitim_analizi_gruplari').select('*').order('ad'),
-                    st.opts.hakedisFiyat
-                        ? sb().from('musteri_arac_tanimlari').select('musteri_id, arac_id, bolge, donem, vardiya_fiyat, tek_fiyat').or(`donem.lte.${months[months.length - 1]},donem.is.null`)
-                        : Promise.resolve({ data: [] })
+                    // Hakediş ekranının fiyat ve elle düzeltilen sayı kayıtları (yalnızca okunur)
+                    sb().from('musteri_arac_tanimlari').select('*').or(`donem.lte.${months[months.length - 1]},donem.is.null`)
                 ]);
                 if (myToken !== st.token) return;
                 [pz, ar, mu].forEach(r => { if (r.error) throw r.error; });
@@ -407,11 +424,22 @@
                 raw.settings = new Map(); (ay.data || []).forEach(s => raw.settings.set(core.keyOf(s.donem, s.musteri_id, s.arac_id, s.bolge), s));
                 raw.groups = gr && !gr.error ? (gr.data || []) : [];
                 raw.prices = new Map();
+                raw.overrides = new Map();
+                if (tn && tn.error) notify('Hakediş düzeltmeleri okunamadı, ham puantaj gösteriliyor: ' + tn.error.message, true);
                 const defs = (tn && tn.data) || [];
-                if (defs.length && win.HakedisCalculations) {
-                    core.aggregate({ puantaj: raw.puantaj, settings: raw.settings, vehicles: raw.vehicles, customers: raw.customers }).forEach(r => {
-                        const d = win.HakedisCalculations.selectPriceDefinition(defs, { musteriId: r.musteri_id, aracId: r.arac_id, bolge: r.bolge, donem: r.donem });
-                        if (d) raw.prices.set(r.key, { tek_fiyat: parseFloat(d.tek_fiyat) || 0, vardiya_fiyat: parseFloat(d.vardiya_fiyat) || 0 });
+                const HC = win.HakedisCalculations;
+                if (defs.length && HC) {
+                    // Hakediş ekranıyla aynı seçim kuralı: müşteri+araç+bölge+dönem için tanım bulunur,
+                    // dönem düzeltmesi yalnızca o aya ve bölgeye ait kayıttan alınır.
+                    const idx = HC.indexByPair ? HC.indexByPair(defs) : null;
+                    const defsFor = (m, a) => (idx ? HC.pairRows(idx, m, a) : defs);
+                    core.aggregate({ puantaj: raw.puantaj, settings: raw.settings, vehicles: raw.vehicles, customers: raw.customers, source: 'puantaj' }).forEach(r => {
+                        const d = HC.selectPriceDefinition(defsFor(r.musteri_id, r.arac_id), { musteriId: r.musteri_id, aracId: r.arac_id, bolge: r.bolge, donem: r.donem });
+                        if (!d) return;
+                        const ctx = { bolge: r.bolge, donem: r.donem, fallback: null };
+                        const ot = HC.periodOverride(d, 'override_tek', ctx), ov = HC.periodOverride(d, 'override_vardiya', ctx);
+                        if (ot !== null || ov !== null) raw.overrides.set(r.key, { tek: ot, vardiya: ov });
+                        if (st.opts.hakedisFiyat) raw.prices.set(r.key, { tek_fiyat: parseFloat(d.tek_fiyat) || 0, vardiya_fiyat: parseFloat(d.vardiya_fiyat) || 0 });
                     });
                 }
                 st.months = months;
@@ -429,7 +457,7 @@
 
         function recompute() {
             const raw = st.raw;
-            st.allRows = core.aggregate({ puantaj: raw.puantaj, settings: raw.settings, vehicles: raw.vehicles, customers: raw.customers, prices: raw.prices });
+            st.allRows = core.aggregate({ puantaj: raw.puantaj, settings: raw.settings, vehicles: raw.vehicles, customers: raw.customers, prices: raw.prices, overrides: raw.overrides, source: st.opts.source });
             st.rows = st.allRows.filter(r => r.donem >= st.months[0]);
             const keys = new Set(tableRows().map(r => r.key));
             st.selected.forEach(k => { if (!keys.has(k)) st.selected.delete(k); });
@@ -463,7 +491,7 @@
             return (includePrev ? st.allRows : st.rows).filter(r =>
                 (!fab || r.musteri_id === fab) &&
                 (!o.owner || r.owner === o.owner) &&
-                (!o.puantaj || (o.puantaj === 'yok' ? r.puantaj_yok : !r.puantaj_yok)) &&
+                (!o.puantaj || (o.puantaj === 'yok' ? r.puantaj_yok : o.puantaj === 'hakedis' ? r.hakedis_duzeltme : !r.puantaj_yok)) &&
                 (!o.onlyEdited || r.duzeltildi || r.gizli));
         }
         const plateOk = r => !st.plates || st.plates.has(r.arac_id);
@@ -496,7 +524,7 @@
             const fabSel = $('dagitim-fabrika');
             if (fabSel && fabSel.value) chips.push(['fabrika', 'Fabrika: ' + fabSel.options[fabSel.selectedIndex].text]);
             if (o.owner) chips.push(['owner', 'Mülkiyet: ' + core.OWNER_LABEL[o.owner]]);
-            if (o.puantaj) chips.push(['puantaj', o.puantaj === 'yok' ? 'Puantajı olmayanlar' : 'Puantajı olanlar']);
+            if (o.puantaj) chips.push(['puantaj', o.puantaj === 'yok' ? 'Puantajı olmayanlar' : o.puantaj === 'hakedis' ? 'Hakedişte düzeltilenler' : 'Puantajı olanlar']);
             if (o.onlyEdited) chips.push(['onlyEdited', 'Sadece düzeltilmiş']);
             if (st.plates) chips.push(['plates', `Plaka seçimi: ${pickerPlates().filter(p => st.plates.has(p.id)).length} plaka`]);
             el.innerHTML = chips.map(([k, t]) => `<span class="dg-chip">${esc(t)}<button type="button" data-dg-unchip="${k}" aria-label="Kaldır">×</button></span>`).join('');
@@ -564,11 +592,15 @@
             const prev = single ? core.totals(scopeRows(true).filter(r => r.donem === core.prevMonth(st.months[0])), o.ratio) : null;
             const ownSub = k => ['taseron', 'ozmal'].map(ow => `${core.OWNER_LABEL[ow]} ${fmt(t.owner[ow][k])}`).join(' · ') + (t.owner.diger[k] ? ` · Diğer ${fmt(t.owner.diger[k])}` : '');
             const excluded = rows.filter(r => r.gizli).length;
+            const hkFixed = rows.filter(r => r.hakedis_duzeltme && !r.gizli).length;
             const perMonth = st.months.length > 1 ? ` · Aylık ort. ${fmt((t.tek + t.vardiya) / st.months.length)}` : '';
             let html = kpi('Toplam tek', fmt(t.tek), ownSub('tek') + (prev ? '<br>' + deltaBadge(t.tek, prev.tek) : ''), 'is-tek')
                 + kpi('Toplam vardiya', fmt(t.vardiya), ownSub('vardiya') + (prev ? '<br>' + deltaBadge(t.vardiya, prev.vardiya) : ''), 'is-vardiya')
                 + kpi('Toplam sefer', fmt(t.sefer), `tek + vardiya × ${fmt(o.ratio)}${perMonth}`)
-                + kpi('Plaka / Fabrika', `${t.plaka.size} / ${t.fabrika.size}`, `Taşeron ${t.owner.taseron.plaka.size} · Özmal ${t.owner.ozmal.plaka.size}` + (excluded ? ` · <b>${excluded} satır hariç</b>` : ''));
+                + kpi('Plaka / Fabrika', `${t.plaka.size} / ${t.fabrika.size}`, `Taşeron ${t.owner.taseron.plaka.size} · Özmal ${t.owner.ozmal.plaka.size}` + (excluded ? ` · <b>${excluded} satır hariç</b>` : ''))
+                + kpi('Kaynak', o.source === 'puantaj' ? 'Puantaj' : 'Hakediş', o.source === 'puantaj'
+                    ? `Ham fabrika puantajı${hkFixed ? ` · ${hkFixed} satırda hakediş farklı` : ''}`
+                    : (hkFixed ? `<button type="button" class="dg-link" data-dg-filter-hk>${hkFixed} satır hakedişte elle düzeltilmiş →</button>` : 'Hakedişte elle düzeltme yok, puantajla aynı'), 'is-source');
             if (o.showPrices) {
                 const kdv = t.tutar * (Number(o.kdv) || 0) / 100;
                 html += kpi('Tutar (KDV hariç)', money(t.tutar), `Tek ${money(t.tek_tutar)} · Vardiya ${money(t.vardiya_tutar)}`, 'is-money')
@@ -731,7 +763,7 @@
                 ${prices ? `<td></td><td></td><td class="num"><b>${money(t.tutar)}</b></td>` : ''}<td class="dg-muted">${t.plaka} plaka</td></tr>`;
             const sumOf = rs => {
                 const t = { ptek: 0, pvar: 0, tek: 0, vardiya: 0, tutar: 0, plaka: 0 }; const ps = new Set();
-                rs.forEach(r => { if (r.gizli) return; t.ptek += r.puantaj_tek; t.pvar += r.puantaj_vardiya; t.tek += r.tek_top; t.vardiya += r.vardiya_top; t.tutar += r.tutar; ps.add(r.arac_id); });
+                rs.forEach(r => { if (r.gizli) return; t.ptek += r.kaynak_tek; t.pvar += r.kaynak_vardiya; t.tek += r.tek_top; t.vardiya += r.vardiya_top; t.tutar += r.tutar; ps.add(r.arac_id); });
                 t.plaka = ps.size; return t;
             };
             let body = '';
@@ -753,12 +785,12 @@
                         <td>${esc(monthShort(r.donem))}</td>
                         <td>${o.groupBy === 'fabrika' ? '' : esc(r.fabrika)}${r.bolge === 'İzmir' && o.groupBy !== 'fabrika' ? ' <small class="dg-izmir">İzmir</small>' : ''}${o.groupBy === 'fabrika' ? `<span class="dg-own-badge dg-own-${r.owner}">${core.OWNER_LABEL[r.owner]}</span>` : ''}</td>
                         <td><b>${esc(r.plaka)}</b>${o.groupBy !== 'fabrika' ? ` <span class="dg-own-badge dg-own-${r.owner}">${core.OWNER_LABEL[r.owner]}</span>` : ''}
-                            ${r.puantaj_yok ? '<small class="dg-tag warn">elle eklendi</small>' : ''}${r.gizli ? '<small class="dg-tag">hariç</small>' : ''}
+                            ${r.puantaj_yok ? '<small class="dg-tag warn">elle eklendi</small>' : ''}${r.hakedis_duzeltme ? `<small class="dg-tag hk" title="Hakedişte elle düzeltilmiş. Puantaj: ${r.puantaj_tek} tek / ${r.puantaj_vardiya} vardiya → Hakediş: ${r.hakedis_tek} tek / ${r.hakedis_vardiya} vardiya">✎ hakediş</small>` : ''}${r.gizli ? '<small class="dg-tag">hariç</small>' : ''}
                             ${r.sahip && r.owner !== 'ozmal' ? `<div class="dg-muted dg-small">${esc(r.sahip)}</div>` : ''}</td>
-                        <td class="num dg-muted" title="${r.gun_sayisi} gün puantaj">${fmt(r.puantaj_tek)}</td>
+                        <td class="num dg-muted ${r.hakedis_tek !== r.puantaj_tek ? 'dg-hk-diff' : ''}" title="Puantaj: ${r.puantaj_tek} · Hakediş: ${r.hakedis_tek} · ${r.gun_sayisi} gün">${fmt(r.kaynak_tek)}</td>
                         <td class="num">${numInput('tek_ek', r, r.tek_ek, 1, '±')}</td>
                         <td class="num t"><b>${fmt(r.tek_top)}</b></td>
-                        <td class="num dg-muted">${fmt(r.puantaj_vardiya)}</td>
+                        <td class="num dg-muted ${r.hakedis_vardiya !== r.puantaj_vardiya ? 'dg-hk-diff' : ''}" title="Puantaj: ${r.puantaj_vardiya} · Hakediş: ${r.hakedis_vardiya}">${fmt(r.kaynak_vardiya)}</td>
                         <td class="num">${numInput('vardiya_ek', r, r.vardiya_ek, 1, '±')}</td>
                         <td class="num v"><b>${fmt(r.vardiya_top)}</b></td>
                         <td class="num">${fmt(r.tek_top + r.vardiya_top * o.ratio)}</td>
@@ -778,7 +810,7 @@
     ${[['fabrika', 'Fabrika'], ['plaka', 'Plaka'], ['donem', 'Ay'], ['mulkiyet', 'Mülkiyet'], ['none', 'Gruplama yok']].map(([k, v]) => `<option value="${k}" ${o.groupBy === k ? 'selected' : ''}>${v}</option>`).join('')}
   </select></label>
   ${o.groupBy !== 'none' ? '<button type="button" class="dg-link" data-dg-act="collapse-all">Hepsini daralt</button><button type="button" class="dg-link" data-dg-act="expand-all">Hepsini aç</button>' : ''}
-  <span class="dg-hint">Shift ile tıklayarak aralık seçebilirsin. Ek: puantaja eklenecek (+) / çıkarılacak (−) adet.</span>
+  <span class="dg-hint">Shift ile tıklayarak aralık seçebilirsin. Ek: kaynak sayıya eklenecek (+) / çıkarılacak (−) adet. Mavi ✎ = hakedişte elle düzeltilmiş.</span>
   <details class="dg-add"><summary>+ Elle satır ekle</summary><div>
     <input type="month" id="dagitim-add-donem" value="${esc(st.months[st.months.length - 1] || '')}" aria-label="Ay">
     <select id="dagitim-add-fabrika" aria-label="Fabrika">${Object.values(st.raw.customers).sort((a, b) => trCmp(a.ad, b.ad)).map(m => `<option value="${esc(m.id)}">${esc(m.ad)}</option>`).join('')}</select>
@@ -802,8 +834,8 @@
   <thead><tr>
     <th><input type="checkbox" data-dg-sel-all ${allSelected ? 'checked' : ''} title="Tümünü seç"></th>
     ${sortTh('donem', 'Ay')}${sortTh('fabrika', o.groupBy === 'fabrika' ? 'Mülk.' : 'Fabrika')}${sortTh('plaka', 'Plaka')}
-    ${sortTh('puantaj_tek', 'Puantaj tek', 'num')}<th class="num">Ek</th>${sortTh('tek', 'Tek', 'num')}
-    ${sortTh('puantaj_vardiya', 'Puantaj vardiya', 'num')}<th class="num">Ek</th>${sortTh('vardiya', 'Vardiya', 'num')}
+    ${sortTh('puantaj_tek', (o.source === 'puantaj' ? 'Puantaj' : 'Hakediş') + ' tek', 'num')}<th class="num">Ek</th>${sortTh('tek', 'Tek', 'num')}
+    ${sortTh('puantaj_vardiya', (o.source === 'puantaj' ? 'Puantaj' : 'Hakediş') + ' vardiya', 'num')}<th class="num">Ek</th>${sortTh('vardiya', 'Vardiya', 'num')}
     ${sortTh('sefer', 'Sefer', 'num')}
     ${prices ? `<th class="num">Tek ₺</th><th class="num">Vardiya ₺</th>${sortTh('tutar', 'Tutar', 'num')}` : ''}<th>Not</th>
   </tr></thead>
@@ -939,20 +971,20 @@
         function detayAoa() {
             const o = st.opts;
             const rows = core.sortRows(tableRows(), o.sortCol, o.sortDir, o.ratio);
-            const head = ['Ay', 'Fabrika', 'Bölge', 'Plaka', 'Mülkiyet', 'Firma', 'Puantaj tek', 'Ek tek', 'Tek', 'Puantaj vardiya', 'Ek vardiya', 'Vardiya', 'Sefer'].concat(o.showPrices ? ['Tek ₺', 'Vardiya ₺', 'Tutar'] : [], ['Hariç', 'Not']);
+            const head = ['Ay', 'Fabrika', 'Bölge', 'Plaka', 'Mülkiyet', 'Firma', 'Puantaj tek', 'Hakediş tek', 'Ek tek', 'Tek', 'Puantaj vardiya', 'Hakediş vardiya', 'Ek vardiya', 'Vardiya', 'Sefer'].concat(o.showPrices ? ['Tek ₺', 'Vardiya ₺', 'Tutar'] : [], ['Hariç', 'Not']);
             const out = [head];
             core.groupRows(rows, o.groupBy).forEach(g => {
-                g.rows.forEach(r => out.push([r.donem, r.fabrika, r.bolge, r.plaka, core.OWNER_LABEL[r.owner], r.sahip, r.puantaj_tek, r.tek_ek, r.tek_top, r.puantaj_vardiya, r.vardiya_ek, r.vardiya_top, r.tek_top + r.vardiya_top * o.ratio]
+                g.rows.forEach(r => out.push([r.donem, r.fabrika, r.bolge, r.plaka, core.OWNER_LABEL[r.owner], r.sahip, r.puantaj_tek, r.hakedis_tek, r.tek_ek, r.tek_top, r.puantaj_vardiya, r.hakedis_vardiya, r.vardiya_ek, r.vardiya_top, r.tek_top + r.vardiya_top * o.ratio]
                     .concat(o.showPrices ? [r.tek_fiyat ?? '', r.vardiya_fiyat ?? '', Math.round(r.tutar * 100) / 100] : [], [r.gizli ? 'Evet' : '', r.not])));
                 if (o.groupBy !== 'none') {
                     const inc = g.rows.filter(r => !r.gizli);
                     const s = k => inc.reduce((a, r) => a + r[k], 0);
-                    out.push(['', `${g.label} TOPLAM`, '', '', '', '', s('puantaj_tek'), '', s('tek_top'), s('puantaj_vardiya'), '', s('vardiya_top'), s('tek_top') + s('vardiya_top') * o.ratio]
+                    out.push(['', `${g.label} TOPLAM`, '', '', '', '', s('puantaj_tek'), s('hakedis_tek'), '', s('tek_top'), s('puantaj_vardiya'), s('hakedis_vardiya'), '', s('vardiya_top'), s('tek_top') + s('vardiya_top') * o.ratio]
                         .concat(o.showPrices ? ['', '', Math.round(s('tutar') * 100) / 100] : [], ['', '']));
                 }
             });
             const t = core.totals(rows, o.ratio);
-            out.push(['', 'GENEL TOPLAM', '', '', '', '', '', '', t.tek, '', '', t.vardiya, t.sefer].concat(o.showPrices ? ['', '', Math.round(t.tutar * 100) / 100] : [], ['', '']));
+            out.push(['', 'GENEL TOPLAM', '', '', '', '', '', '', '', t.tek, '', '', '', t.vardiya, t.sefer].concat(o.showPrices ? ['', '', Math.round(t.tutar * 100) / 100] : [], ['', '']));
             return out;
         }
         async function exportExcel() {
@@ -1109,7 +1141,7 @@ ${header || '<h1>Fabrika Dağıtım Raporu</h1>'}
 <h2>1. Fabrika tablosu</h2>
 ${m.sections.map(fabTable).join('') || '<p class="none">Kayıt yok</p>'}
 ${p.plates && m.plates.length ? `<h2 ${p.pageBreak ? 'style="break-before:page"' : ''}>2. Fabrika bazında plaka listeleri</h2>${fabBlocks}` : ''}
-<div class="note">Bu rapor puantaj kayıtları ve Dağıtım Analizi ekranındaki ek / hariç düzeltmeleri ile hazırlanmıştır; hakediş hesaplarını yansıtmaz.</div>
+<div class="note">Sayı kaynağı: ${st.opts.source === 'puantaj' ? 'fabrika puantajı (ham)' : 'hakediş (elle yapılan düzeltmeler dahil)'}. Dağıtım Analizi ekranındaki ek / hariç düzeltmeleri de uygulanmıştır.</div>
 ${footer}
 </div></body></html>`;
             const frame = doc.createElement('iframe');
@@ -1205,8 +1237,10 @@ ${footer}
             if (!b) return;
             const d = b.dataset;
             if (d.dgOrient) { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b)); return undefined; }
+            if (d.dgFilterHk !== undefined) { st.opts.puantaj = 'hakedis'; st.opts.tab = 'detay'; saveOpts(); return render(); }
             if (d.dgPreset !== undefined) return setPreset(d.dgPreset);
             if (d.dgOwner !== undefined) { st.opts.owner = d.dgOwner; saveOpts(); return render(); }
+            if (d.dgSource) { st.opts.source = d.dgSource; saveOpts(); recompute(); notify(d.dgSource === 'puantaj' ? 'Sayılar ham fabrika puantajından gösteriliyor' : 'Sayılar hakedişteki düzeltilmiş hâliyle gösteriliyor'); return undefined; }
             if (d.dgTab) { st.opts.tab = d.dgTab; saveOpts(); return render(); }
             if (d.dgSort) { const o = st.opts; if (o.sortCol === d.dgSort) { if (o.sortDir === 'asc') o.sortDir = 'desc'; else { o.sortCol = ''; o.sortDir = 'asc'; } } else { o.sortCol = d.dgSort; o.sortDir = ['tek', 'vardiya', 'sefer', 'tutar', 'puantaj_tek', 'puantaj_vardiya'].includes(d.dgSort) ? 'desc' : 'asc'; } saveOpts(); return render(); }
             if (d.dgUnchip) {
