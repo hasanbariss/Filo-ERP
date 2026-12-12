@@ -43,7 +43,7 @@
         opts: Object.assign({}, DEFAULTS, readLS(LS_OPTS, {})),
         plates: (() => { const p = readLS(LS_PLATES, null); return Array.isArray(p) ? new Set(p) : null; })(),
         selected: new Set(), collapsed: new Set(), order: [], lastIdx: -1,
-        pickerQuery: '', detailQuery: '', shiftDown: false, report: null, focus: null, savedAt: null
+        pickerQuery: '', detailQuery: '', shiftDown: false, report: null, rpOff: new Set(), focus: null, savedAt: null
     };
     // Eski sekme adlarını taşı
     st.opts.tab = { ozet: 'fabrika', pivot: 'aylik', detay: 'plaka' }[st.opts.tab] || st.opts.tab;
@@ -254,9 +254,16 @@
     const plateOk = r => !st.plates || st.plates.has(r.arac_id);
     const scopeRows = includePrev => baseRows(includePrev).filter(plateOk);
     const counted = () => scopeRows(false).filter(r => !r.gizli);
+    // "Bu fabrikanın satırlarını aç" yalnızca Plakalar sekmesini daraltır; ana Fabrika filtresine dokunmaz
+    function endFocus() {
+        if (!st.focus) return;
+        Object.assign(st.opts, { groupBy: st.focus.prevGroup || 'fabrika', editMode: !!st.focus.prevEdit });
+        st.focus = null; st.selected.clear(); st.detailQuery = '';
+    }
     function detailRows() {
         const q = normQ(st.detailQuery);
-        return scopeRows(false).filter(r => (st.opts.showExcluded || !r.gizli) && (!q || normQ(r.plaka).includes(q) || normQ(r.fabrika).includes(q) || normQ(r.sahip).includes(q)));
+        const fid = st.focus && st.focus.id;
+        return scopeRows(false).filter(r => (!fid || r.musteri_id === fid) && (st.opts.showExcluded || !r.gizli) && (!q || normQ(r.plaka).includes(q) || normQ(r.fabrika).includes(q) || normQ(r.sahip).includes(q)));
     }
     function periodText() { if (!st.months.length) return ''; const a = st.months[0], b = st.months[st.months.length - 1]; return a === b ? monthLabel(a) : `${monthLabel(a)} – ${monthLabel(b)}`; }
     function ownersIn(rows) { return ['taseron', 'ozmal'].concat(rows.some(r => r.owner === 'diger' && !r.gizli) ? ['diger'] : []); }
@@ -468,8 +475,7 @@
         st.order = [];
         const sortTh = (col, label, cls) => `<th class="${cls || ''} dg-sortable ${o.sortCol === col ? 'is-sorted' : ''}" data-dg-sort="${col}">${label}${o.sortCol === col ? (o.sortDir === 'asc' ? ' ▲' : ' ▼') : ''}</th>`;
         const fabSel = $('dagitim-fabrika');
-        const fabId = fabSel ? fabSel.value : '';
-        if (st.focus && st.focus.id !== fabId) st.focus = null;
+        const fabId = st.focus ? st.focus.id : (fabSel ? fabSel.value : '');
         const fabName = fabId && st.raw.customers[fabId] ? st.raw.customers[fabId].ad : '';
         const showFab = o.groupBy !== 'fabrika' && !fabId;
         const sum = rs => { const t = { tek: 0, vardiya: 0, tutar: 0, ktek: 0, kvar: 0, plaka: new Set() }; rs.forEach(r => { if (r.gizli) return; t.tek += r.tek_top; t.vardiya += r.vardiya_top; t.tutar += r.tutar; t.ktek += r.kaynak_tek; t.kvar += r.kaynak_vardiya; t.plaka.add(r.arac_id); }); return t; };
@@ -689,8 +695,28 @@ ${edit && st.selected.size ? bulkBar() : ''}
     }
     function reportOpts() { return Object.assign({}, REPORT_DEFAULTS, readLS(LS_REPORT, {})); }
     // Rapor verisi: önizleme, yazdırma, PDF ve Excel aynı yapıyı kullanır
+    // Rapora girebilecek fabrikalar (ekrandaki filtreye göre) ve rapordan çıkarılanlar
+    function reportFabs() {
+        const map = new Map();
+        scopeRows(false).forEach(r => {
+            if (!map.has(r.musteri_id)) map.set(r.musteri_id, { id: r.musteri_id, ad: r.fabrika, tek: 0, vardiya: 0 });
+            if (!r.gizli) { const x = map.get(r.musteri_id); x.tek += r.tek_top; x.vardiya += r.vardiya_top; }
+        });
+        return Array.from(map.values()).sort((a, b) => trCmp(a.ad, b.ad));
+    }
+    function reportScope() {
+        const fabs = reportFabs(), on = fabs.filter(x => !st.rpOff.has(x.id));
+        const fabSel = $('dagitim-fabrika');
+        const allFabs = !(fabSel && fabSel.value) && on.length === fabs.length;
+        let fab = allFabs ? 'Tüm fabrikalar' : (on.length ? on.map(x => x.ad).join(', ') : 'Fabrika seçilmedi');
+        if (!allFabs && on.length > 8) fab = `${on.length} fabrika: ` + on.map(x => x.ad).join(', ');
+        const extra = [];
+        if (st.opts.owner) extra.push(L[st.opts.owner] + ' araçlar');
+        if (st.plates) { const g = currentGroup(); extra.push(g ? 'Grup: ' + g.ad : `${pickerPlates().filter(p => st.plates.has(p.id)).length} seçili plaka`); }
+        return { fab, araclar: extra.join(' · '), count: on.length, total: fabs.length };
+    }
     function reportModel(p) {
-        const rows = scopeRows(false);
+        const rows = scopeRows(false).filter(r => !st.rpOff.has(r.musteri_id));
         const t = core.totals(rows);
         const present = ownersIn(rows);
         const owners = present.filter(ow => ow === 'diger' || p[ow]);
@@ -737,7 +763,7 @@ ${edit && st.selected.size ? bulkBar() : ''}
         const plateMetrics = m.metrics.filter(([k]) => k !== 'toplam');
         const plateList = (list, ow) => {
             const s = sumPlates(list);
-            return `<div class="col"><div class="colhead">${L[ow]} <span>${list.length} araç</span></div>
+            return `<div class="col"><div class="colhead own-${ow}">${L[ow]} <span>${list.length} araç</span></div>
 ${list.length ? `<table class="pl"><thead><tr><th class="l">Plaka</th>${plateMetrics.map(([, lbl]) => `<th>${lbl}</th>`).join('')}</tr></thead>
 <tbody>${list.map(x => `<tr><td class="l"><b>${esc(x.plaka)}</b>${x.sahip && ow !== 'ozmal' ? `<span class="firm">${esc(x.sahip)}</span>` : ''}</td>${plateMetrics.map(([k]) => `<td>${v(k, x[k])}</td>`).join('')}</tr>`).join('')}</tbody>
 <tfoot><tr><td class="l">Toplam</td>${plateMetrics.map(([k]) => `<td>${v(k, s[k])}</td>`).join('')}</tr></tfoot></table>` : '<p class="none">Araç yok</p>'}</div>`;
@@ -750,49 +776,69 @@ ${list.length ? `<table class="pl"><thead><tr><th class="l">Plaka</th>${plateMet
         const pageW = p.orient === 'landscape' ? '297mm' : '210mm';
         const kdvOn = m.metrics.some(([k]) => k === 'tutar');
         const css = `
-@page{size:A4 ${p.orient};margin:12mm}
+@page{size:A4 ${p.orient};margin:11mm}
 *{box-sizing:border-box}
 html,body{margin:0;background:#fff}
-body{font-family:Inter,-apple-system,"Segoe UI",Arial,sans-serif;color:#111827;font-size:${fs}px;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.sheet{padding:0}
-h1{font-size:1.6em;margin:0 0 2px}
-h2{font-size:1.15em;margin:1.4em 0 .5em;padding-bottom:4px;border-bottom:2px solid #111827}
-h2 small{font-weight:400;color:#6b7280;font-size:.8em}
-h3{font-size:1.05em;margin:1em 0 .4em}
-.meta{color:#374151;margin:2px 0 12px}
-.meta span{margin-right:14px}
-.kpis{display:flex;gap:8px;margin:8px 0 4px}
-.kpi{flex:1;border:1px solid #d1d5db;border-radius:6px;padding:8px 10px}
-.kpi small{display:block;color:#6b7280;font-size:.8em;text-transform:uppercase;letter-spacing:.04em}
-.kpi b{display:block;font-size:1.6em;line-height:1.2}
-.kpi span{display:block;color:#4b5563;font-size:.85em}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{padding:.42em .6em;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap}
-th{background:#f3f4f6;font-size:.82em;text-transform:uppercase;letter-spacing:.03em;color:#374151;font-weight:700}
+body{font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#0f172a;font-size:${fs}px;line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:12px;margin-bottom:14px;border-bottom:3px solid #0f172a}
+.top h1{font-size:1.75em;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.01em}
+.brand{font-weight:800;color:#ff6b4a;font-size:1.15em;white-space:nowrap}
+.meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:6px;color:#334155}
+.meta b{color:#0f172a;font-weight:700}
+.meta i{font-style:normal;color:#64748b;margin-right:4px}
+h2{display:flex;align-items:baseline;gap:8px;font-size:1.12em;font-weight:800;margin:1.5em 0 .55em}
+h2 .n{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:50%;background:#0f172a;color:#fff;font-size:.8em}
+h2 small{font-weight:400;color:#64748b;font-size:.8em}
+h3{font-size:1em;font-weight:800;margin:1em 0 .4em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:10px;margin:4px 0}
+.kpi{background:#f1f5f9;border-radius:10px;padding:10px 12px}
+.kpi small{display:block;color:#475569;font-size:.85em;font-weight:600}
+.kpi b{display:block;font-size:1.8em;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+.kpi span{display:block;color:#475569;font-size:.85em}
+table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+th,td{padding:.45em .65em;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap}
+thead th{background:#f1f5f9;color:#475569;font-size:.85em;font-weight:700;border-bottom:none}
+thead tr:first-child th:first-child{border-top-left-radius:8px}
+thead tr:first-child th:last-child{border-top-right-radius:8px}
+thead tr+tr th{background:#f8fafc}
 .l{text-align:left}.c{text-align:center}
-.grp{border-left:1px solid #9ca3af}
-td.tot{background:#f9fafb;font-weight:700}
-th.tot{background:#e5e7eb}
+.grp{border-left:1px solid #e2e8f0}
+thead th.grp{border-left:2px solid #fff}
+td.tot{font-weight:800}
+th.tot{background:#e2e8f0;color:#0f172a}
+tbody td.l{font-weight:600}
 tfoot{display:table-row-group}thead{display:table-header-group}
-tfoot td{font-weight:800;border-top:2px solid #111827;border-bottom:none;background:#f3f4f6}
+tfoot td{font-weight:800;background:#0f172a;color:#fff;border:none}
+tfoot td.grp{border-left:1px solid #334155}
+tfoot td:first-child{border-bottom-left-radius:8px}
+tfoot td:last-child{border-bottom-right-radius:8px}
 tr{break-inside:avoid}
-.fab{margin-top:1.2em;break-inside:avoid-page}
+.fab{margin-top:1.1em;break-inside:avoid-page}
 .fab.brk{break-before:page}
-.fabhead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #111827;padding-bottom:3px;margin-bottom:6px}
-.fabhead h3{margin:0}
-.fabhead div{color:#374151}
+.fabhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.fabhead h3{margin:0;font-size:1.1em}
+.fabhead div{color:#475569}
+.fabhead div b{color:#0f172a}
 .cols{display:flex;gap:12px;align-items:flex-start}
-.col{flex:1;min-width:0}
-.colhead{font-weight:800;font-size:.9em;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
-.colhead span{font-weight:500;color:#6b7280;text-transform:none;letter-spacing:0}
-.pl th,.pl td{padding:.3em .5em}
-.firm{display:block;font-size:.78em;color:#6b7280;font-weight:400}
-.none{color:#9ca3af;font-style:italic;margin:4px 0}
-.note{margin-top:1.2em;padding:8px 10px;border:1px solid #e5e7eb;border-radius:6px;white-space:pre-wrap}
-.foot{margin-top:1.2em;color:#6b7280;font-size:.8em;border-top:1px solid #e5e7eb;padding-top:6px}
-@media screen{html{background:#d1d5db}body{background:#d1d5db;padding:16px 0}.sheet{width:${pageW};min-height:${p.orient === 'landscape' ? '210mm' : '297mm'};margin:0 auto;background:#fff;padding:12mm;box-shadow:0 4px 18px rgba(0,0,0,.18)}}
+.col{flex:1;min-width:0;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}
+.colhead{font-weight:800;padding:6px 10px;border-left:4px solid #94a3b8;display:flex;justify-content:space-between}
+.colhead.own-taseron{border-left-color:#8b5cf6}.colhead.own-ozmal{border-left-color:#10b981}
+.colhead span{font-weight:500;color:#64748b}
+.pl thead th{border-radius:0!important}
+.pl th,.pl td{padding:.32em .6em}
+.pl tbody tr:last-child td{border-bottom:none}
+.pl tfoot td{background:#f1f5f9;color:#0f172a;border-radius:0!important;border-top:1px solid #e2e8f0}
+.firm{display:block;font-size:.8em;color:#64748b;font-weight:400}
+.none{color:#94a3b8;font-style:italic;margin:6px 10px}
+.note{margin-top:1.2em;padding:10px 12px;background:#f8fafc;border-left:3px solid #ff6b4a;border-radius:6px;white-space:pre-wrap}
+.foot{margin-top:1.4em;color:#94a3b8;font-size:.8em;display:flex;justify-content:space-between}
+@media screen{html{background:#e2e8f0}body{background:#e2e8f0;padding:20px 0}.sheet{width:${pageW};min-height:${p.orient === 'landscape' ? '210mm' : '297mm'};margin:0 auto;background:#fff;padding:12mm;border-radius:6px;box-shadow:0 10px 30px rgba(15,23,42,.15)}}
 `;
-        const header = B && B.getPrintHeader ? B.getPrintHeader({ title: p.title || REPORT_DEFAULTS.title, subtitle: periodText() }) : `<h1>${esc(p.title || REPORT_DEFAULTS.title)}</h1>`;
+        const sc = reportScope();
+        const co = B && B.currentCompany;
+        const header = `<div class="top"><div><h1>${esc(p.title || REPORT_DEFAULTS.title)}</h1>
+<div class="meta"><span><i>Dönem</i><b>${esc(periodText())}</b></span><span><i>Fabrikalar</i><b>${esc(sc.fab)}</b></span>${sc.araclar ? `<span><i>Araçlar</i><b>${esc(sc.araclar)}</b></span>` : ''}</div></div>
+${co ? `<div class="brand">${esc(co.shortName || co.name || '')}</div>` : ''}</div>`;
         const sumOwner = k => m.owners.filter(ow => ow !== 'diger').map(ow => `${L[ow]} ${v(k, m.t.owner[ow][k])}`).join(' · ');
         const kpis = `<div class="kpis">
   <div class="kpi"><small>Toplam tek</small><b>${v('tek', m.t.tek)}</b><span>${sumOwner('tek')}</span></div>
@@ -800,23 +846,24 @@ tr{break-inside:avoid}
   <div class="kpi"><small>Tek + vardiya</small><b>${v('tek', m.t.tek + m.t.vardiya)}</b><span>${m.t.fabrika.size} fabrika · ${m.t.plaka.size} araç</span></div>
   ${kdvOn ? `<div class="kpi"><small>Tutar</small><b>${v('tutar', m.t.tutar)}</b><span>KDV dahil ${v('tutar', m.t.tutar * (1 + (Number(st.opts.kdv) || 0) / 100))}</span></div>` : ''}
 </div>`;
-        let n = 0; const num = () => ++n + '. ';
+        let n = 0; const num = () => `<span class="n">${++n}</span>`;
         const body = `${header}
-<div class="meta"><span><b>Dönem:</b> ${esc(periodText())}</span><span><b>Kapsam:</b> ${esc(filterSummary())}</span><span><b>Kaynak:</b> ${st.opts.source === 'puantaj' ? 'Fabrika puantajı' : 'Hakediş (elle düzeltmeler dahil)'}</span></div>
 ${p.kpis ? kpis : ''}
+${!m.rows.length ? '<p class="none">Rapora dahil fabrika yok.</p>' : ''}
 ${p.fabTable ? `<h2>${num()}Fabrika dağılımı</h2>${m.sections.map(fabTable).join('') || '<p class="none">Kayıt yok</p>'}` : ''}
 ${p.monthly && m.pivot ? monthly().replace('<h2>', `<h2>${num()}`) : ''}
 ${p.plates && m.plates.length ? `<h2 ${p.pageBreak ? 'style="break-before:page"' : ''}>${num()}Fabrika bazında araçlar</h2>${fabBlocks}` : ''}
 ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
-<div class="foot">Hazırlanma: ${esc(new Date().toLocaleString('tr-TR'))}</div>`;
+<div class="foot"><span>Hazırlanma: ${esc(new Date().toLocaleString('tr-TR'))}</span><span>${co ? esc(co.name || co.shortName || '') : ''}</span></div>`;
         return `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>${esc(p.title || 'Rapor')} — ${esc(periodText())}</title>
-<style>${B && B.getPrintStyles ? B.getPrintStyles() : ''}${css}</style></head><body><div class="sheet">${body}</div></body></html>`;
+<style>${css}</style></head><body><div class="sheet">${body}</div></body></html>`;
     }
 
     function openReport() {
         if (!st.months.length) return;
         const p = reportOpts();
         st.report = p;
+        st.rpOff = new Set();
         const old = $('dg-report'); if (old) old.remove();
         const multi = st.months.length > 1;
         const chk = (k, label, extra) => `<label class="dg-check"><input type="checkbox" data-dg-rp="${k}" ${p[k] ? 'checked' : ''}> ${label}${extra ? ` <small>${extra}</small>` : ''}</label>`;
@@ -824,7 +871,7 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
         doc.body.insertAdjacentHTML('beforeend', `
 <div id="dg-report" class="dg-report dagitim-panel" role="dialog" aria-modal="true" aria-label="Rapor hazırla">
   <div class="dg-report-bar">
-    <div><h3>Rapor hazırla</h3><span>${esc(periodText())} · ${esc(filterSummary())}</span></div>
+    <div><h3>Rapor hazırla</h3><span id="dg-rp-sub"></span></div>
     <div class="dg-report-actions">
       <button type="button" class="dg-btn" data-dg-act="rp-excel">Excel indir</button>
       <button type="button" class="dg-btn" data-dg-act="rp-pdf">PDF indir</button>
@@ -835,6 +882,10 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
   <div class="dg-report-body">
     <form class="dg-report-side" onsubmit="return false">
       <fieldset><legend>Başlık</legend><input type="text" data-dg-rp-text="title" value="${esc(p.title)}"></fieldset>
+      <fieldset><legend>Fabrikalar <span id="dg-rp-fab-count"></span></legend>
+        <div class="dg-rp-quick"><button type="button" data-dg-rp-fabs="all">Hepsi</button><button type="button" data-dg-rp-fabs="none">Hiçbiri</button></div>
+        <div class="dg-rp-fabs" id="dg-rp-fabs"></div>
+      </fieldset>
       <fieldset><legend>Raporda neler olsun?</legend>
         ${chk('kpis', 'Özet kutuları')}
         ${chk('fabTable', 'Fabrika dağılım tablosu')}
@@ -872,11 +923,26 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
     function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(renderReportPreview, 250); }
     function renderReportPreview() {
         const f = $('dg-report-frame'); if (!f || !st.report) return;
+        renderReportFabs();
         f.srcdoc = reportHtml(st.report, true);
+    }
+    function renderReportFabs() {
+        const box = $('dg-rp-fabs'); if (!box) return;
+        const fabs = reportFabs();
+        st.rpOff.forEach(id => { if (!fabs.some(x => x.id === id)) st.rpOff.delete(id); });
+        const on = fabs.filter(x => !st.rpOff.has(x.id)).length;
+        box.innerHTML = fabs.length ? fabs.map(x => `<label class="dg-rp-fab ${st.rpOff.has(x.id) ? 'is-off' : ''}"><input type="checkbox" data-dg-rp-fab="${esc(x.id)}" ${st.rpOff.has(x.id) ? '' : 'checked'}><span>${esc(x.ad)}</span><small>${fmt(x.tek)} tek · ${fmt(x.vardiya)} vardiya</small></label>`).join('') : '<p class="dg-none">Bu filtrelerde fabrika yok</p>';
+        const c = $('dg-rp-fab-count'); if (c) c.textContent = `${on} / ${fabs.length}`;
+        const sc = reportScope();
+        const sub = $('dg-rp-sub'); if (sub) sub.textContent = `${periodText()} · ${sc.fab}${sc.araclar ? ' · ' + sc.araclar : ''}`;
     }
     function closeReport() { const r = $('dg-report'); if (r) r.remove(); st.report = null; doc.body.classList.remove('dg-report-open'); }
     function onReportClick(e) {
         const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.dgRpFabs) {
+            st.rpOff = b.dataset.dgRpFabs === 'none' ? new Set(reportFabs().map(x => x.id)) : new Set();
+            return renderReportPreview();
+        }
         if (b.dataset.dgRpSeg) {
             st.report[b.dataset.dgRpSeg] = b.dataset.v;
             b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b));
@@ -884,6 +950,11 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
         }
         switch (b.dataset.dgAct) {
             case 'rp-close': return closeReport();
+            case 'rp-print': case 'rp-pdf': case 'rp-excel':
+                if (!reportFabs().some(x => !st.rpOff.has(x.id))) { notify('Rapora en az bir fabrika ekleyin.', true); return undefined; }
+                break;
+        }
+        switch (b.dataset.dgAct) {
             case 'rp-print': return printHtml(reportHtml(st.report));
             case 'rp-pdf': return exportPdf(st.report);
             case 'rp-excel': return exportExcel(st.report);
@@ -892,6 +963,8 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
         return undefined;
     }
     function onReportChange(e) {
+        const fid = e.target.dataset.dgRpFab;
+        if (fid) { e.target.checked ? st.rpOff.delete(fid) : st.rpOff.add(fid); renderReportPreview(); return; }
         const k = e.target.dataset.dgRp;
         if (!k) return;
         st.report[k] = e.target.checked;
@@ -926,7 +999,7 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
         const pageHeader = () => {
             setF();
             pdf.setFontSize(13); pdf.setTextColor(17, 24, 39); pdf.text(String(p.title || REPORT_DEFAULTS.title), SIDE, 22);
-            pdf.setFontSize(8.5); pdf.setTextColor(90, 98, 110); pdf.text(`${periodText()} · ${filterSummary()}`, SIDE, 34);
+            pdf.setFontSize(8.5); pdf.setTextColor(90, 98, 110); { const sc = reportScope(); pdf.text(pdf.splitTextToSize(`Dönem: ${periodText()}    Fabrikalar: ${sc.fab}${sc.araclar ? '    Araçlar: ' + sc.araclar : ''}`, W - SIDE * 2 - 60)[0], SIDE, 34); }
             const co = win.CompanyBranding && win.CompanyBranding.currentCompany;
             if (co) { pdf.setFontSize(11); pdf.setTextColor(255, 107, 74); pdf.text(co.shortName || co.name || '', W - SIDE, 22, { align: 'right' }); }
             pdf.setDrawColor(17, 24, 39); pdf.setLineWidth(0.8); pdf.line(SIDE, 39, W - SIDE, 39);
@@ -936,9 +1009,9 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
         const heading = (txt, size) => { ensure(40); setF(); pdf.setFontSize(size || 11); pdf.setTextColor(17, 24, 39); pdf.text(txt, SIDE, y + 8); y += (size || 11) + 8; };
         const base = {
             margin: { top: TOP + 4, left: SIDE, right: SIDE, bottom: BOTTOM }, theme: 'grid',
-            styles: { font: font || 'helvetica', fontStyle: 'normal', fontSize: fs, cellPadding: { top: 3, bottom: 3, left: 4, right: 4 }, lineColor: [222, 226, 230], lineWidth: 0.5, textColor: [17, 24, 39], halign: 'right', valign: 'middle', overflow: 'linebreak' },
-            headStyles: { fillColor: [243, 244, 246], textColor: [55, 65, 81], fontStyle: 'normal', halign: 'center', valign: 'middle', fontSize: fs - 0.5 },
-            footStyles: { fillColor: [226, 230, 234], textColor: [17, 24, 39], fontStyle: 'normal' },
+            styles: { font: font || 'helvetica', fontStyle: 'normal', fontSize: fs, cellPadding: { top: 3, bottom: 3, left: 4, right: 4 }, lineColor: [226, 232, 240], lineWidth: 0.5, textColor: [17, 24, 39], halign: 'right', valign: 'middle', overflow: 'linebreak' },
+            headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: 'normal', halign: 'center', valign: 'middle', fontSize: fs - 0.5 },
+            footStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'normal' },
             columnStyles: { 0: { halign: 'left' } },
             didDrawPage: pageHeader,
             showFoot: 'lastPage'
@@ -1010,7 +1083,7 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
         const X = win.XLSX, wb = X.utils.book_new();
         const m = reportModel(p);
         const sheet = (aoa, name) => {
-            const full = [[`${p.title || REPORT_DEFAULTS.title} — ${periodText()}`], [filterSummary()], []].concat(aoa);
+            const sc = reportScope(); const full = [[p.title || REPORT_DEFAULTS.title], [`Dönem: ${periodText()}`], [`Fabrikalar: ${sc.fab}${sc.araclar ? '   Araçlar: ' + sc.araclar : ''}`], []].concat(aoa);
             const ws = X.utils.aoa_to_sheet(full);
             ws['!cols'] = (aoa[0] || []).map((h, i) => ({ wch: Math.min(40, Math.max(9, ...aoa.slice(0, 400).map(r => String(r[i] == null ? '' : r[i]).length + 2))) }));
             X.utils.book_append_sheet(wb, ws, name);
@@ -1072,7 +1145,7 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
         const d = b.dataset;
         if (d.dgOwner !== undefined) { st.opts.owner = d.dgOwner; saveOpts(); return render(); }
         if (d.dgSource) { st.opts.source = d.dgSource; saveOpts(); return recompute(); }
-        if (d.dgTab) { st.opts.tab = d.dgTab; saveOpts(); return render(); }
+        if (d.dgTab) { endFocus(); st.opts.tab = d.dgTab; saveOpts(); return render(); }
         if (d.dgSort) {
             const o = st.opts;
             if (o.sortCol === d.dgSort) { if (o.sortDir === 'asc') o.sortDir = 'desc'; else { o.sortCol = ''; o.sortDir = 'asc'; } }
@@ -1103,16 +1176,10 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
             const g = $('dagitim-grup'); if (g) g.value = '';
             savePlates(); return render();
         }
-        if (d.dgAct === 'focus-back') {
-            const f = st.focus || {};
-            const sel = $('dagitim-fabrika'); if (sel) sel.value = f.prevFab || '';
-            Object.assign(st.opts, { tab: 'fabrika', groupBy: f.prevGroup || 'fabrika', editMode: !!f.prevEdit });
-            st.focus = null; st.selected.clear(); saveOpts(); return render();
-        }
+        if (d.dgAct === 'focus-back') { endFocus(); st.opts.tab = 'fabrika'; saveOpts(); return render(); }
         if (d.dgGoto) {
-            const sel = $('dagitim-fabrika');
-            st.focus = { id: d.dgGoto, prevFab: sel.value, prevGroup: st.opts.groupBy, prevEdit: !!st.opts.editMode };
-            sel.value = d.dgGoto; st.detailQuery = ''; st.selected.clear();
+            if (!st.focus) st.focus = { prevGroup: st.opts.groupBy, prevEdit: !!st.opts.editMode };
+            st.focus.id = d.dgGoto; st.detailQuery = ''; st.selected.clear();
             Object.assign(st.opts, { tab: 'plaka', groupBy: 'mulkiyet', editMode: true }); saveOpts(); render();
             const top = $('dg-where'); if (top && top.scrollIntoView) top.scrollIntoView({ block: 'start', behavior: 'smooth' });
             return undefined;
@@ -1178,7 +1245,7 @@ ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
         switch (t.id) {
             case 'dagitim-from': case 'dagitim-to': return load();
             case 'dagitim-preset': { const v = t.value; t.value = ''; return v ? setPreset(v) : undefined; }
-            case 'dagitim-fabrika': return render();
+            case 'dagitim-fabrika': endFocus(); saveOpts(); return render();
             case 'dagitim-puantaj': st.opts.puantaj = t.value; saveOpts(); return render();
             case 'dagitim-only-edited': st.opts.onlyEdited = t.checked; saveOpts(); return render();
             case 'dagitim-show-excluded': st.opts.showExcluded = t.checked; saveOpts(); return render();
