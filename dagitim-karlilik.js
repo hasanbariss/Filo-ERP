@@ -105,19 +105,128 @@
         ['taseron', 'ozmal', 'diger'].forEach(o => { const s = t[o]; s.kar = s.gelir - s.maliyet; s.marj = s.gelir > 0 ? (s.kar / s.gelir) * 100 : 0; });
         return t;
     }
-    const core = { KALEMLER, KALEM_LABEL, priceResolver, salePrice, taseronPrice, compute, sum, unitsOf, noPayKey };
+    // Rapor modeli (yazdır / PDF / Excel aynı yapıyı kullanır).
+    // rows: rapora giren satırlar (seçili aylar, ekrandaki filtreler); prevRows: karşılaştırma için önceki ay satırları.
+    const OWNER_ORDER = ['taseron', 'ozmal', 'diger'];
+    function kaynakText(set) {
+        if (!set || !set.size) return '';
+        if (set.has('tahmini')) return set.size > 1 ? 'Kısmen tahmini' : 'Tahmini';
+        if (set.has('taslak')) return set.size > 1 ? 'Fatura + taslak' : 'Taslak fatura';
+        return 'Fatura';
+    }
+    function report({ rows, res, months, prevRows }) {
+        const live = (rows || []).filter(r => !r.gizli && res.get(r.key));
+        const T = sum(live, res);
+        const byFab = new Map();
+        live.forEach(r => { if (!byFab.has(r.musteri_id)) byFab.set(r.musteri_id, { id: r.musteri_id, ad: r.fabrika, rows: [] }); byFab.get(r.musteri_id).rows.push(r); });
+        const fabs = Array.from(byFab.values()).map(f => {
+            const t = sum(f.rows, res);
+            const cars = new Map();
+            f.rows.forEach(r => {
+                const x = res.get(r.key);
+                if (!cars.has(r.arac_id)) cars.set(r.arac_id, { id: r.arac_id, plaka: r.plaka || '', owner: r.owner, sahip: r.sahip || '', q: zeroQty(), gelir: 0, gider: 0, n: 0, nopay: 0, eksik: new Set() });
+                const c = cars.get(r.arac_id);
+                KALEMLER.forEach(k => { c.q[k] += qtyOf(r, k); });
+                c.gelir += x.gelir; c.gider += r.owner === 'taseron' ? x.tasMaliyet : x.yakit; c.n += 1;
+                if (x.odemeYok) c.nopay += 1;
+                x.eksikSatis.concat(x.eksikTas).forEach(k => c.eksik.add(k));
+            });
+            const list = Array.from(cars.values()).map(c => Object.assign(c, {
+                kar: c.gelir - c.gider, marj: c.gelir > 0 ? ((c.gelir - c.gider) / c.gelir) * 100 : 0,
+                giderTuru: c.owner === 'taseron' ? (c.nopay && c.nopay === c.n ? 'Ödeme yok' : 'Taşeron ödemesi') : 'Yakıt',
+                odemeYok: c.nopay ? (c.nopay === c.n ? 'Evet' : 'Kısmen') : ''
+            })).sort((a, b) => OWNER_ORDER.indexOf(a.owner) - OWNER_ORDER.indexOf(b.owner) || b.kar - a.kar || String(a.plaka).localeCompare(String(b.plaka), 'tr'));
+            return { id: f.id, ad: f.ad, t, kaynak: kaynakText(t.kaynak), cars: list };
+        }).sort((a, b) => b.t.gelir - a.t.gelir || String(a.ad).localeCompare(String(b.ad), 'tr'));
+        const monthly = (months || []).map(m => ({ donem: m, t: sum(live.filter(r => r.donem === m), res) })).filter(x => x.t.arac.size);
+        let cmp = null;
+        if (months && months.length && prevRows) {
+            const last = months[months.length - 1];
+            const prev = (function (ym) { const [y, mo] = ym.split('-').map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`; }(last));
+            const all = live.concat((prevRows || []).filter(r => !r.gizli && res.get(r.key)));
+            const cur = all.filter(r => r.donem === last), old = all.filter(r => r.donem === prev);
+            const ids = new Map(); cur.concat(old).forEach(r => ids.set(r.musteri_id, r.fabrika));
+            cmp = { last, prev, C: sum(cur, res), O: sum(old, res),
+                fabs: Array.from(ids.entries()).map(([id, ad]) => ({ id, ad, c: sum(cur.filter(r => r.musteri_id === id), res), o: sum(old.filter(r => r.musteri_id === id), res) }))
+                    .sort((a, b) => String(a.ad).localeCompare(String(b.ad), 'tr')) };
+        }
+        const warnings = fabs.filter(f => f.t.eksikSatis.size || f.t.eksikTas.size)
+            .map(f => ({ fabrika: f.ad, satis: Array.from(f.t.eksikSatis), tas: Array.from(f.t.eksikTas) }));
+        return { T, kaynak: kaynakText(T.kaynak), fabs, monthly, cmp, warnings };
+    }
+    const pctChange = (cur, old) => (old ? ((cur - old) / Math.abs(old)) * 100 : null);
+    const core = { KALEMLER, KALEM_LABEL, priceResolver, salePrice, taseronPrice, compute, sum, unitsOf, noPayKey, report, kaynakText, pctChange };
 
     // =================== Ekran ===================
     function mount(win) {
         const UI = win.DagitimAnaliziUI;
         if (!UI || !UI.registerTab || typeof document === 'undefined') return;
         const doc = document;
-        const S = { fuel: new Map(), noPay: new Set(), noPayOk: true, view: 'genel', open: new Set(), api: null, token: 0, busy: false };
+        const S = { fuel: new Map(), noPay: new Set(), noPayOk: true, view: 'genel', open: new Set(), api: null, token: 0, busy: false, exportOpen: false, exporting: false, rp: loadRp() };
         const pctTxt = v => (v == null ? '' : (Math.round(Math.abs(v) * 10) / 10).toLocaleString('tr-TR'));
         // İşaretli yüzde: "%12,5" ya da "−%12,5"
         const pctS = v => (v == null ? '' : (v < 0 ? '−%' : '%') + pctTxt(v));
         // İşaretli tutar: "−₺1.250,00"
         const moneyS = (api, v) => (v < 0 ? '−' + api.money(-v) : api.money(v));
+
+        function loadRp() {
+            const d = { aylik: true, karsi: true, araclar: true, orient: 'portrait' };
+            try { return Object.assign(d, JSON.parse(win.localStorage.getItem('dagitim.karlilik.rapor') || '{}')); } catch (e) { return d; }
+        }
+        function saveRp() { try { win.localStorage.setItem('dagitim.karlilik.rapor', JSON.stringify(S.rp)); } catch (e) { /* yoksay */ } }
+        // ---------- Rapor (Yazdır / PDF / Excel) ----------
+        function reportData(api) {
+            const months = api.months();
+            const res = calc(api);
+            const all = scoped(api, true);
+            const rows = all.filter(r => r.donem >= months[0]);
+            const prevRows = all.filter(r => r.donem < months[0]);
+            const model = report({ rows, res, months, prevRows });
+            const fabSel = api.selectedFabrika(), cust = api.customers() || {};
+            const owner = (api.opts() || {}).owner;
+            const co = win.CompanyBranding && win.CompanyBranding.currentCompany;
+            const meta = {
+                title: 'Kârlılık Raporu', period: api.periodText(), from: months[0], to: months[months.length - 1],
+                fabrikalar: fabSel ? ((cust[fabSel] || {}).ad || 'Seçili fabrika') : `Tümü (${model.fabs.length})`,
+                araclar: `${owner ? api.L[owner] + ' · ' : ''}${model.T.arac.size} araç`,
+                company: co ? (co.shortName || co.name || '') : '',
+                monthLabel: api.monthLabel, monthShort: api.monthShort
+            };
+            return { model, meta };
+        }
+        async function runReport(api, kind) {
+            const R = win.DagitimKarlilikRapor;
+            if (!R) { api.notify('Rapor modülü yüklenemedi. Sayfayı yenileyin.', true); return; }
+            if (S.exporting) return;
+            const { model, meta } = reportData(api);
+            if (!model.fabs.length) { api.notify('Rapora girecek kayıt yok.', true); return; }
+            S.exporting = true; api.render();
+            try {
+                if (kind === 'print') api.printHtml(R.html(model, meta, S.rp));
+                else if (kind === 'pdf') await R.pdf(model, meta, S.rp);
+                else await R.excel(model, meta, S.rp);
+            } catch (e) { console.error(e); api.notify((kind === 'excel' ? 'Excel' : 'PDF') + ' hazırlanamadı: ' + (e.message || e), true); }
+            finally { S.exporting = false; api.render(); }
+        }
+        function exportPanel(api) {
+            const multi = api.months().length > 1;
+            const ck = (k, label, dis, hint) => `<label class="kr-ck${dis ? ' is-off' : ''}"><input type="checkbox" data-kr-rp="${k}" ${S.rp[k] && !dis ? 'checked' : ''} ${dis ? 'disabled' : ''}>${label}${hint ? `<small>${hint}</small>` : ''}</label>`;
+            return `<div class="kr-export">
+  <div class="kr-export-opts"><b>Rapora ekle</b>
+    <label class="kr-ck is-off"><input type="checkbox" checked disabled>Özet ve fabrika tablosu</label>
+    ${ck('aylik', 'Ay ay kârlılık', !multi, multi ? '' : '(birden fazla ay seçince)')}
+    ${ck('karsi', 'Önceki ayla karşılaştırma')}
+    ${ck('araclar', 'Araç listesi')}
+  </div>
+  <div class="kr-export-go">
+    <div class="dg-seg kr-orient"><button type="button" data-kr-orient="portrait" class="${S.rp.orient !== 'landscape' ? 'is-active' : ''}">Dikey</button><button type="button" data-kr-orient="landscape" class="${S.rp.orient === 'landscape' ? 'is-active' : ''}">Yatay</button></div>
+    <button type="button" class="dg-btn" data-kr-run="print" ${S.exporting ? 'disabled' : ''}>Yazdır</button>
+    <button type="button" class="dg-btn" data-kr-run="pdf" ${S.exporting ? 'disabled' : ''}>PDF indir</button>
+    <button type="button" class="dg-btn is-primary" data-kr-run="excel" ${S.exporting ? 'disabled' : ''}>Excel indir</button>
+  </div>
+  <p class="dg-muted">Rapor ekrandaki dönem, fabrika ve araç seçimine göre hazırlanır. Excel her zaman tüm sayfaları içerir (özet, aylık, karşılaştırma, araçlar).</p>
+</div>`;
+        }
 
         async function onData(api) {
             S.api = api;
@@ -167,7 +276,8 @@
             if (api.priceListOk && !api.priceListOk()) { el.innerHTML = `<div class="dg-empty is-error">Fiyat tablosu okunamadı. Supabase'de <b>20261212160000_karlilik_fiyatlari.sql</b> dosyasının çalıştırıldığından emin olun.<br><small>${esc(api.priceListErr ? api.priceListErr() : '')}</small></div>`; return; }
             const months = api.months(); if (!months.length) { el.innerHTML = ''; return; }
             const res = calc(api);
-            const nav = `<div class="kr-nav"><div class="dg-seg">${[['genel', 'Kâr özeti'], ['karsi', 'Önceki ayla karşılaştır']].map(([v, l]) => `<button type="button" data-kr-view="${v}" class="${S.view === v ? 'is-active' : ''}">${l}</button>`).join('')}</div></div>`;
+            const nav = `<div class="kr-nav"><div class="dg-seg">${[['genel', 'Kâr özeti'], ['karsi', 'Önceki ayla karşılaştır']].map(([v, l]) => `<button type="button" data-kr-view="${v}" class="${S.view === v ? 'is-active' : ''}">${l}</button>`).join('')}</div>
+  <button type="button" class="dg-btn kr-export-btn${S.exportOpen ? ' is-active' : ''}" data-kr-export aria-expanded="${S.exportOpen}">${S.exporting ? 'Hazırlanıyor…' : 'Rapor al (PDF / Excel)'}</button></div>${S.exportOpen ? exportPanel(api) : ''}`;
             const body = S.view === 'karsi' ? viewKarsi(api, res) : viewGenel(api, res);
             el.innerHTML = nav + body;
         }
@@ -279,12 +389,19 @@ ${warn.length ? `<div class="kr-alert">${warn.length} fabrikada eksik fiyat var;
 
         function mountTab(el, api) {
             el.addEventListener('click', e => {
-                const b = e.target.closest('[data-kr-view], [data-kr-open], [data-kr-nopay], [data-kr-prices]'); if (!b) return;
+                const b = e.target.closest('[data-kr-view], [data-kr-open], [data-kr-nopay], [data-kr-prices], [data-kr-export], [data-kr-run], [data-kr-orient]'); if (!b) return;
+                if (b.dataset.krRun) { runReport(api, b.dataset.krRun); return; }
+                if (b.dataset.krExport !== undefined) { S.exportOpen = !S.exportOpen; render(el, api); return; }
+                if (b.dataset.krOrient) { S.rp.orient = b.dataset.krOrient; saveRp(); render(el, api); return; }
                 if (b.dataset.krPrices) { api.setTab('fiyat'); return; }
                 if (b.dataset.krNopay) { const [m, a] = b.dataset.krNopay.split('|'); toggleNoPay(api, m, a); return; }
                 if (b.dataset.krView) { S.view = b.dataset.krView; }
                 else if (b.dataset.krOpen) { const id = b.dataset.krOpen; S.open.has(id) ? S.open.delete(id) : S.open.add(id); }
                 render(el, api);
+            });
+            el.addEventListener('change', e => {
+                const k = e.target.dataset.krRp; if (!k) return;
+                S.rp[k] = e.target.checked; saveRp();
             });
         }
         UI.registerTab({ id: 'karlilik', label: 'Kârlılık', mount: mountTab, render, onData });

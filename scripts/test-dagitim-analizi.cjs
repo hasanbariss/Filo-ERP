@@ -154,5 +154,32 @@ console.log('hakediş kaynağı OK');
         assert.equal(rx.tasMaliyet, 2 * 50 + 1 * 300);
     }
     // Fatura kalemleri: tüm kalemler satır fiyatından
+    // Rapor modeli: fabrika/araç toplamları, aylık, karşılaştırma ve eksik fiyat
+    {
+        const rr = [
+            { key: 'p1', donem: '2026-11', musteri_id: 'm1', fabrika: 'F1', arac_id: 't1', plaka: '34 A 1', owner: 'taseron', tek_top: 10, tek_fiyat: 100, fiyat_src: { tek: 'fabrika' } },
+            { key: 'c1', donem: '2026-12', musteri_id: 'm1', fabrika: 'F1', arac_id: 't1', plaka: '34 A 1', owner: 'taseron', tek_top: 10, mesai_top: 2, tek_fiyat: 120, mesai_fiyat: 20, fiyat_src: { tek: 'fabrika', mesai: 'hakedis' } },
+            { key: 'c2', donem: '2026-12', musteri_id: 'm1', fabrika: 'F1', arac_id: 'o1', plaka: '34 B 2', owner: 'ozmal', tek_top: 5, tek_fiyat: 120, fiyat_src: { tek: 'fabrika' } },
+            { key: 'c3', donem: '2026-12', musteri_id: 'm2', fabrika: 'F2', arac_id: 't2', plaka: '34 C 3', owner: 'taseron', tek_top: 4, tek_fiyat: 50, fiyat_src: { tek: 'ozel' }, gizli: false }
+        ];
+        const lp = [{ musteri_id: 'm1', gecerli_donem: '2026-01', kalem: 'tek', taseron_fiyat: 80 }, { musteri_id: 'm2', gecerli_donem: '2026-01', kalem: 'tek', taseron_fiyat: 40 }];
+        const res = k.compute({ rows: rr, prices: lp, hakedisPrices: new Map([['c1', { mesai_fiyat: 20 }]]), fuel: new Map([['o1|2026-12', 300]]), noPay: new Set([k.noPayKey('2026-12', 'm2', 't2')]) });
+        const cur = rr.filter(r => r.donem === '2026-12'), prev = rr.filter(r => r.donem === '2026-11');
+        const M = k.report({ rows: cur, res, months: ['2026-12'], prevRows: prev });
+        assert.equal(M.T.gelir, 1200 + 600 + 200); assert.equal(M.T.tasMaliyet, 800 + 40); assert.equal(M.T.yakit, 300); assert.equal(M.T.kar, 2000 - 840 - 300);
+        assert.deepEqual(M.fabs.map(f => f.ad), ['F1', 'F2'], 'fabrikalar gelire göre sıralı');
+        const f1 = M.fabs[0];
+        assert.deepEqual(f1.cars.map(c => c.plaka), ['34 A 1', '34 B 2'], 'önce taşeron, sonra özmal');
+        assert.equal(f1.cars[0].gider, 840); assert.equal(f1.cars[0].kar, 1200 - 840); assert.equal(f1.cars[0].q.mesai, 2); assert.deepEqual(Array.from(f1.cars[0].eksik), ['mesai']);
+        assert.equal(f1.cars[1].giderTuru, 'Yakıt'); assert.equal(f1.cars[1].gider, 300);
+        assert.equal(M.fabs[1].cars[0].odemeYok, 'Evet'); assert.equal(M.fabs[1].cars[0].giderTuru, 'Ödeme yok'); assert.equal(M.fabs[1].cars[0].gider, 0);
+        assert.equal(M.kaynak, 'Tahmini');
+        assert.equal(M.monthly.length, 1);
+        assert.equal(M.cmp.prev, '2026-11'); assert.equal(M.cmp.O.gelir, 1000); assert.equal(M.cmp.C.gelir, 2000, 'karşılaştırmada satırlar iki kez sayılmaz');
+        assert.deepEqual(M.warnings, [{ fabrika: 'F1', satis: ['mesai'], tas: [] }]);
+        const M2 = k.report({ rows: rr, res, months: ['2026-11', '2026-12'], prevRows: [] });
+        assert.deepEqual(M2.monthly.map(m => m.t.gelir), [1000, 2000]); assert.equal(M2.cmp.O.gelir, 1000);
+        assert.equal(k.report({ rows: [], res, months: ['2026-12'], prevRows: null }).cmp, null);
+    }
     console.log('kârlılık OK');
 }

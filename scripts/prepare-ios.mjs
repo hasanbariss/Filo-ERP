@@ -48,6 +48,7 @@ const webFiles = [
   'dagitim-analizi.css',
   'dagitim-fatura.js',
   'dagitim-karlilik.js',
+  'dagitim-karlilik-rapor.js',
   'fiyat-analizi.js',
   'fiyat-analizi.css',
   'fuel-report.js',

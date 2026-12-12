@@ -437,3 +437,14 @@ body.dg-report-open { overflow: hidden; }
 .dg-fp-ptable .dg-fp-amt small { color: var(--dg-muted); font-size: 12px; }
 .dg-fp-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .dg-fp-total { margin: 14px 2px 0; text-align: right; font-size: 15px; }
+
+/* Kârlılık raporu (Yazdır / PDF / Excel) */
+.dagitim-panel .kr-export-btn.is-active { border-color: var(--dg-accent, #f97316); }
+.kr-export { margin: 4px 0 14px; padding: 12px 14px; border: 1px solid var(--dg-line); border-radius: 12px; background: var(--dg-subtle); display: flex; flex-direction: column; gap: 10px; }
+.kr-export-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px; }
+.kr-ck { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.kr-ck.is-off { color: var(--dg-muted); cursor: default; }
+.kr-ck small { color: var(--dg-muted); font-size: 12px; }
+.kr-export-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-orient button { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.kr-export p { margin: 0; font-size: 12px; }
