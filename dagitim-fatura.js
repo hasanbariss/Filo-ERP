@@ -66,6 +66,7 @@
     function onData(api) { S.loading = loadData(api); return S.loading; }
     async function loadData(api) {
         S.api = api;
+        const my = S.token = (S.token || 0) + 1;
         const months = api.months(); if (!months.length) return;
         const first = core.prevMonth(months[0]), last = months[months.length - 1];
         const sb = api.sb();
@@ -73,6 +74,7 @@
             sb.from('dagitim_faturalari').select('*').gte('donem', first).lte('donem', last),
             sb.from('dagitim_fabrika_cari').select('*')
         ]);
+        if (my !== S.token) return; // daha yeni bir yükleme başladı
         if (inv.error || lk.error) { S.ok = false; S.err = (inv.error || lk.error).message; return; }
         S.ok = true;
         S.invoices = new Map(); (inv.data || []).forEach(i => S.invoices.set(ikey(i.musteri_id, i.donem), i));
@@ -161,8 +163,10 @@
     function diffNote(ed) {
         const k = ed.inv.kaynak || {}, s = ed.snap;
         const dt = Math.round(s.tek - (k.tek || 0)), dv = Math.round(s.vardiya - (k.vardiya || 0));
-        if (!ed.inv.id || (!dt && !dv)) return '';
-        const part = [dt ? `${dt > 0 ? '+' : ''}${dt} tek` : '', dv ? `${dv > 0 ? '+' : ''}${dv} vardiya` : ''].filter(Boolean).join(', ');
+        const sg = v => (v > 0 ? '+' : '') + v;
+        const dex = (core.EXTRA_KEYS || []).map(x => [x, Math.round(((s.ek || {})[x] || 0) - ((k.ek || {})[x] || 0))]).filter(([, v]) => v && k.plates && k.ek);
+        if (!ed.inv.id || (!dt && !dv && !dex.length)) return '';
+        const part = [dt ? `${sg(dt)} tek` : '', dv ? `${sg(dv)} vardiya` : ''].concat(dex.map(([x, v]) => `${sg(v)} ${core.EXTRA_LABEL[x]}`)).filter(Boolean).join(', ');
         return `<div class="df-warn">Fatura hazırlandıktan sonra dağıtım değişmiş: <b>${part}</b>. ${ed.inv.durum === 'taslak' ? '<button type="button" class="dg-link" data-df="regen">Kalemleri analizden yeniden oluştur</button>' : 'Faturayı değiştirmek için önce taslağa geri al.'}</div>`;
     }
     function renderEditor() {
@@ -328,6 +332,11 @@
         };
     }
     async function postToCari(update) {
+        const ed = S.ed; if (!ed || S.posting) return;
+        S.posting = true;
+        try { await postToCariOnce(update); } finally { S.posting = false; }
+    }
+    async function postToCariOnce(update) {
         const ed = S.ed; if (!ed) return;
         const { api, inv } = ed;
         if (ed.dirty && !(await persist(inv, true))) return;
@@ -337,11 +346,11 @@
         if (!window.confirm(`${cari ? cari.unvan : 'Seçili cari'} carisine ${api.money(t.tahsil_tutar)} tutarında satış faturası ${update ? 'güncellenecek' : 'yazılacak'}. Onaylıyor musun?`)) return;
         const sb = api.sb(), payload = cariPayload(cur);
         let res;
-        if (update) res = await sb.from('cari_faturalar').update(payload).eq('id', cur.cari_fatura_id).select();
+        if (update) res = await sb.from('cari_faturalar').update(Object.assign({ cari_id: cur.cari_id }, payload)).eq('id', cur.cari_fatura_id).select();
         else res = await sb.from('cari_faturalar').insert([Object.assign({ cari_id: cur.cari_id }, payload)]).select();
         if (res.error && /kalemler/i.test(res.error.message || '')) {
             const { kalemler, ...rest } = payload;
-            res = update ? await sb.from('cari_faturalar').update(rest).eq('id', cur.cari_fatura_id).select() : await sb.from('cari_faturalar').insert([Object.assign({ cari_id: cur.cari_id }, rest)]).select();
+            res = update ? await sb.from('cari_faturalar').update(Object.assign({ cari_id: cur.cari_id }, rest)).eq('id', cur.cari_fatura_id).select() : await sb.from('cari_faturalar').insert([Object.assign({ cari_id: cur.cari_id }, rest)]).select();
         }
         if (res.error) { api.notify('Cari\'ye yazılamadı: ' + res.error.message, true); return; }
         const row = (res.data && res.data[0]) || {};
@@ -350,6 +359,17 @@
         cur.kaynak = Object.assign({}, cur.kaynak || {}, { cari_post: { tutar: round2(t.tahsil_tutar), fatura_no: cur.fatura_no || '', tarih: cur.fatura_tarihi || '' } });
         await persist(cur, true);
         api.notify(update ? 'Cari kaydı güncellendi' : 'Cari\'ye satış faturası olarak işlendi');
+    }
+    // Durum değişikliği: kayıt başarısız olursa eski duruma dön
+    async function setDurum(inv, durum) {
+        if (S.saving) return false;
+        const prev = inv.durum;
+        inv.durum = durum; S.saving = true;
+        try {
+            const ok = await persist(inv);
+            if (!ok) { inv.durum = prev; renderEditor(); }
+            return ok;
+        } finally { S.saving = false; }
     }
     async function onEditorClick(e) {
         const b = e.target.closest('button'); if (!b || !S.ed) return;
@@ -367,17 +387,19 @@
             case 'mark-kesildi':
                 if (!inv.kalemler.length || !totalsOf(inv).ara_toplam) { ed.api.notify('Fatura tutarı sıfır. Önce kalem ve fiyat girin.', true); return undefined; }
                 if (!inv.fatura_tarihi) inv.fatura_tarihi = today();
-                inv.durum = 'kesildi'; return persist(inv);
-            case 'mark-tahsil': inv.durum = 'tahsil'; return persist(inv);
+                return setDurum(inv, 'kesildi');
+            case 'mark-tahsil': return setDurum(inv, 'tahsil');
             case 'mark-taslak':
                 if (inv.cari_fatura_id && !window.confirm('Bu fatura Cari\'ye işlenmiş. Taslağa almak cari kaydını değiştirmez; değişiklikten sonra “Cari kaydını güncelle” ile güncelleyebilirsin. Devam edilsin mi?')) return undefined;
-                inv.durum = 'taslak'; return persist(inv);
+                return setDurum(inv, 'taslak');
             case 'cari-suggest': return setCari(b.dataset.id);
             case 'cari-post': return postToCari(false);
             case 'cari-update': return postToCari(true);
             case 'print': return ed.api.printHtml(invoiceHtml(ed));
             case 'delete': {
-                if (!window.confirm('Bu taslak fatura silinsin mi? (Dağıtım verisi etkilenmez.)')) return undefined;
+                if (!window.confirm(inv.cari_fatura_id
+                    ? 'Bu fatura daha önce Cari\'ye işlenmiş. Taslak silinir ama carideki satış faturası kalır; gerekirse Cariler ekranından sil. Devam edilsin mi?'
+                    : 'Bu taslak fatura silinsin mi? (Dağıtım verisi etkilenmez.)')) return undefined;
                 const { error } = await ed.api.sb().from('dagitim_faturalari').delete().eq('id', inv.id);
                 if (error) { ed.api.notify('Silinemedi: ' + error.message, true); return undefined; }
                 S.invoices.delete(ikey(inv.musteri_id, inv.donem)); ed.api.notify('Taslak silindi'); return closeEditor(true);

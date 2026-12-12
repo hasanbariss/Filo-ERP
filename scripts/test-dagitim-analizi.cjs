@@ -96,3 +96,35 @@ console.log('hakediş kaynağı OK');
     assert.equal(dec2.tutar, 2 * 80 + 1 * 200);
     console.log('fiyatlar OK');
 }
+
+// ---- Kârlılık: gelir, taşeron ödemesi, özmal yakıtı, fatura dağıtımı, "ödeme yok" ----
+{
+    const k = require('../dagitim-karlilik.js');
+    const rows = [
+        { key: 'r1', donem: '2026-12', musteri_id: 'm1', arac_id: 't1', owner: 'taseron', tek_top: 10, vardiya_top: 5, hakedis_tek: 10, hakedis_vardiya: 4, mesai_top: 2, hakedis_mesai: 2 },
+        { key: 'r2', donem: '2026-12', musteri_id: 'm1', arac_id: 'o1', owner: 'ozmal', tek_top: 20, vardiya_top: 0 },
+        { key: 'r3', donem: '2026-12', musteri_id: 'm2', arac_id: 'o1', owner: 'ozmal', tek_top: 20, vardiya_top: 0, fiyat_kaynak: 'fabrika', tek_fiyat: 50 }
+    ];
+    const prices = [
+        { musteri_id: 'm1', gecerli_donem: '2026-11', kalem: 'tek', fabrika_fiyat: 100, taseron_fiyat: 70 },
+        { musteri_id: 'm1', gecerli_donem: '2026-11', kalem: 'vardiya', fabrika_fiyat: 200, taseron_fiyat: null },
+        { musteri_id: 'm1', gecerli_donem: '2026-11', kalem: 'mesai', fabrika_fiyat: 30, taseron_fiyat: 20 }
+    ];
+    const hp = new Map([['r1', { tek_fiyat: 60, vardiya_fiyat: 150 }]]);
+    const fuel = new Map([['o1|2026-12', 800]]);
+    let res = k.compute({ rows, prices, hakedisPrices: hp, invoices: new Map(), fuel });
+    const x1 = res.get('r1');
+    assert.equal(x1.gelirBek, 10 * 100 + 5 * 200 + 2 * 30);
+    assert.equal(x1.tasMaliyet, 10 * 70 + 4 * 150 + 2 * 20, 'taşeron: kârlılık fiyatı, yoksa hakediş fiyatı; hakediş adetleri');
+    assert.equal(res.get('r3').gelir, 20 * 50, 'fabrika fiyatı yoksa dağıtım fabrika fiyatı');
+    assert.equal(res.get('r2').yakit, 400, 'yakıt adet payına göre bölünür'); assert.equal(res.get('r3').yakit, 400);
+    // Fatura: KDV hariç tutar beklenen gelir payına göre dağıtılır
+    res = k.compute({ rows, prices, hakedisPrices: hp, invoices: new Map([['m1|2026-12', { ara_toplam: 4120, durum: 'kesildi' }]]), fuel });
+    assert.equal(Math.round(res.get('r1').gelir + res.get('r2').gelir), 4120); assert.equal(res.get('r1').kaynak, 'fatura');
+    // Ödeme yok: taşeron maliyeti 0, gelir aynı kalır
+    res = k.compute({ rows, prices, hakedisPrices: hp, invoices: new Map(), fuel, noPay: new Set([k.noPayKey('2026-12', 'm1', 't1')]) });
+    assert.equal(res.get('r1').tasMaliyet, 0); assert.equal(res.get('r1').odemeYok, true); assert.equal(res.get('r1').gelirBek, 2060);
+    const t = k.sum(rows.filter(r => r.musteri_id === 'm1'), res);
+    assert.equal(t.taseron.odemeYok.size, 1); assert.equal(t.tasMaliyet, 0); assert.equal(t.kar, t.gelir - t.yakit);
+    console.log('kârlılık OK');
+}

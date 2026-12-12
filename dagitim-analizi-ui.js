@@ -63,19 +63,24 @@
         const now = new Date().toISOString().slice(0, 7);
         host.innerHTML = `
 <div class="dg-top">
-  <div class="dg-title"><h3>Dağıtım Analizi</h3><span id="dg-period-label"></span></div>
+  <div class="dg-tabs" role="tablist" aria-label="Dağıtım Analizi bölümleri">
+    <button type="button" data-dg-tab="fabrika">Fabrika özeti</button>
+    <button type="button" data-dg-tab="aylik">Aylık döküm</button>
+    <button type="button" data-dg-tab="plaka">Araç bazında</button>
+    <button type="button" data-dg-tab="fiyat">Fatura fiyatları</button>
+  </div>
   <div class="dg-top-actions">
-    <button type="button" class="dg-btn" data-dg-act="open-drawer">Plakalar <b id="dg-plate-count"></b></button>
-    <button type="button" class="dg-btn is-primary" data-dg-act="open-report">Rapor al / Yazdır</button>
+    <button type="button" class="dg-btn" data-dg-act="open-drawer" title="Hesaba girecek araçları seç">Araç seçimi <b id="dg-plate-count"></b></button>
+    <button type="button" class="dg-btn is-primary" data-dg-act="open-report">Rapor / Yazdır</button>
   </div>
 </div>
 <div class="dg-bar">
   <div class="dg-field"><label for="dagitim-from">Dönem</label>
     <div class="dg-range"><input type="month" id="dagitim-from" value="${now}"><span>–</span><input type="month" id="dagitim-to" value="${now}" aria-label="Bitiş ayı"></div></div>
-  <div class="dg-field"><label for="dagitim-preset">Hızlı seçim</label>
+  <div class="dg-field"><label for="dagitim-preset">Hazır dönem</label>
     <select id="dagitim-preset"><option value="">Seç…</option><option value="0">Bu ay</option><option value="1">Geçen ay</option><option value="3">Son 3 ay</option><option value="6">Son 6 ay</option><option value="y">Bu yıl</option></select></div>
   <div class="dg-field"><label for="dagitim-fabrika">Fabrika</label><select id="dagitim-fabrika"><option value="">Tüm fabrikalar</option></select></div>
-  <div class="dg-field"><label>Araç</label>
+  <div class="dg-field"><label>Araç türü</label>
     <div class="dg-seg" role="group" aria-label="Araç türü">
       <button type="button" data-dg-owner="">Tümü</button><button type="button" data-dg-owner="taseron">Taşeron</button><button type="button" data-dg-owner="ozmal">Özmal</button><button type="button" data-dg-owner="diger" hidden>Diğer araç</button>
     </div></div>
@@ -93,20 +98,14 @@
 </div>
 <div id="dg-chips" class="dg-chips"></div>
 <div id="dg-kpis" class="dg-kpis"></div>
-<div class="dg-tabs" role="tablist">
-  <button type="button" data-dg-tab="fabrika">Fabrikalar</button>
-  <button type="button" data-dg-tab="aylik">Ay ay</button>
-  <button type="button" data-dg-tab="plaka">Plakalar</button>
-  <button type="button" data-dg-tab="fiyat">Fiyatlar</button>
-</div>
 <div id="dg-tab-fabrika" class="dg-tab"></div>
 <div id="dg-tab-aylik" class="dg-tab"></div>
 <div id="dg-tab-plaka" class="dg-tab"></div>
 <div id="dg-tab-fiyat" class="dg-tab"></div>
 <div id="dg-drawer" class="dg-drawer" hidden>
   <div class="dg-drawer-backdrop" data-dg-act="close-drawer"></div>
-  <aside class="dg-drawer-panel" role="dialog" aria-label="Plaka seçimi">
-    <div class="dg-drawer-head"><h4>Plaka seçimi</h4><span id="dg-picker-count"></span><button type="button" class="dg-x" data-dg-act="close-drawer" aria-label="Kapat">×</button></div>
+  <aside class="dg-drawer-panel" role="dialog" aria-label="Araç seçimi">
+    <div class="dg-drawer-head"><h4>Araç seçimi</h4><span id="dg-picker-count"></span><button type="button" class="dg-x" data-dg-act="close-drawer" aria-label="Kapat">×</button></div>
     <input type="search" id="dagitim-picker-search" placeholder="Plaka, firma veya fabrika ara">
     <div class="dg-quick">
       <button type="button" data-dg-pick="all">Hepsi</button><button type="button" data-dg-pick="none">Hiçbiri</button>
@@ -356,6 +355,9 @@
     function renderKpis() {
         const el = $('dg-kpis'); if (!el) return;
         const o = st.opts;
+        // Adet kartları yalnızca adet gösteren sekmelerde; fiyat, fatura ve kârlılığın kendi özeti var
+        el.hidden = !['fabrika', 'aylik', 'plaka'].includes(o.tab);
+        if (el.hidden) return;
         const rows = scopeRows(false);
         const t = core.totals(rows);
         const prev = st.months.length === 1 ? core.totals(scopeRows(true).filter(r => r.donem === core.prevMonth(st.months[0]))) : null;
@@ -447,7 +449,7 @@
         } else body = lines.map(rowHtml).join('');
         el.innerHTML = `
 <div class="dg-tools">
-  <label class="dg-switch"><input type="checkbox" data-dg-opt="expandPlates" ${o.expandPlates ? 'checked' : ''}><span></span>Tüm plaka listelerini aç</label>
+  <label class="dg-switch"><input type="checkbox" data-dg-opt="expandPlates" ${o.expandPlates ? 'checked' : ''}><span></span>Tüm araç listelerini aç</label>
   ${multi ? `<label class="dg-switch"><input type="checkbox" data-dg-opt="mergeMonths" ${o.mergeMonths ? 'checked' : ''}><span></span>Ayları birleştir</label>` : ''}
 </div>
 <div class="dg-table-wrap"><table class="dg-table dg-fab-table">
@@ -635,7 +637,7 @@ ${edit && st.selected.size ? bulkBar() : ''}
         el.innerHTML = `
 <div class="dg-fp-head">
   <div>
-    <p class="dg-fp-lead">Fiyatlar <b>sadece bu ekranda</b> kullanılır; hakediş ve cari kayıtları değişmez. Fiyat girilmeyen yerde hakedişteki fiyat kullanılır.</p>
+    <p class="dg-fp-lead"><b>Fatura fiyatları:</b> fabrikaya kesilecek faturada ve tutar sütunlarında kullanılır. Hakediş ve cari kayıtları değişmez. Fiyat girilmeyen araçta hakedişteki fiyat kullanılır.</p>
     <p class="dg-muted">Burada yaptığın değişiklik <b>${esc(monthLabel(start))}</b> ayından itibaren geçerli olur (sonraki aylar için yeni fiyat girilene kadar).</p>
   </div>
   <label class="dg-switch"><input type="checkbox" data-dg-opt="showPrices" ${o.showPrices ? 'checked' : ''}><span></span>Tutarları diğer tablolarda ve raporda göster</label>
