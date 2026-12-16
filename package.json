@@ -14,6 +14,7 @@
     "test:dagitim": "node scripts/test-dagitim-analizi.cjs",
     "test:plates": "node scripts/test-plate-utils.cjs",
     "test:puantaj-import": "node scripts/test-puantaj-import-shared.cjs",
+    "test:msh": "node scripts/test-msh-import.cjs",
     "test:teklif": "node scripts/test-teklif-management.cjs",
     "test:fuel": "node scripts/test-fuel-analytics.cjs",
     "test:dashboard": "node scripts/test-dashboard-period.cjs",

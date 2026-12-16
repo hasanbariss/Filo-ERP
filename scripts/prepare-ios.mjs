@@ -21,6 +21,7 @@ const webFiles = [
   'manifest.json',
   'service-worker.js',
   'ornek_puantaj_sablonu.xlsx',
+  'msh_ornek_puantaj_sablonu.xlsx',
   'app-fixes.js',
   'sidebar-flyout.js',
   'bf-layout.js',

@@ -10,41 +10,30 @@
     const REGION = 'Manisa';
     const MODULE_ID = 'msh-import';
 
-    // ── Saat çiftleri: [giriş_col, çıkış_col] indeksleri (0-bazlı, sütun C=0 olarak)
-    // Excel sütun haritası (C sütunundan itibaren, index 2'den başlıyor aslında ama
-    // biz row.slice(2) yaparak normalize ediyoruz):
-    //
-    //  Col index (slice sonrası) → Saat  → Yön
-    //   0  06:15  GİRİŞ  → TEK
-    //   1  07:10  GİRİŞ  → pair[1,2] veya pair[1,3]  (07:50 ÇIKIŞ veya 08:15 ÇIKIŞ)
-    //   2  07:50  ÇIKIŞ  → pair[1,2]
-    //   3  08:15  ÇIKIŞ  → pair[1,3]
-    //   4  09:00  GİRİŞ  → TEK
-    //   5  13:45  GİRİŞ  → pair[5,6]
-    //   6  15:40  ÇIKIŞ  → pair[5,6]
-    //   7  16:00  GİRİŞ  → pair[7,9]
-    //   8  16:15  ÇIKIŞ  → TEK (her türlü)
-    //   9  17:15  ÇIKIŞ  → pair[7,9]
-    //  10  18:15  ÇIKIŞ  → TEK (her türlü)
-    //  11  19:15  ÇIKIŞ  → TEK (her türlü)
-    //  12  22:10  GİRİŞ  → pair[12,13]
-    //  13  23:20  ÇIKIŞ  → pair[12,13]
-    //  14  23:00  GİRİŞ  → pair[14,15]
-    //  15  00:00  ÇIKIŞ  → pair[14,15]
-
-    // VARDİYA çiftleri: her eleman [giriş_idx, çıkış_idx]
-    const VARDIYA_PAIRS = [
-        [1, 2],   // 07:10→07:50
-        [1, 3],   // 07:10→08:15
-        [5, 6],   // 13:45→15:40
-        [7, 9],   // 16:00→17:15
-        [12, 13], // 22:10→23:20
-        [14, 15], // 23:00→00:00
+    // ── Saat kuralları ────────────────────────────────────────────────────
+    // Vardiya: aynı plaka bir çiftin hem GİRİŞ hem ÇIKIŞ saatinde varsa 1 vardiya.
+    // Çiftin yalnızca bir saatinde varsa 1 tek. TEK saatleri her zaman 1 tek.
+    // Sütunlar konumla değil başlıktaki saatle eşleşir (en yakın saat, en fazla
+    // TOLERANCE_MIN dakika fark). Böylece eski şablon (06:15, 09:00, 16:00, 23:00, 00:00)
+    // ve sütun sırası değişmiş dosyalar da doğru okunur.
+    const PAIRS = [
+        { id: 'v1', giris: '06:10', cikis: '07:50' },
+        { id: 'v2', giris: '07:10', cikis: '08:15' },
+        { id: 'v3', giris: '13:40', cikis: '15:40' },
+        { id: 'v4', giris: '16:10', cikis: '17:15' },
+        { id: 'v5', giris: '22:10', cikis: '23:20' },
+        { id: 'v6', giris: '23:10', cikis: '00:15' },
     ];
-
-    // TEK olan sütunlar (hangi koşulda olursa olsun TEK sayılır)
-    const ALWAYS_TEK = new Set([0, 4, 8, 10, 11]);
-    // ALWAYS_TEK olmayan VE pair'in girişi olmayan sütunlar da tek sayılır
+    const TEK_TIMES = ['09:15', '16:15', '18:15', '19:15'];
+    const TOLERANCE_MIN = 15;
+    const SLOTS = [].concat(
+        ...PAIRS.map(p => [
+            { id: p.id + 'g', time: p.giris, pair: p.id, dir: 'giris' },
+            { id: p.id + 'c', time: p.cikis, pair: p.id, dir: 'cikis' },
+        ]),
+        TEK_TIMES.map((t, i) => ({ id: 't' + (i + 1), time: t, pair: null, dir: 'tek' }))
+    );
+    const RULES_TEXT = 'Vardiya: ' + PAIRS.map(p => `${p.giris}→${p.cikis}`).join(' · ') + ' | Tek: ' + TEK_TIMES.join(' · ');
 
     // ── Yardımcı fonksiyonlar ──────────────────────────────────────────────
 
@@ -122,202 +111,220 @@
         return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     }
 
-    function isTimeHeader(v) {
-        if (!v && v !== 0) return false;
+
+    // Sayfa içindeki "TARİH:" hücresi (ilk 5 satır, ilk 4 sütun)
+    function dateFromCells(rows) {
+        let v = parseDateFromCell(rows?.[1]?.[0]) || parseDateFromCell(rows?.[0]?.[0]);
+        for (let r = 0; !v && r <= 4; r++) {
+            for (let c = 0; c <= 3; c++) { v = parseDateFromCell(rows?.[r]?.[c]); if (v) break; }
+        }
+        return v;
+    }
+
+    /**
+     * Her sekmenin tarihini belirler. Sekme adı ile sayfadaki TARİH farklıysa tahmin yapılmaz:
+     * sekme atlanır (yanlış güne yazıp o günün kaydını ezmemek için). Yalnızca "(2)" gibi kopya
+     * ekli sekme adlarında sayfadaki tarih esas alınır. Aynı tarihe düşen birden fazla sekme de atlanır.
+     * sheets: [{ name, rows }] → [{ name, rows, date, skip, notice }]
+     */
+    const trDate = iso => (iso ? iso.split('-').reverse().join('.') : '');
+    function resolveSheetDates(sheets) {
+        const out = sheets.map(sh => {
+            if (/^ORNEK/.test(norm(sh.name))) return { ...sh, date: null, skip: true, silent: true };
+            const fromName = parseDateFromSheetName(sh.name);
+            const fromCell = dateFromCells(sh.rows);
+            if (fromName && fromCell && fromName !== fromCell) {
+                if (/\(\d+\)\s*$/.test(sh.name)) {
+                    return { ...sh, date: fromCell, notice: `"${sh.name}" kopya sekmesinde sayfadaki tarih (${trDate(fromCell)}) esas alındı.` };
+                }
+                return { ...sh, date: null, skip: true, notice: `⛔ "${sh.name}" sekmesi ATLANDI: sekme adı ${trDate(fromName)}, sayfadaki TARİH ${trDate(fromCell)}. Hangisi doğruysa diğerini düzeltip tekrar yükleyin.` };
+            }
+            const date = fromCell || fromName;
+            if (!date) return { ...sh, date: null, skip: true, notice: `"${sh.name}" sekmesinde geçerli tarih bulunamadı, atlandı.` };
+            return { ...sh, date };
+        });
+        const byDate = new Map();
+        out.filter(x => !x.skip).forEach(x => { if (!byDate.has(x.date)) byDate.set(x.date, []); byDate.get(x.date).push(x); });
+        byDate.forEach((list, date) => {
+            if (list.length < 2) return;
+            list.forEach(x => { x.skip = true; x.notice = null; });
+            list[0].notice = `⛔ ${trDate(date)} tarihi birden fazla sekmede var (${list.map(x => `"${x.name}"`).join(', ')}); hiçbiri aktarılmadı. Kopyalanan sekmenin TARİH hücresini düzeltin.`;
+        });
+        return out;
+    }
+
+    // Saat okuma: "06:10", "6:10:00", "06.10", "6:10 PM", "1900-01-01 00:15:00", 0.2569 (gün kesri) → dakika
+    function parseTime(v) {
+        if (v === null || v === undefined || v === '') return null;
+        if (typeof v === 'number') return v >= 0 && v < 1 ? Math.round(v * 1440) % 1440 : null;
         const s = txt(v);
-        // "06:15:00", "06:15", "6:15" formatları (XLSX raw:false çıktısı)
-        if (/^\d{1,2}[:\.]\d{2}/.test(s)) return true;
-        // "1900-01-01 00:00:00" — Excel'de 00:00 saati bu şekilde gelir
-        if (/^1900-01-01/.test(s)) return true;
-        // Excel bazen "00:00" ya da "0:00" verebilir
-        if (/^0[:.]00/.test(s)) return true;
-        return false;
+        if (/^0?\.\d+$/.test(s)) return Math.round(parseFloat(s) * 1440) % 1440;
+        const re = /(\d{1,2})[:.](\d{2})(?![.\/]\d)(?::\d{2})?\s*(AM|PM|ÖÖ|ÖS)?/gi;
+        let m, last = null;
+        while ((m = re.exec(s))) last = m;
+        if (!last) return null;
+        let h = parseInt(last[1], 10);
+        const mi = parseInt(last[2], 10);
+        const ap = (last[3] || '').toUpperCase();
+        if (ap === 'PM' || ap === 'ÖS') { if (h < 12) h += 12; } else if ((ap === 'AM' || ap === 'ÖÖ') && h === 12) h = 0;
+        if (h === 24 && mi === 0) h = 0;
+        if (h > 23 || mi > 59) return null;
+        return h * 60 + mi;
     }
+    // Başlık hücresi yalnızca saat içermeli ("06:10", "6:10:00", "06.10", "6:10 PM", "1900-01-01 00:15:00", gün kesri)
+    function headerTime(v) {
+        if (typeof v === 'number') return parseTime(v);
+        const s = txt(v);
+        if (!/^(?:1899-12-3[01][ T]|1900-01-0\d[ T])?\d{1,2}[:.]\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:AM|PM|ÖÖ|ÖS)?$|^0?\.\d+$/i.test(s)) return null;
+        return parseTime(s);
+    }
+    const toMin = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+    const fmtMin = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const minDist = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 1440 - d); };
+    const slotLabel = sl => (sl.dir === 'tek' ? `${sl.time} Tek` : `${sl.time} Vardiya ${sl.dir === 'giris' ? 'giriş' : 'çıkış'}`);
 
     /**
-     * Sekme adını ve sayfa içindeki "TARİH:" hücresini çapraz kontrol eder.
-     * Sayfa içindeki tarih (A2, A1 vb.) her zaman asıl belgedir.
-     * Sekme adı yanlış yazılmışsa veya kopyalanmışsa (örn: "03.10.2026 (2)"),
-     * içerideki tarih kullanılır ve kullanıcıya uyarı bildirilir.
+     * Başlık satırındaki saat sütunlarını kural saatlerine eşler (her saat tek bir sütuna).
+     * En yakın eşleşmeler önce atanır. Döndürür: { cols: Map(colIndex → slot), unknown: [{col, time}], changed: [text] }
      */
-    function extractDateFromRows(rows, sheetName) {
-        const fromName = parseDateFromSheetName(sheetName);
-        let fromCell = parseDateFromCell(rows?.[1]?.[0]) || parseDateFromCell(rows?.[0]?.[0]);
-
-        if (!fromCell) {
-            for (let r = 0; r <= 4; r++) {
-                for (let c = 0; c <= 3; c++) {
-                    const v = parseDateFromCell(rows?.[r]?.[c]);
-                    if (v) { fromCell = v; break; }
-                }
-                if (fromCell) break;
-            }
-        }
-
-        // Hem sekme adında hem hücrede tarih varsa çapraz kontrol yap
-        if (fromCell && fromName) {
-            if (fromCell !== fromName) {
-                return {
-                    date: fromCell,
-                    notice: `"${sheetName}" sekmesinde sekme adı tarihi (${fromName}) ile sayfa içi tarih (${fromCell}) farklı; hücredeki asıl tarih (${fromCell}) esas alındı.`
-                };
-            }
-            return { date: fromCell, notice: null };
-        }
-
-        if (fromCell) return { date: fromCell, notice: null };
-        if (fromName) return { date: fromName, notice: null };
-
-        return { date: null, notice: null };
-    }
-
-    /**
-     * Sütun sırasını normalize et: header satırından saat sütunlarını bul,
-     * col 2'den (C sütunu) itibaren olduğunu varsay. 
-     * Döndürür: { timeColOffset: number } — ilk saat sütununun row içindeki indeksi
-     */
-    function findTimeColumns(headerRow) {
-        // Header: [NO, GÜZERGAH, 06:15, 07:10, 07:50, ...]
-        // İlk saat sütununun indeksini bul
-        for (let i = 0; i < headerRow.length; i++) {
-            if (isTimeHeader(headerRow[i])) return i;
-        }
-        return 2; // varsayılan
-    }
-
-    /**
-     * Bir row'daki plakaları ayıkla: timeOffset'ten itibaren, her sütun için
-     * { colIdx, plate } döndür (plate boşsa dahil etme).
-     */
-    function extractPlatesFromRow(row, timeOffset) {
-        const result = [];
-        for (let i = timeOffset; i < row.length; i++) {
-            const p = normalizePlate(txt(row[i]));
-            if (p) result.push({ colIdx: i - timeOffset, plate: p, rawPlate: txt(row[i]) });
-        }
-        return result;
-    }
-
-    /**
-     * Ana işleme mantığı: bir satırdaki plakaları saat sütunlarına göre
-     * TEK veya VARDİYA olarak sınıflandır.
-     *
-     * Plaka başına toplam { vardiya, tek } döndürür (bir plaka aynı günde
-     * birden fazla servise çıkabilir).
-     */
-    function classifyPlatesInRow(rowPlates) {
-        // Her plaka için kullanılan colIdx'leri takip et (aynı seferde birden
-        // fazla pair'e girmemesi için)
-        const plateGroups = {}; // plate -> [colIdx, ...]
-        rowPlates.forEach(({ plate, colIdx }) => {
-            if (!plateGroups[plate]) plateGroups[plate] = [];
-            plateGroups[plate].push(colIdx);
+    function mapColumns(headerRow) {
+        const times = [];
+        (headerRow || []).forEach((v, i) => { const t = headerTime(v); if (t !== null) times.push({ col: i, t }); });
+        const cand = [];
+        times.forEach(x => SLOTS.forEach(sl => { const d = minDist(x.t, toMin(sl.time)); if (d <= TOLERANCE_MIN) cand.push({ col: x.col, t: x.t, sl, d }); }));
+        cand.sort((a, b) => a.d - b.d || a.col - b.col);
+        const cols = new Map(), used = new Set(), changed = [];
+        cand.forEach(c => {
+            if (cols.has(c.col) || used.has(c.sl.id)) return;
+            cols.set(c.col, c.sl); used.add(c.sl.id);
+            if (c.d) changed.push(`${fmtMin(c.t)} → ${slotLabel(c.sl)}`);
         });
+        const unknown = times.filter(x => !cols.has(x.col)).map(x => ({ col: x.col, time: fmtMin(x.t) }));
+        return { cols, unknown, changed };
+    }
 
-        const results = {}; // plate -> { vardiya, tek }
+    const isHeaderRow = row => (row || []).filter(v => headerTime(v) !== null).length >= 4;
 
-        Object.entries(plateGroups).forEach(([plate, cols]) => {
-            const colSet = new Set(cols);
-            const usedCols = new Set();
-            let vardiya = 0, tek = 0;
-
-            // VARDİYA çiftlerini kontrol et
-            VARDIYA_PAIRS.forEach(([gCol, cCol]) => {
-                if (colSet.has(gCol) && colSet.has(cCol) &&
-                    !usedCols.has(gCol) && !usedCols.has(cCol)) {
-                    vardiya++;
-                    usedCols.add(gCol);
-                    usedCols.add(cCol);
-                }
-            });
-
-            // Kalan sütunları TEK say
-            cols.forEach(c => {
-                if (!usedCols.has(c)) {
-                    tek++;
-                    usedCols.add(c);
-                }
-            });
-
-            results[plate] = { vardiya, tek };
+    // Bir hücredeki plakalar ("45 J 0505 / 45 J 0606" gibi birden fazla olabilir)
+    function platesInCell(value) {
+        const raw = txt(value);
+        if (!raw) return { plates: [], bad: false };
+        const PU = (typeof window !== 'undefined' && window.PlateUtils) || null;
+        const plates = [];
+        raw.toLocaleUpperCase('tr-TR').split(/[\/,;+&|\n]+|\s+-\s+|\s+VE\s+/).map(x => x.trim()).filter(Boolean).forEach(part => {
+            if (PU ? PU.isStandard(part) : /^\d{2}\s*[A-ZÇĞİÖŞÜ]{1,3}\s*\d{2,5}$/.test(part)) { plates.push({ raw: part, plate: normalizePlate(part) }); return; }
+            const re = /0?\d{2}\s*[A-ZÇĞİÖŞÜ]{1,3}\s*\d{2,5}/g;
+            let m; while ((m = re.exec(part))) plates.push({ raw: m[0], plate: normalizePlate(m[0]) });
         });
-
-        return results;
+        return { plates: plates.filter(p => p.plate), bad: !plates.length };
     }
 
     /**
-     * Bir Excel sheet'ini parse et.
-     * Döndürür: { records: [{date, plate, vardiya, tek}], warnings, plateCorrections }
+     * Bir günün (sekmenin) satırlarını okur. Eşleştirme plaka bazında GÜN içinde yapılır:
+     * giriş bir güzergah satırında, çıkış başka satırda olsa da vardiya sayılır.
+     * Aynı plaka aynı saat sütununda birden çok satırda yazılıysa tek sefer sayılır (araç aynı anda iki yerde olamaz).
+     * Döndürür: { records: [{date, plate, vardiya, tek, detay}], warnings, plateCorrections, columnNotes }
      */
     function parseSheet(rows, date, sheetName) {
-        const warnings = [];
-        const records = [];
-        const plateCorrections = []; // { original, normalized } düzeltmeler
-
-        // Header satırını bul (NO + zaman sütunları olan satır)
-        const headerIdx = rows.findIndex(row =>
-            norm(row?.[0]) === 'NO' && (row || []).some(isTimeHeader)
-        );
-
+        const warnings = [], plateCorrections = [], columnNotes = [];
+        const headerIdx = rows.findIndex(isHeaderRow);
         if (headerIdx < 0) {
-            warnings.push(`${sheetName}: Başlık satırı bulunamadı, atlandı.`);
-            return { records, warnings, plateCorrections };
+            warnings.push(`${sheetName}: saat başlık satırı bulunamadı, atlandı.`);
+            return { records: [], warnings, plateCorrections, columnNotes };
         }
-
-        const headerRow = rows[headerIdx] || [];
-        const timeOffset = findTimeColumns(headerRow);
-
-        // Yön satırını atla (GİRİŞ/ÇIKIŞ satırı)
-        let dataStart = headerIdx + 1;
-        const nextRow = rows[dataStart] || [];
-        const hasDirectionRow = nextRow.some(v => /GIRIS|CIKIS/i.test(norm(v)));
-        if (hasDirectionRow) dataStart++;
-
-        // Veri satırlarını işle
-        for (let ri = dataStart; ri < rows.length; ri++) {
+        const byPlate = new Map(); // plate -> { slots: Map(slotId -> [güzergah]), extra: Map(col -> [güzergah]) }
+        const bad = [];
+        const dup = [];
+        let map = null;
+        for (let ri = headerIdx; ri < rows.length; ri++) {
             const row = rows[ri] || [];
-            const no = txt(row[0]);
-
-            // Boş satır veya "NO" tekrarı veya TOPLAM satırı
-            if (!no || norm(no) === 'NO' || /^TOPLAM/i.test(norm(no))) continue;
-
-            // Sayısal NO veya benzeri bir değer bekliyoruz
-            // (bazı satırlar not/açıklama içerebilir; eğer hiç plaka yoksa atla)
-            const rowPlates = extractPlatesFromRow(row, timeOffset);
-            if (!rowPlates.length) continue;
-
-            // Plaka düzeltmelerini kaydet
-            rowPlates.forEach(({ rawPlate, plate }) => {
-                const rawNorm = rawPlate.toLocaleUpperCase('tr-TR');
-                if (rawNorm !== plate) {
-                    const already = plateCorrections.find(c => c.original === rawNorm && c.normalized === plate);
-                    if (!already) plateCorrections.push({ original: rawNorm, normalized: plate });
+            if (isHeaderRow(row)) {
+                map = mapColumns(row);
+                map.changed.forEach(c => { if (!columnNotes.includes(c)) columnNotes.push(c); });
+                map.unknown.forEach(u => warnings.push(`${sheetName}: ${u.time} saati kurallarda yok; bu sütundaki plakalar TEK sayıldı.`));
+                // Yön satırı (GİRİŞ/ÇIKIŞ): çelişki varsa uyar
+                const next = rows[ri + 1] || [];
+                if (next.some(v => /GIRIS|CIKIS/.test(norm(v)))) {
+                    map.cols.forEach((sl, col) => {
+                        const d = norm(next[col]);
+                        if ((sl.dir === 'giris' && /CIKIS/.test(d)) || (sl.dir === 'cikis' && /GIRIS/.test(d))) {
+                            warnings.push(`${sheetName}: ${txt(row[col])} sütunu Excel'de "${txt(next[col])}" yazıyor ama kurala göre ${sl.dir === 'giris' ? 'GİRİŞ' : 'ÇIKIŞ'}.`);
+                        }
+                    });
+                    ri++;
                 }
-            });
-
-            const classified = classifyPlatesInRow(rowPlates);
-            Object.entries(classified).forEach(([plate, { vardiya, tek }]) => {
-                records.push({ date, plate, vardiya, tek, sheetName });
+                continue;
+            }
+            if (row.some(v => /^(TOPLAM|GENEL TOPLAM)/.test(norm(v)))) continue;
+            const route = txt(row[1]) || txt(row[0]) || `${ri + 1}. satır`;
+            const cols = [...map.cols.keys()].concat(map.unknown.map(u => u.col));
+            cols.forEach(col => {
+                const cell = row[col];
+                if (!txt(cell)) return;
+                const { plates, bad: isBad } = platesInCell(cell);
+                if (isBad) { bad.push(`${route} / ${txt(rows[headerIdx][col])}: "${txt(cell)}"`); return; }
+                plates.forEach(({ raw, plate }) => {
+                    if (raw.toLocaleUpperCase('tr-TR').replace(/\s+/g, ' ') !== plate && !plateCorrections.some(c => c.original === raw && c.normalized === plate)) plateCorrections.push({ original: raw, normalized: plate });
+                    if (!byPlate.has(plate)) byPlate.set(plate, { slots: new Map(), extra: new Map() });
+                    const e = byPlate.get(plate);
+                    const sl = map.cols.get(col);
+                    const bucket = sl ? e.slots : e.extra;
+                    const k = sl ? sl.id : col;
+                    if (!bucket.has(k)) bucket.set(k, []);
+                    const list = bucket.get(k);
+                    if (list.length) dup.push(`${plate} ${sl ? sl.time : txt(rows[headerIdx][col])} saatinde ${[...list, route].join(' + ')} satırlarında; 1 sefer sayıldı.`);
+                    list.push(route);
+                });
             });
         }
+        if (bad.length) warnings.push(`${sheetName}: plaka olarak okunamayan hücreler (sayılmadı): ${bad.slice(0, 12).join(' · ')}${bad.length > 12 ? ` · +${bad.length - 12} hücre` : ''}`);
+        dup.forEach(d => warnings.push(`${sheetName}: ${d}`));
 
-        return { records, warnings, plateCorrections };
+        const records = [];
+        byPlate.forEach((e, plate) => {
+            const vPairs = PAIRS.filter(p => e.slots.has(p.id + 'g') && e.slots.has(p.id + 'c'));
+            const paired = new Set(vPairs.flatMap(p => [p.id + 'g', p.id + 'c']));
+            const tekSlots = SLOTS.filter(sl => e.slots.has(sl.id) && !paired.has(sl.id));
+            const tekExtra = [...e.extra.keys()].map(col => txt(rows[headerIdx][col]));
+            const detay = [
+                vPairs.length ? 'Vardiya: ' + vPairs.map(p => `${p.giris}→${p.cikis}`).join(', ') : '',
+                (tekSlots.length || tekExtra.length) ? 'Tek: ' + tekSlots.map(sl => sl.dir === 'tek' ? sl.time : `${sl.time} (${sl.dir === 'giris' ? 'çıkışı yok' : 'girişi yok'})`).concat(tekExtra.map(t => `${t} (tanımsız saat)`)).join(', ') : ''
+            ].filter(Boolean).join(' · ');
+            records.push({ date, plate, vardiya: vPairs.length, tek: tekSlots.length + tekExtra.length, detay, sheetName });
+        });
+        records.sort((a, b) => a.plate.localeCompare(b.plate, 'tr'));
+        return { records, warnings, plateCorrections, columnNotes };
     }
 
     /**
-     * Tüm sheet'lerdeki kayıtları aynı tarih+plaka kombinasyonu bazında birleştir.
-     * Bir gün içinde bir plaka birden fazla sheet/section'da görünebilir.
+     * Tüm çalışma kitabı: [{ name, rows }] → { records, notices, corrections }
+     * (Tarayıcıdan bağımsız; testlerde doğrudan çağrılır.)
      */
+    function parseWorkbook(sheets) {
+        const notices = [], corrections = [], records = [], columnNotes = [];
+        resolveSheetDates(sheets).forEach(sh => {
+            if (sh.notice) notices.push(sh.notice);
+            if (sh.skip) return;
+            const r = parseSheet(sh.rows, sh.date, sh.name);
+            notices.push(...r.warnings);
+            records.push(...r.records);
+            r.plateCorrections.forEach(c => { if (!corrections.some(x => x.original === c.original && x.normalized === c.normalized)) corrections.push(c); });
+            r.columnNotes.forEach(c => { if (!columnNotes.includes(c)) columnNotes.push(c); });
+        });
+        if (columnNotes.length) notices.unshift(`Saat başlıkları kurallara göre eşleştirildi: ${columnNotes.join(' · ')}`);
+        return { records: consolidate(records), notices, corrections };
+    }
+
+    // Aynı tarih + plaka tek satırda (tarih çakışan sekmeler yukarıda zaten ayıklanır)
     function consolidate(records) {
         const map = new Map();
         records.forEach(r => {
             const key = `${r.date}|${norm(r.plate)}`;
-            if (!map.has(key)) {
-                map.set(key, { date: r.date, plate: r.plate, vardiya: 0, tek: 0 });
-            }
+            if (!map.has(key)) map.set(key, { date: r.date, plate: r.plate, vardiya: 0, tek: 0, detay: '' });
             const entry = map.get(key);
             entry.vardiya += r.vardiya;
             entry.tek += r.tek;
+            entry.detay = [entry.detay, r.detay].filter(Boolean).join(' | ');
         });
         return [...map.values()];
     }
@@ -405,7 +412,7 @@
         PIS.renderPreview({
             eyebrow: 'Manisa Şehir Hastanesi Puantaj Aktarımı',
             title: FACTORY_NAME,
-            subtitle: `${uniqueDays} gün · Bölge: ${REGION} · 07:10→07:50/08:15 | 13:45→15:40 | 16:00→17:15 | 22:10→23:20 | 23:00→00:00 = Vardiya`,
+            subtitle: `${uniqueDays} gün · Bölge: ${REGION} · ${RULES_TEXT}`,
             rows: validatedRows,
             corrections: allCorrections,
             notices,
@@ -414,6 +421,7 @@
                 { label: 'Plaka', className: 'font-black text-white', value: r => PIS.esc(r.plate) },
                 { label: 'Vardiya', align: 'center', value: r => PIS.countCell(r.vardiya) },
                 { label: 'Tek', align: 'center', value: r => PIS.countCell(r.tek) },
+                { label: 'Saatler', className: 'text-gray-400', value: r => PIS.esc(r.detay || '') },
             ],
             confirmId: 'confirm-msh-import',
             confirmLabel: n => `${n} Kaydı Manisa Şehir Hastanesine Aktar`,
@@ -423,6 +431,10 @@
     }
 
     // ── Public API ─────────────────────────────────────────────────────────
+
+    const core = { PAIRS, TEK_TIMES, TOLERANCE_MIN, SLOTS, parseTime, headerTime, mapColumns, platesInCell, parseSheet, resolveSheetDates, parseWorkbook, normalizePlate };
+    window.MshImportCore = core;
+    if (typeof module === 'object' && module.exports) module.exports = core;
 
     window.openMshImport = function () {
         document.getElementById('msh-file-input')?.click();
@@ -448,37 +460,16 @@
             const buffer = await file.arrayBuffer();
             const workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
 
-            const allRaw = [];
-            const allCorrections = [];
-            const notices = [];
+            const sheets = workbook.SheetNames.map(name => ({
+                name,
+                rows: XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: '', raw: false })
+            }));
+            const { records: consolidated, notices, corrections: allCorrections } = parseWorkbook(sheets);
 
-            for (const sheetName of workbook.SheetNames) {
-                const sheet = workbook.Sheets[sheetName];
-                const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
-
-                // Tarihi bul: sekme adı ve sayfa içi "TARİH:" hücresini çapraz doğrula
-                const { date, notice: dateNotice } = extractDateFromRows(rows, sheetName);
-                if (dateNotice) notices.push(dateNotice);
-
-                if (!date) {
-                    notices.push(`"${sheetName}" sekmesinde geçerli tarih bulunamadı, atlandı.`);
-                    continue;
-                }
-
-                const { records, warnings, plateCorrections } = parseSheet(rows, date, sheetName);
-                notices.push(...warnings);
-                allRaw.push(...records);
-                plateCorrections.forEach(c => {
-                    const ex = allCorrections.find(x => x.original === c.original && x.normalized === c.normalized);
-                    if (!ex) allCorrections.push(c);
-                });
+            if (!consolidated.length) {
+                throw new Error('Aktarılacak plaka kaydı bulunamadı. ' + (notices.length ? notices.join(' ') : 'Dosyayı kontrol edin.'));
             }
 
-            if (!allRaw.length) {
-                throw new Error('Aktarılacak plaka kaydı bulunamadı. Dosyayı kontrol edin.');
-            }
-
-            const consolidated = consolidate(allRaw);
             const validatedRows = await validate(consolidated);
 
             window._mshImportRows = validatedRows;
