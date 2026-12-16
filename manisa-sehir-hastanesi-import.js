@@ -8,7 +8,6 @@
 
     const FACTORY_NAME = 'Manisa Şehir Hastanesi';
     const REGION = 'Manisa';
-    const MODULE_ID = 'msh-import';
 
     // ── Saat kuralları ────────────────────────────────────────────────────
     // Vardiya: aynı plaka bir çiftin hem GİRİŞ hem ÇIKIŞ saatinde varsa 1 vardiya.
@@ -33,6 +32,7 @@
         ]),
         TEK_TIMES.map((t, i) => ({ id: 't' + (i + 1), time: t, pair: null, dir: 'tek' }))
     );
+    const confirmLabel = n => `${n} Kaydı Manisa Şehir Hastanesine Aktar`;
     const RULES_TEXT = 'Vardiya: ' + PAIRS.map(p => `${p.giris}→${p.cikis}`).join(' · ') + ' | Tek: ' + TEK_TIMES.join(' · ');
 
     // ── Yardımcı fonksiyonlar ──────────────────────────────────────────────
@@ -42,10 +42,6 @@
             if (window.Toast?.show) { window.Toast.show(message, type); return; }
         } catch (_) {}
         alert(message);
-    }
-
-    function esc(v) {
-        return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
     }
 
     function txt(v) { return String(v ?? '').replace(/\s+/g,' ').trim(); }
@@ -77,16 +73,6 @@
         }
         // Match olmadıysa olduğu gibi döndür (ama boşlukları normalize et)
         return s.replace(/\s+/g,' ');
-    }
-
-    /**
-     * normalizePlate'i uygular ama ayrıca orijinal ile farkı raporlamak için
-     * kullanılacak { original, normalized, changed } döndürür.
-     */
-    function normalizePlateWithDiff(raw) {
-        const original = txt(raw).toLocaleUpperCase('tr-TR');
-        const normalized = normalizePlate(raw);
-        return { original, normalized, changed: original !== normalized && normalized !== '' };
     }
 
     function parseDateFromSheetName(name) {
@@ -127,12 +113,29 @@
      * ekli sekme adlarında sayfadaki tarih esas alınır. Aynı tarihe düşen birden fazla sekme de atlanır.
      * sheets: [{ name, rows }] → [{ name, rows, date, skip, notice }]
      */
+    /**
+     * Excel'in tarih olarak sakladığı TARİH hücresi (A1:D5). Seri numarasından okunur; böylece hücre
+     * biçimi "m/d/yyyy" olsa bile gün/ay karışmaz. ws: SheetJS sayfası, X: XLSX.
+     */
+    function typedSheetDate(ws, X) {
+        for (let r = 0; r <= 4; r++) {
+            for (let c = 0; c <= 3; c++) {
+                const cell = ws && ws[X.utils.encode_cell({ r, c })];
+                if (!cell || cell.t !== 'n' || !(cell.v >= 20000 && cell.v < 80000)) continue;
+                if (!/\d[\/.\-]\d+[\/.\-]\d/.test(String(cell.w || ''))) continue;
+                const p = X.SSF.parse_date_code(cell.v);
+                if (p && p.y) return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+            }
+        }
+        return null;
+    }
+
     const trDate = iso => (iso ? iso.split('-').reverse().join('.') : '');
     function resolveSheetDates(sheets) {
         const out = sheets.map(sh => {
             if (/^ORNEK/.test(norm(sh.name))) return { ...sh, date: null, skip: true, silent: true };
             const fromName = parseDateFromSheetName(sh.name);
-            const fromCell = dateFromCells(sh.rows);
+            const fromCell = sh.typedDate || dateFromCells(sh.rows);
             if (fromName && fromCell && fromName !== fromCell) {
                 if (/\(\d+\)\s*$/.test(sh.name)) {
                     return { ...sh, date: fromCell, notice: `"${sh.name}" kopya sekmesinde sayfadaki tarih (${trDate(fromCell)}) esas alındı.` };
@@ -301,15 +304,28 @@
      * (Tarayıcıdan bağımsız; testlerde doğrudan çağrılır.)
      */
     function parseWorkbook(sheets) {
-        const notices = [], corrections = [], records = [], columnNotes = [];
+        const corrections = [], records = [], columnNotes = [];
+        // Uyarılar sırayla tutulur; aynı uyarı birçok sekmede çıkıyorsa tek satırda toplanır.
+        const items = [], groups = new Map();
+        const addSheetWarning = (sheet, text) => {
+            if (!groups.has(text)) { const g = { text, sheets: [] }; groups.set(text, g); items.push(g); }
+            groups.get(text).sheets.push(sheet);
+        };
         resolveSheetDates(sheets).forEach(sh => {
-            if (sh.notice) notices.push(sh.notice);
+            if (sh.notice) items.push(sh.notice);
             if (sh.skip) return;
             const r = parseSheet(sh.rows, sh.date, sh.name);
-            notices.push(...r.warnings);
+            const pre = `${sh.name}: `;
+            r.warnings.forEach(w => (w.startsWith(pre) ? addSheetWarning(sh.name, w.slice(pre.length)) : items.push(w)));
             records.push(...r.records);
             r.plateCorrections.forEach(c => { if (!corrections.some(x => x.original === c.original && x.normalized === c.normalized)) corrections.push(c); });
             r.columnNotes.forEach(c => { if (!columnNotes.includes(c)) columnNotes.push(c); });
+        });
+        const notices = items.map(it => {
+            if (typeof it === 'string') return it;
+            if (it.sheets.length === 1) return `${it.sheets[0]}: ${it.text}`;
+            const names = it.sheets.length > 6 ? it.sheets.slice(0, 5).join(', ') + ` … +${it.sheets.length - 5}` : it.sheets.join(', ');
+            return `${it.text} (${it.sheets.length} sekmede: ${names})`;
         });
         if (columnNotes.length) notices.unshift(`Saat başlıkları kurallara göre eşleştirildi: ${columnNotes.join(' · ')}`);
         return { records: consolidate(records), notices, corrections };
@@ -329,11 +345,13 @@
         return [...map.values()];
     }
 
-    async function fetchAllRows(supabase, table, columns) {
+    async function fetchAllRows(supabase, table, columns, scope) {
         const SIZE = 1000;
         const rows = [];
         for (let start = 0; ; start += SIZE) {
-            const { data, error } = await supabase.from(table).select(columns).range(start, start + SIZE - 1);
+            let q = supabase.from(table).select(columns);
+            if (scope) q = scope(q);
+            const { data, error } = await q.order('id', { ascending: true }).range(start, start + SIZE - 1);
             if (error) throw new Error(`${table} alınamadı: ${error.message}`);
             rows.push(...(data || []));
             if (!data || data.length < SIZE) return rows;
@@ -342,26 +360,31 @@
 
     function assignKey(cId, vId) { return `${cId}|${vId}`; }
 
+    /** Kayıtları veritabanıyla eşleştirir → { rows, notices } */
     async function validate(records) {
         const supabase = window.supabaseClient;
         if (!supabase) throw new Error('Veritabanı bağlantısı hazır değil.');
 
-        const [custRows, vehRows, asgRows, curRows] = await Promise.all([
-            fetchAllRows(supabase, 'musteriler', 'id, ad'),
+        const custRows = await fetchAllRows(supabase, 'musteriler', 'id, ad');
+        const customer = custRows.find(c => norm(c.ad) === norm(FACTORY_NAME));
+        const dates = records.map(r => r.date).sort();
+        // Puantajın tamamı değil, yalnızca bu fabrikanın dosyadaki tarih aralığı okunur.
+        const [vehRows, asgRows, curRows] = await Promise.all([
             fetchAllRows(supabase, 'araclar', 'id, plaka'),
-            fetchAllRows(supabase, 'musteri_arac_tanimlari', 'musteri_id, arac_id'),
-            fetchAllRows(supabase, 'musteri_servis_puantaj', 'id, tarih, arac_id, musteri_id, bolge'),
+            customer ? fetchAllRows(supabase, 'musteri_arac_tanimlari', 'id, musteri_id, arac_id', q => q.eq('musteri_id', customer.id)) : [],
+            customer && dates.length
+                ? fetchAllRows(supabase, 'musteri_servis_puantaj', 'id, tarih, arac_id, musteri_id, bolge',
+                    q => q.eq('musteri_id', customer.id).gte('tarih', dates[0]).lte('tarih', dates[dates.length - 1]))
+                : [],
         ]);
 
-        const customers = new Map(custRows.map(c => [norm(c.ad), c]));
         const vehicles  = new Map(vehRows.map(v => [norm(normalizePlate(v.plaka)), v]));
         const vehicleIndex = window.PlateUtils ? window.PlateUtils.buildVehicleIndex(vehRows) : null;
         const assignments = new Set(asgRows.map(r => assignKey(r.musteri_id, r.arac_id)));
         const curMap = new Map(curRows.map(r => [`${r.tarih}|${r.arac_id}|${r.musteri_id}|${r.bolge||REGION}`, r.id]));
+        const seen = new Map(); // tarih|arac_id → plaka (iki farklı yazım aynı araca düşerse)
 
-        const customer = customers.get(norm(FACTORY_NAME));
-
-        return records.map((record, idx) => {
+        const rows = records.map((record, idx) => {
             const errors = [], warnings = [];
 
             if (!customer) {
@@ -372,10 +395,13 @@
             const vehicleCheck = window.PuantajImportShared.vehicleCheck(record.plate, vehicle);
             if (!vehicleCheck.ok) errors.push(vehicleCheck.error);
             if (vehicleCheck.warning) warnings.push(vehicleCheck.warning);
-            if (customer && vehicleCheck.willCreate) warnings.push(`Araç, ${FACTORY_NAME} fabrikasına otomatik bağlanacak.`);
+            const needsAssign = Boolean(customer && (vehicleCheck.willCreate || (vehicle && !assignments.has(assignKey(customer.id, vehicle.id)))));
+            if (needsAssign) warnings.push(`Araç, ${FACTORY_NAME} fabrikasına otomatik bağlanacak.`);
 
-            if (customer && vehicle && !assignments.has(assignKey(customer.id, vehicle.id))) {
-                warnings.push(`Araç, ${FACTORY_NAME} fabrikasına otomatik bağlanacak.`);
+            if (vehicle) {
+                const k = `${record.date}|${vehicle.id}`;
+                if (seen.has(k)) errors.push(`${seen.get(k)} ile aynı araç (${vehicle.plaka}); aynı gün iki kez yazılamaz. Excel'deki plakayı düzeltin.`);
+                else seen.set(k, record.plate);
             }
 
             const currentId = (customer && vehicle)
@@ -389,6 +415,7 @@
                 line: idx + 1,
                 customer,
                 vehicle,
+                needsAssign,
                 willCreateVehicle: Boolean(vehicleCheck.willCreate),
                 currentId,
                 errors,
@@ -397,6 +424,19 @@
                 status: errors.length ? 'error' : warnings.length ? 'warning' : 'ready',
             };
         });
+
+        // Dosyadaki günlerde olup dosyada bulunmayan eski kayıtlar (aktarım bunları silmez)
+        const notices = [];
+        if (customer) {
+            const fileDays = new Set(dates);
+            const fileKeys = new Set(rows.filter(r => r.vehicle).map(r => `${r.date}|${r.vehicle.id}`));
+            const stale = curRows.filter(r => fileDays.has(r.tarih) && (r.bolge || REGION) === REGION && !fileKeys.has(`${r.tarih}|${r.arac_id}`));
+            if (stale.length) {
+                const days = new Set(stale.map(r => r.tarih)).size;
+                notices.push(`Dosyadaki ${days} günde, bu dosyada olmayan ${stale.length} eski puantaj kaydı var. Aktarım bunlara dokunmaz; yanlışsa Fabrikalar › Puantaj sil ekranından kaldırın.`);
+            }
+        }
+        return { rows, notices };
     }
 
     // ── Modal ──────────────────────────────────────────────────────────────
@@ -424,7 +464,7 @@
                 { label: 'Saatler', className: 'text-gray-400', value: r => PIS.esc(r.detay || '') },
             ],
             confirmId: 'confirm-msh-import',
-            confirmLabel: n => `${n} Kaydı Manisa Şehir Hastanesine Aktar`,
+            confirmLabel,
             onConfirm: 'confirmMshImport',
             onClose: 'closeMshImportModal',
         });
@@ -432,7 +472,7 @@
 
     // ── Public API ─────────────────────────────────────────────────────────
 
-    const core = { PAIRS, TEK_TIMES, TOLERANCE_MIN, SLOTS, parseTime, headerTime, mapColumns, platesInCell, parseSheet, resolveSheetDates, parseWorkbook, normalizePlate };
+    const core = { PAIRS, TEK_TIMES, TOLERANCE_MIN, SLOTS, parseTime, headerTime, mapColumns, platesInCell, parseSheet, resolveSheetDates, typedSheetDate, parseWorkbook, normalizePlate };
     window.MshImportCore = core;
     if (typeof module === 'object' && module.exports) module.exports = core;
 
@@ -458,11 +498,13 @@
             notify('Manisa Şehir Hastanesi puantajı okunuyor...', 'info');
 
             const buffer = await file.arrayBuffer();
-            const workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
+            // cellDates kapalı: tarih hücreleri seri numarası olarak kalır, typedSheetDate gün/ay karıştırmadan okur.
+            const workbook = XLSX.read(buffer, { type: 'array' });
 
             const sheets = workbook.SheetNames.map(name => ({
                 name,
-                rows: XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: '', raw: false })
+                rows: XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: '', raw: false }),
+                typedDate: typedSheetDate(workbook.Sheets[name], XLSX),
             }));
             const { records: consolidated, notices, corrections: allCorrections } = parseWorkbook(sheets);
 
@@ -470,10 +512,10 @@
                 throw new Error('Aktarılacak plaka kaydı bulunamadı. ' + (notices.length ? notices.join(' ') : 'Dosyayı kontrol edin.'));
             }
 
-            const validatedRows = await validate(consolidated);
+            const { rows: validatedRows, notices: dbNotices } = await validate(consolidated);
 
             window._mshImportRows = validatedRows;
-            renderPreview(validatedRows, allCorrections, notices);
+            renderPreview(validatedRows, allCorrections, dbNotices.concat(notices));
 
         } catch (err) {
             console.error('[MSH Import]', err);
@@ -488,17 +530,31 @@
         const btn = document.getElementById('confirm-msh-import');
         if (btn?.dataset.importing === 'true') return;
 
-        const rows = (window._mshImportRows || []).filter(r => !r.errors.length);
+        // done: önceki denemede yazılmış satırlar (hata sonrası tekrar denemede yinelenmez)
+        const rows = (window._mshImportRows || []).filter(r => !r.errors.length && !r.done);
         if (!rows.length) { notify('Aktarılacak geçerli kayıt yok.', 'error'); return; }
 
-        if (btn) { btn.dataset.importing = 'true'; btn.disabled = true; btn.textContent = 'Aktarılıyor...'; }
+        const total = rows.length;
+        const progress = done => { if (btn) btn.textContent = `Aktarılıyor... ${done}/${total}`; };
+        if (btn) { btn.dataset.importing = 'true'; btn.disabled = true; }
+        progress(0);
 
         const supabase = window.supabaseClient;
         const asgCache = new Set();
         const vehicleCache = new Map();
         let inserted = 0, updated = 0, assigned = 0, created = 0;
+        const payloadOf = row => ({
+            musteri_id: row.customer.id,
+            arac_id: row.vehicle.id,
+            tarih: row.date,
+            vardiya: row.vardiya ? String(row.vardiya) : null,
+            tek: row.tek ? String(row.tek) : null,
+            gunluk_ucret: 0,
+            bolge: REGION,
+        });
 
         try {
+            // 1) Yeni araçlar ve fabrika bağlantıları (az sayıda; sırayla)
             for (const row of rows) {
                 if (!row.vehicle) {
                     row.vehicle = await window.PuantajImportShared.ensureVehicle(row.plate, vehicleCache);
@@ -506,7 +562,7 @@
                     if (row.vehicle.created) { created++; row.vehicle.created = false; }
                 }
                 const ak = assignKey(row.customer.id, row.vehicle.id);
-                if (!asgCache.has(ak) && row.warnings.some(w => w.includes('bağlanacak'))) {
+                if (row.needsAssign && !asgCache.has(ak)) {
                     const { error: ae } = await supabase.from('musteri_arac_tanimlari').insert({
                         musteri_id: row.customer.id,
                         arac_id: row.vehicle.id,
@@ -516,25 +572,30 @@
                     });
                     if (ae && ae.code !== '23505') throw new Error(`Araç-fabrika ataması yapılamadı: ${ae.message}`);
                     asgCache.add(ak);
-                    assigned++;
+                    if (!ae) assigned++;
                 }
+            }
 
-                const payload = {
-                    musteri_id: row.customer.id,
-                    arac_id: row.vehicle.id,
-                    tarih: row.date,
-                    vardiya: row.vardiya ? String(row.vardiya) : null,
-                    tek: row.tek ? String(row.tek) : null,
-                    gunluk_ucret: 0,
-                    bolge: REGION,
-                };
+            // 2) Mevcut kayıtların güncellenmesi (aynı anda en fazla 6 istek)
+            const updates = rows.filter(r => r.currentId);
+            for (let i = 0; i < updates.length; i += 6) {
+                await Promise.all(updates.slice(i, i + 6).map(async row => {
+                    const { error } = await supabase.from('musteri_servis_puantaj').update(payloadOf(row)).eq('id', row.currentId);
+                    if (error) throw new Error(`${row.date} / ${row.plate}: ${error.message}`);
+                    row.done = true; updated++;
+                }));
+                progress(updated);
+            }
 
-                const result = row.currentId
-                    ? await supabase.from('musteri_servis_puantaj').update(payload).eq('id', row.currentId)
-                    : await supabase.from('musteri_servis_puantaj').insert(payload);
-
-                if (result.error) throw new Error(`${row.date} / ${row.plate}: ${result.error.message}`);
-                row.currentId ? updated++ : inserted++;
+            // 3) Yeni kayıtlar toplu eklenir (200'lük paketler)
+            const inserts = rows.filter(r => !r.currentId);
+            for (let i = 0; i < inserts.length; i += 200) {
+                const chunk = inserts.slice(i, i + 200);
+                const { error } = await supabase.from('musteri_servis_puantaj').insert(chunk.map(payloadOf));
+                if (error) throw new Error(`${chunk[0].date} – ${chunk[chunk.length - 1].date} arası kayıtlar: ${error.message}`);
+                chunk.forEach(row => { row.done = true; });
+                inserted += chunk.length;
+                progress(updated + inserted);
             }
 
             closeModal();
@@ -550,8 +611,11 @@
 
         } catch (err) {
             console.error('[MSH Import]', err);
-            notify(err.message || 'Aktarım tamamlanamadı.', 'error');
-            if (btn) { btn.dataset.importing = 'false'; btn.disabled = false; btn.textContent = `${rows.length} Kaydı Aktar`; }
+            const doneNow = inserted + updated;
+            notify((err.message || 'Aktarım tamamlanamadı.') + (doneNow ? ` (${doneNow} kayıt yazıldı; tekrar denerseniz kalanlar aktarılır.)` : ''), 'error');
+            const left = (window._mshImportRows || []).filter(r => !r.errors.length && !r.done).length;
+            if (btn) { btn.dataset.importing = 'false'; btn.disabled = false; btn.textContent = confirmLabel(left); }
+            if (inserted + updated + created + assigned && typeof window.refreshAllModules === 'function') window.refreshAllModules();
         }
     };
 

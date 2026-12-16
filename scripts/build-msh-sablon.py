@@ -132,6 +132,8 @@ def build_sheet(ws, date_text, example=False):
     notes = [
         'NOT: Aynı plakanın aynı saatte iki güzergah satırında yazılması 1 sefer sayılır.',
         'Saat başlıklarını (6. satır) değiştirmeyin; sütun sırası önemli değildir.',
+        'Bir hücreye birden fazla plaka yazılabilir: 45 J 0101 / 45 J 0202',
+        'Aynı günü tekrar yüklemek o günün kayıtlarını günceller; dosyada olmayan eski kayıtlar silinmez (Fabrikalar › Puantaj sil).',
     ]
     for k, t in enumerate(notes):
         r = last + 2 + k

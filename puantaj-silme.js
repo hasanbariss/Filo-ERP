@@ -69,7 +69,8 @@
     }
 
     // ---------------- Görünüm ----------------
-    function render() {
+    // withFilters=false: filtre alanları yeniden çizilmez (plaka ararken yazılan kutu bozulmaz, seçimde gereksiz çizim olmaz)
+    function render(withFilters = true) {
         const el = doc.getElementById(ID); if (!el) return;
         const body = el.querySelector('.ps-body');
         const vis = visible();
@@ -80,7 +81,7 @@
         const fab = (S.musteriler.find(m => String(m.id) === String(S.musteriId)) || {}).ad || '';
         const now = new Date(), prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
-        el.querySelector('.ps-filters').innerHTML = `
+        if (withFilters) el.querySelector('.ps-filters').innerHTML = `
   <label class="ps-f ps-f-wide"><span>Fabrika</span><select data-ps="musteri">${S.musteriler.length ? '' : '<option>Yükleniyor…</option>'}${!S.musteriId ? '<option value="">— Fabrika seçin —</option>' : ''}${S.musteriler.map(m => `<option value="${esc(m.id)}" ${String(m.id) === String(S.musteriId) ? 'selected' : ''}>${esc(m.ad)}</option>`).join('')}</select></label>
   <label class="ps-f"><span>Başlangıç</span><input type="date" data-ps="from" value="${esc(S.from)}"></label>
   <label class="ps-f"><span>Bitiş</span><input type="date" data-ps="to" value="${esc(S.to)}"></label>
@@ -88,9 +89,9 @@
   <label class="ps-f"><span>Bölge</span><select data-ps="bolge"><option value="">Tümü</option>${bolgeler.map(b => `<option value="${esc(b)}" ${b === S.bolge ? 'selected' : ''}>${esc(b || '(boş)')}</option>`).join('')}</select></label>
   <label class="ps-f"><span>Plaka ara</span><input type="search" data-ps="q" value="${esc(S.q)}" placeholder="45 J…"></label>`;
 
+        if (S.err) { body.innerHTML = `<div class="ps-empty is-error">Kayıtlar okunamadı: ${esc(S.err)}</div>`; footer(sel, fab); return; }
         if (!S.musteriId) { body.innerHTML = '<div class="ps-empty">Önce fabrika seçin.</div>'; footer(sel, fab); return; }
         if (S.loading) { body.innerHTML = '<div class="ps-empty">Kayıtlar yükleniyor…</div>'; footer(sel, fab); return; }
-        if (S.err) { body.innerHTML = `<div class="ps-empty is-error">Kayıtlar okunamadı: ${esc(S.err)}</div>`; footer(sel, fab); return; }
         if (!S.rows.length) { body.innerHTML = `<div class="ps-empty">${esc(fab)} için ${esc(trDate(S.from))} – ${esc(trDate(S.to))} arasında puantaj kaydı yok.</div>`; footer(sel, fab); return; }
 
         let lastDay = '';
@@ -123,9 +124,11 @@
         const f = doc.querySelector(`#${ID} .ps-foot`); if (!f) return;
         const T = totals(sel);
         const big = sel.length >= 20;
+        const visIds = new Set(visible().map(r => r.id));
+        const hidden = sel.filter(r => !visIds.has(r.id)).length;
         if (S.confirm) {
             f.innerHTML = `<div class="ps-confirm" role="alert">
-  <p><b>${T.kayit} kayıt silinecek</b> — ${esc(fab)} · ${T.gun.size} gün · ${T.arac.size} araç · ${T.vardiya} vardiya · ${T.tek} tek. Bu işlem geri alınamaz${S.backup ? '; silmeden önce CSV yedeği indirilecek' : ''}.</p>
+  <p><b>${T.kayit} kayıt silinecek</b> — ${esc(fab)} · ${T.gun.size} gün · ${T.arac.size} araç · ${T.vardiya} vardiya · ${T.tek} tek. ${hidden ? ` <b>${hidden} tanesi şu anki filtrede görünmüyor.</b>` : ''} Bu işlem geri alınamaz${S.backup ? '; silmeden önce CSV yedeği indirilecek' : ''}.</p>
   ${big ? '<label class="ps-type">Onaylamak için <b>SİL</b> yazın <input type="text" data-ps="confirm-text" autocomplete="off"></label>' : ''}
   <div class="ps-foot-btns"><button type="button" class="ps-btn" data-ps-act="cancel">Vazgeç</button><button type="button" class="ps-btn is-danger" data-ps-act="do-delete" ${big ? 'disabled' : ''}>${S.busy ? 'Siliniyor…' : 'Evet, sil'}</button></div>
 </div>`;
@@ -154,13 +157,15 @@
     }
     async function remove(ids) {
         if (S.busy || !ids.length) return;
-        const list = S.rows.filter(r => ids.includes(r.id));
+        const want = new Set(ids);
+        const list = S.rows.filter(r => want.has(r.id));
         S.busy = true; render();
         let deleted = 0;
         try {
             if (S.backup) downloadBackup(list);
-            for (let i = 0; i < ids.length; i += 200) {
-                const chunk = ids.slice(i, i + 200);
+            // 100'lük paketler: uzun kimlik listeleri istek adresini aşmasın
+            for (let i = 0; i < ids.length; i += 100) {
+                const chunk = ids.slice(i, i + 100);
                 const { data, error } = await sb().from('musteri_servis_puantaj').delete().in('id', chunk).select('id');
                 if (error) throw error;
                 const gone = new Set((data || []).map(x => x.id));
@@ -191,32 +196,31 @@
             const day = visible().filter(r => r.tarih === d.psDay);
             const on = day.every(r => S.selected.has(r.id));
             day.forEach(r => (on ? S.selected.delete(r.id) : S.selected.add(r.id)));
-            render(); return;
+            render(false); return;
         }
         if (d.psDel) {
             const r = S.rows.find(x => String(x.id) === d.psDel); if (!r) return;
             if (!window.confirm(`${plateOf(r)} · ${trDate(r.tarih)} puantaj kaydı silinsin mi?\n(Vardiya ${n(r.vardiya)}, Tek ${n(r.tek)})`)) return;
             remove([r.id]); return;
         }
-        if (d.psAct === 'clear') { S.selected.clear(); render(); return; }
-        if (d.psAct === 'ask') { S.confirm = true; render(); const i = doc.querySelector(`#${ID} [data-ps="confirm-text"]`); if (i) i.focus(); return; }
-        if (d.psAct === 'cancel') { S.confirm = null; render(); return; }
+        if (d.psAct === 'clear') { S.selected.clear(); render(false); return; }
+        if (d.psAct === 'ask') { S.confirm = true; render(false); const i = doc.querySelector(`#${ID} [data-ps="confirm-text"]`); if (i) i.focus(); return; }
+        if (d.psAct === 'cancel') { S.confirm = null; render(false); return; }
         if (d.psAct === 'do-delete') { remove(S.rows.filter(r => S.selected.has(r.id)).map(r => r.id)); }
     }
     function onChange(e) {
         const t = e.target, k = t.dataset.ps;
-        if (t.dataset.psRow) { const r = S.rows.find(x => String(x.id) === t.dataset.psRow); if (r) { t.checked ? S.selected.add(r.id) : S.selected.delete(r.id); render(); } return; }
-        if (t.dataset.psAll !== undefined) { visible().forEach(r => (t.checked ? S.selected.add(r.id) : S.selected.delete(r.id))); render(); return; }
+        if (t.dataset.psRow) { const r = S.rows.find(x => String(x.id) === t.dataset.psRow); if (r) { t.checked ? S.selected.add(r.id) : S.selected.delete(r.id); render(false); } return; }
+        if (t.dataset.psAll !== undefined) { visible().forEach(r => (t.checked ? S.selected.add(r.id) : S.selected.delete(r.id))); render(false); return; }
         if (k === 'musteri') { S.musteriId = t.value; S.bolge = ''; load(); }
         else if (k === 'from' || k === 'to') { S[k] = t.value; load(); }
-        else if (k === 'bolge') { S.bolge = t.value; render(); }
+        else if (k === 'bolge') { S.bolge = t.value; render(false); }
         else if (k === 'backup') { S.backup = t.checked; }
     }
     function onInput(e) {
         const t = e.target;
         if (t.dataset.ps === 'q') {
-            S.q = t.value; render();
-            const i = doc.querySelector(`#${ID} [data-ps="q"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+            S.q = t.value; render(false);
         } else if (t.dataset.ps === 'confirm-text') {
             const btn = doc.querySelector(`#${ID} [data-ps-act="do-delete"]`);
             if (btn) btn.disabled = t.value.trim().toLocaleUpperCase('tr-TR') !== 'SİL';
@@ -254,7 +258,7 @@
             const { data, error } = await sb().from('musteriler').select('id, ad').order('ad', { ascending: true });
             if (error) throw error;
             S.musteriler = (data || []).slice().sort((a, b) => String(a.ad).localeCompare(String(b.ad), 'tr'));
-        } catch (e) { S.err = 'Fabrikalar okunamadı: ' + (e.message || e); }
+        } catch (e) { S.err = 'Fabrikalar okunamadı: ' + (e.message || e); render(); return; }
         if (doc.getElementById(ID)) load();
     };
 }());

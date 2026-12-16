@@ -113,4 +113,36 @@ for (const [times, v1g, t1, v3g, v6g, v6c] of [[ESKI, '06:15', '09:00', '13:45',
     assert.strictEqual(res.records.length, 1, 'yön satırı veri sayılmaz');
 }
 
+// 8) Aynı uyarı birçok sekmede çıkarsa tek satırda toplanır
+{
+    const T = ['06:10', '07:50', '12:00', '13:40', '15:40'];
+    const P = { '06:10': '45 J 0101' };
+    const res = M.parseWorkbook(['01.11.2026', '02.11.2026', '03.11.2026'].map(d => sheet(d, T, [[1, 'A', P]])));
+    const unk = res.notices.filter(n => /12:00 saati kurallarda yok/.test(n));
+    assert.strictEqual(unk.length, 1, 'tekrarlanan uyarı tek satır');
+    assert.ok(/\(3 sekmede: 01\.11\.2026, 02\.11\.2026, 03\.11\.2026\)/.test(unk[0]), unk[0]);
+    const one = M.parseWorkbook([sheet('01.11.2026', T, [[1, 'A', P]])]);
+    assert.ok(one.notices.some(n => n.startsWith('01.11.2026: 12:00 saati')), 'tek sekmede sekme adı başta');
+}
+
+// 9) Excel tarih hücresi (seri numarası) gün/ay karıştırmadan okunur; sekme adıyla çelişmez
+{
+    let XLSX = null;
+    try { XLSX = require('xlsx'); } catch (_) { /* paket kurulu değilse bu adım atlanır */ }
+    if (XLSX) {
+        const ws = XLSX.utils.aoa_to_sheet([['MSH'], [new Date(Date.UTC(2026, 10, 5))]], { cellDates: true });
+        ws.A2.z = 'm/d/yyyy';
+        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '05.11.2026');
+        const back = XLSX.read(XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }), { type: 'buffer' });
+        const w = back.Sheets['05.11.2026'];
+        assert.strictEqual(M.typedSheetDate(w, XLSX), '2026-11-05', 'm/d/yyyy biçimli tarih hücresi');
+        assert.strictEqual(M.typedSheetDate(XLSX.utils.aoa_to_sheet([['TARİH:05.11.2026'], [123]]), XLSX), null, 'metin ve küçük sayı tarih değildir');
+        const rows = [[], ['11/5/2026'], [], [], [], ['NO', 'GÜZERGAH', ...YENI], [1, 'A', '45 J 0101', '45 J 0101']];
+        const res = M.parseWorkbook([{ name: '05.11.2026', rows, typedDate: '2026-11-05' }]);
+        assert.deepStrictEqual(res.records.map(r => [r.date, r.vardiya]), [['2026-11-05', 1]]);
+    } else {
+        console.log('  (xlsx paketi yok: 9. adım atlandı)');
+    }
+}
+
 console.log('msh import OK');
