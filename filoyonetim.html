@@ -137,6 +137,7 @@
 <link rel="stylesheet" href="bf-search.css?v=1.0.0">
 <link rel="stylesheet" href="bf-focus.css?v=1.0.5">
 <link rel="stylesheet" href="bf-compact.css?v=1.0.0">
+<link rel="stylesheet" href="puantaj-silme.css?v=1.0.0">
 </head>
 
 <body class="bf-app">
@@ -1042,6 +1043,9 @@
                         </details>
                         <button type="button" onclick="window.openFactoryImport()" class="btn-secondary" data-tone="teal" title="Puantaj Excel'i yükle">
                             <i data-lucide="upload" aria-hidden="true"></i><span>Puantaj yükle</span>
+                        </button>
+                        <button type="button" onclick="window.openPuantajSil()" class="btn-secondary" data-tone="red" title="Puantaj kayıtlarını tek tek ya da toplu sil">
+                            <i data-lucide="trash-2" aria-hidden="true"></i><span>Puantaj sil</span>
                         </button>
                         <button onclick="openModal('Yeni Müşteri Ekle')" class="btn-primary">
                             <i data-lucide="plus" aria-hidden="true"></i><span>Fabrika Ekle</span>
@@ -3070,6 +3074,7 @@
 <script defer src="is-emirleri.js"></script>
 <script defer src="manisa-fabrika-import.js?v=1.0.1"></script>
 <script defer src="manisa-sehir-hastanesi-import.js?v=2.0.0"></script>
+<script defer src="puantaj-silme.js?v=1.0.0"></script>
 <script defer src="dikkan-import.js?v=1.0.1"></script>
 
 <!-- 7. DASHBOARD (en son yüklenir — tüm override'ları kazanır) -->
