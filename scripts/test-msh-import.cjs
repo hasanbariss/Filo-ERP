@@ -109,7 +109,7 @@ for (const [times, v1g, t1, v3g, v6g, v6c] of [[ESKI, '06:15', '09:00', '13:45',
 // 7) Yön satırı kuralla çelişirse uyarı
 {
     const res = M.parseWorkbook([sheet('31.10.2026', ['06:10', '07:50', '13:40', '15:40'], [[1, 'A', { '06:10': '45 J 0101' }]], { dir: ['ÇIKIŞ', 'ÇIKIŞ', 'GİRİŞ', 'ÇIKIŞ'] })]);
-    assert.ok(res.notices.some(n => /06:10 sütunu Excel'de "ÇIKIŞ" yazıyor ama kurala göre GİRİŞ/.test(n)));
+    assert.ok(res.notices.some(n => /06:10 sütunu Excel'de "ÇIKIŞ" yazıyor ama kurala göre vardiya GİRİŞ/.test(n)));
     assert.strictEqual(res.records.length, 1, 'yön satırı veri sayılmaz');
 }
 
@@ -143,6 +143,34 @@ for (const [times, v1g, t1, v3g, v6g, v6c] of [[ESKI, '06:15', '09:00', '13:45',
     } else {
         console.log('  (xlsx paketi yok: 9. adım atlandı)');
     }
+}
+
+// 10) Gerçek dosyalarda görülen durumlar
+{
+    const T = YENI;
+    // "TOPLAMA NOKTASI" güzergahı TOPLAM satırı sanılıp atlanmaz; gerçek TOPLAM satırı atlanır
+    let res = M.parseWorkbook([sheet('05.11.2026', T, [[1, 'TOPLAMA NOKTASI', { '06:10': '45 J 0101', '07:50': '45 J 0101' }], ['', 'TOPLAM', { '09:15': '45 J 0909' }]])]);
+    assert.deepStrictEqual(byPlate(res), { '45 J 0101': [1, 0] });
+    // İPTAL / gelmedi yazan hücre sayılmaz, uyarılır; not yazılan hücre sayılır, uyarılır
+    res = M.parseWorkbook([sheet('05.11.2026', T, [[1, 'A', { '06:10': '45 J 0101 İPTAL', '07:50': '45 J 0101 (gelmedi)', '09:15': '45 J 0202 şoför Ali', '18:15': 'arızalı 45 J 0303' }]])]);
+    assert.deepStrictEqual(byPlate(res), { '45 J 0202': [0, 1] });
+    assert.ok(res.notices.some(n => /SAYILMADI.*İPTAL.*gelmedi.*arızalı/.test(n)), res.notices.join('\n'));
+    assert.ok(res.notices.some(n => /not olan hücreler.*şoför Ali/.test(n)));
+    // İptal kelimesi ayrı kelime olarak geçerse sayılmaz; yalnız plakalar varsa not sayılmaz
+    assert.strictEqual(M.platesInCell('45 J 0101 YOK').cancelled, true);
+    assert.strictEqual(M.platesInCell('45 J 0101 / 45 J 0202').note, false);
+    // 2 haneli yıl
+    const r2 = M.parseWorkbook([sheet('05.11.26', T, [[1, 'A', { '09:15': '45 J 0101' }]], { name: 'Perşembe' })]);
+    assert.strictEqual(r2.records[0].date, '2026-11-05');
+    // Gizli sekme aktarılmaz
+    const hid = M.parseWorkbook([{ ...sheet('05.11.2026', T, [[1, 'A', { '09:15': '45 J 0101' }]]), hidden: true }]);
+    assert.strictEqual(hid.records.length, 0); assert.ok(hid.notices.some(n => /gizli sekme/.test(n)));
+    // Birleştirilmiş hücre: GİRİŞ+ÇIKIŞ'a birleşik plaka 1 vardiya; saat sütunu dışına taşan birleşim (not satırı) okunmaz
+    const sh = sheet('05.11.2026', T, [[1, 'A', { '06:10': '45 J 0101' }], ['', '', {}]]);
+    const hi = sh.rows.length - 2, note = sh.rows.length - 1, c0 = 2 + T.indexOf('06:10'), c1 = 2 + T.indexOf('07:50');
+    sh.rows[note][0] = 'NOT: örnek 45 J 0999';
+    const merged = M.parseSheet(sh.rows, '2026-11-05', 'x', [{ s: { r: hi, c: c0 }, e: { r: hi, c: c1 } }, { s: { r: note, c: 0 }, e: { r: note, c: 17 } }]);
+    assert.deepStrictEqual(merged.records.map(r => [r.plate, r.vardiya, r.tek]), [['45 J 0101', 1, 0]]);
 }
 
 console.log('msh import OK');

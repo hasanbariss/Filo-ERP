@@ -75,28 +75,18 @@
         return s.replace(/\s+/g,' ');
     }
 
-    function parseDateFromSheetName(name) {
-        // "06.10.2026 (3)", "02.10.2026" gibi sekme adları
-        const m = name.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);
+    // "05.11.2026", "5/11/2026", "05-11-26" → "2026-11-05" (gün.ay.yıl; 2 haneli yıl 20xx)
+    function parseDmy(value) {
+        const m = txt(value).match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4}|\d{2})(?!\d)/);
         if (!m) return null;
-        const d = parseInt(m[1],10), mo = parseInt(m[2],10), y = parseInt(m[3],10);
+        const d = parseInt(m[1],10), mo = parseInt(m[2],10);
+        let y = parseInt(m[3],10); if (y < 100) y += 2000;
         const date = new Date(Date.UTC(y, mo-1, d));
         if (date.getUTCFullYear()!==y||date.getUTCMonth()!==mo-1||date.getUTCDate()!==d) return null;
         return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     }
-
-    function parseDateFromCell(value) {
-        if (!value) return null;
-        const s = txt(value);
-        // "TARİH:02.10.2026", "TARIH:02.10.2026", "02.10.2026" formatları
-        const m = s.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);
-        if (!m) return null;
-        const d = parseInt(m[1],10), mo = parseInt(m[2],10), y = parseInt(m[3],10);
-        const date = new Date(Date.UTC(y, mo-1, d));
-        if (date.getUTCFullYear()!==y||date.getUTCMonth()!==mo-1||date.getUTCDate()!==d) return null;
-        return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-    }
-
+    const parseDateFromSheetName = name => parseDmy(name);   // "06.10.2026 (3)", "02.10.2026"
+    const parseDateFromCell = value => (value ? parseDmy(value) : null); // "TARİH:02.10.2026"
 
     // Sayfa içindeki "TARİH:" hücresi (ilk 5 satır, ilk 4 sütun)
     function dateFromCells(rows) {
@@ -134,6 +124,7 @@
     function resolveSheetDates(sheets) {
         const out = sheets.map(sh => {
             if (/^ORNEK/.test(norm(sh.name))) return { ...sh, date: null, skip: true, silent: true };
+            if (sh.hidden) return { ...sh, date: null, skip: true, notice: `"${sh.name}" gizli sekme olduğu için atlandı. Aktarılsın istiyorsanız sekmeyi Excel'de gösterin.` };
             const fromName = parseDateFromSheetName(sh.name);
             const fromCell = sh.typedDate || dateFromCells(sh.rows);
             if (fromName && fromCell && fromName !== fromCell) {
@@ -208,18 +199,33 @@
 
     const isHeaderRow = row => (row || []).filter(v => headerTime(v) !== null).length >= 4;
 
-    // Bir hücredeki plakalar ("45 J 0505 / 45 J 0606" gibi birden fazla olabilir)
+    // Hücrede sefer yapılmadığını söyleyen kelimeler: plaka olsa da sayılmaz
+    const CANCEL_RE = /(^|[^A-Z])(IPTAL|GELMEDI|GITMEDI|YAPILMADI|YOK|ARIZA|ARIZALI|BOS)([^A-Z]|$)/;
+
+    /**
+     * Bir hücredeki plakalar ("45 J 0505 / 45 J 0606" gibi birden fazla olabilir).
+     * Döndürür: { plates, bad (plaka yok), cancelled (iptal/gelmedi yazıyor → sayılmaz), note (plaka dışında yazı var) }
+     */
     function platesInCell(value) {
         const raw = txt(value);
-        if (!raw) return { plates: [], bad: false };
+        if (!raw) return { plates: [], bad: false, cancelled: false, note: false };
         const PU = (typeof window !== 'undefined' && window.PlateUtils) || null;
         const plates = [];
+        let rest = '';
         raw.toLocaleUpperCase('tr-TR').split(/[\/,;+&|\n]+|\s+-\s+|\s+VE\s+/).map(x => x.trim()).filter(Boolean).forEach(part => {
             if (PU ? PU.isStandard(part) : /^\d{2}\s*[A-ZÇĞİÖŞÜ]{1,3}\s*\d{2,5}$/.test(part)) { plates.push({ raw: part, plate: normalizePlate(part) }); return; }
             const re = /0?\d{2}\s*[A-ZÇĞİÖŞÜ]{1,3}\s*\d{2,5}/g;
             let m; while ((m = re.exec(part))) plates.push({ raw: m[0], plate: normalizePlate(m[0]) });
+            rest += ' ' + part.replace(re, ' ');
         });
-        return { plates: plates.filter(p => p.plate), bad: !plates.length };
+        const found = plates.filter(p => p.plate);
+        const restN = norm(rest);
+        return {
+            plates: found,
+            bad: !found.length,
+            cancelled: found.length > 0 && CANCEL_RE.test(restN),
+            note: found.length > 0 && /[A-Z0-9]/.test(restN),
+        };
     }
 
     /**
@@ -228,7 +234,7 @@
      * Aynı plaka aynı saat sütununda birden çok satırda yazılıysa tek sefer sayılır (araç aynı anda iki yerde olamaz).
      * Döndürür: { records: [{date, plate, vardiya, tek, detay}], warnings, plateCorrections, columnNotes }
      */
-    function parseSheet(rows, date, sheetName) {
+    function parseSheet(rows, date, sheetName, merges) {
         const warnings = [], plateCorrections = [], columnNotes = [];
         const headerIdx = rows.findIndex(isHeaderRow);
         if (headerIdx < 0) {
@@ -236,13 +242,27 @@
             return { records: [], warnings, plateCorrections, columnNotes };
         }
         const byPlate = new Map(); // plate -> { slots: Map(slotId -> [güzergah]), extra: Map(col -> [güzergah]) }
-        const bad = [];
+        const bad = [], cancelled = [], noted = [];
         const dup = [];
-        let map = null;
+        let map = null, timeCols = new Set();
+        // Birleştirilmiş hücre (ör. plaka GİRİŞ+ÇIKIŞ sütunlarına birleştirilmiş): Excel'de görünen değer
+        // birleşimin kapsadığı her saat sütununa yazılır. Saat sütunu dışına taşan birleşimler (notlar) okunmaz.
+        const mergeList = (merges || []).filter(m => m && m.s && m.e && (m.e.c > m.s.c || m.e.r > m.s.r));
+        const cellAt = (ri, col) => {
+            const own = (rows[ri] || [])[col];
+            if (txt(own)) return own;
+            for (const m of mergeList) {
+                if (ri < m.s.r || ri > m.e.r || col < m.s.c || col > m.e.c || m.s.r <= headerIdx) continue;
+                for (let c = m.s.c; c <= m.e.c; c++) if (!timeCols.has(c)) return own;
+                return (rows[m.s.r] || [])[m.s.c];
+            }
+            return own;
+        };
         for (let ri = headerIdx; ri < rows.length; ri++) {
             const row = rows[ri] || [];
             if (isHeaderRow(row)) {
                 map = mapColumns(row);
+                timeCols = new Set([...map.cols.keys()].concat(map.unknown.map(u => u.col)));
                 map.changed.forEach(c => { if (!columnNotes.includes(c)) columnNotes.push(c); });
                 map.unknown.forEach(u => warnings.push(`${sheetName}: ${u.time} saati kurallarda yok; bu sütundaki plakalar TEK sayıldı.`));
                 // Yön satırı (GİRİŞ/ÇIKIŞ): çelişki varsa uyar
@@ -250,22 +270,27 @@
                 if (next.some(v => /GIRIS|CIKIS/.test(norm(v)))) {
                     map.cols.forEach((sl, col) => {
                         const d = norm(next[col]);
+                        // TEK saatleri her zaman tek sayılır; eski şablon üstlerine GİRİŞ/ÇIKIŞ yazsa da uyarı gerekmez
                         if ((sl.dir === 'giris' && /CIKIS/.test(d)) || (sl.dir === 'cikis' && /GIRIS/.test(d))) {
-                            warnings.push(`${sheetName}: ${txt(row[col])} sütunu Excel'de "${txt(next[col])}" yazıyor ama kurala göre ${sl.dir === 'giris' ? 'GİRİŞ' : 'ÇIKIŞ'}.`);
+                            warnings.push(`${sheetName}: ${txt(row[col])} sütunu Excel'de "${txt(next[col])}" yazıyor ama kurala göre vardiya ${sl.dir === 'giris' ? 'GİRİŞ' : 'ÇIKIŞ'}.`);
                         }
                     });
                     ri++;
                 }
                 continue;
             }
-            if (row.some(v => /^(TOPLAM|GENEL TOPLAM)/.test(norm(v)))) continue;
+            // "TOPLAM" / "GENEL TOPLAM" satırı atlanır ("TOPLAMA NOKTASI" gibi güzergahlar atlanmaz)
+            if (row.some(v => /^(GENEL\s+)?TOPLAM(\s|:|$)/.test(norm(v)))) continue;
             const route = txt(row[1]) || txt(row[0]) || `${ri + 1}. satır`;
             const cols = [...map.cols.keys()].concat(map.unknown.map(u => u.col));
             cols.forEach(col => {
-                const cell = row[col];
+                const cell = cellAt(ri, col);
                 if (!txt(cell)) return;
-                const { plates, bad: isBad } = platesInCell(cell);
-                if (isBad) { bad.push(`${route} / ${txt(rows[headerIdx][col])}: "${txt(cell)}"`); return; }
+                const { plates, bad: isBad, cancelled: isCancelled, note } = platesInCell(cell);
+                const where = `${route} / ${txt(rows[headerIdx][col])}: "${txt(cell)}"`;
+                if (isBad) { bad.push(where); return; }
+                if (isCancelled) { cancelled.push(where); return; }
+                if (note) noted.push(where);
                 plates.forEach(({ raw, plate }) => {
                     if (raw.toLocaleUpperCase('tr-TR').replace(/\s+/g, ' ') !== plate && !plateCorrections.some(c => c.original === raw && c.normalized === plate)) plateCorrections.push({ original: raw, normalized: plate });
                     if (!byPlate.has(plate)) byPlate.set(plate, { slots: new Map(), extra: new Map() });
@@ -280,6 +305,9 @@
                 });
             });
         }
+        const short = list => list.slice(0, 12).join(' · ') + (list.length > 12 ? ` · +${list.length - 12} hücre` : '');
+        if (cancelled.length) warnings.push(`${sheetName}: iptal/gelmedi yazan hücreler SAYILMADI: ${short(cancelled)}`);
+        if (noted.length) warnings.push(`${sheetName}: plakanın yanında not olan hücreler (sefer sayıldı, kontrol edin): ${short(noted)}`);
         if (bad.length) warnings.push(`${sheetName}: plaka olarak okunamayan hücreler (sayılmadı): ${bad.slice(0, 12).join(' · ')}${bad.length > 12 ? ` · +${bad.length - 12} hücre` : ''}`);
         dup.forEach(d => warnings.push(`${sheetName}: ${d}`));
 
@@ -314,7 +342,7 @@
         resolveSheetDates(sheets).forEach(sh => {
             if (sh.notice) items.push(sh.notice);
             if (sh.skip) return;
-            const r = parseSheet(sh.rows, sh.date, sh.name);
+            const r = parseSheet(sh.rows, sh.date, sh.name, sh.merges);
             const pre = `${sh.name}: `;
             r.warnings.forEach(w => (w.startsWith(pre) ? addSheetWarning(sh.name, w.slice(pre.length)) : items.push(w)));
             records.push(...r.records);
@@ -382,6 +410,12 @@
         const vehicleIndex = window.PlateUtils ? window.PlateUtils.buildVehicleIndex(vehRows) : null;
         const assignments = new Set(asgRows.map(r => assignKey(r.musteri_id, r.arac_id)));
         const curMap = new Map(curRows.map(r => [`${r.tarih}|${r.arac_id}|${r.musteri_id}|${r.bolge||REGION}`, r.id]));
+        const otherRegion = new Map(); // tarih|arac_id → başka bölge adları (aynı gün iki kayıt = çift sayım riski)
+        curRows.forEach(r => {
+            if ((r.bolge || REGION) === REGION) return;
+            const k = `${r.tarih}|${r.arac_id}`;
+            otherRegion.set(k, (otherRegion.get(k) || []).concat(r.bolge));
+        });
         const seen = new Map(); // tarih|arac_id → plaka (iki farklı yazım aynı araca düşerse)
 
         const rows = records.map((record, idx) => {
@@ -409,6 +443,8 @@
                 : null;
 
             if (currentId) warnings.push('Bu tarih için mevcut kayıt var; üzerine yazılacak.');
+            const other = vehicle && otherRegion.get(`${record.date}|${vehicle.id}`);
+            if (other) warnings.push(`Bu gün için "${other.join('", "')}" bölgesinde ayrı bir kayıt daha var; ikisi birden hakedişe girer. Yanlışsa Puantaj sil ekranından kaldırın.`);
 
             return {
                 ...record,
@@ -501,11 +537,18 @@
             // cellDates kapalı: tarih hücreleri seri numarası olarak kalır, typedSheetDate gün/ay karıştırmadan okur.
             const workbook = XLSX.read(buffer, { type: 'array' });
 
-            const sheets = workbook.SheetNames.map(name => ({
-                name,
-                rows: XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: '', raw: false }),
-                typedDate: typedSheetDate(workbook.Sheets[name], XLSX),
-            }));
+            const sheets = workbook.SheetNames.map((name, i) => {
+                const ws = workbook.Sheets[name];
+                // sheet_to_json satır/sütunları sayfa aralığının başından sayar; birleşimler de ona göre kaydırılır
+                const start = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']).s : { r: 0, c: 0 };
+                return {
+                    name,
+                    rows: XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false }),
+                    typedDate: typedSheetDate(ws, XLSX),
+                    hidden: Boolean(workbook.Workbook?.Sheets?.[i]?.Hidden),
+                    merges: (ws['!merges'] || []).map(m => ({ s: { r: m.s.r - start.r, c: m.s.c - start.c }, e: { r: m.e.r - start.r, c: m.e.c - start.c } })),
+                };
+            });
             const { records: consolidated, notices, corrections: allCorrections } = parseWorkbook(sheets);
 
             if (!consolidated.length) {
@@ -587,11 +630,12 @@
                 progress(updated);
             }
 
-            // 3) Yeni kayıtlar toplu eklenir (200'lük paketler)
+            // 3) Yeni kayıtlar toplu yazılır (200'lük paketler)
             const inserts = rows.filter(r => !r.currentId);
             for (let i = 0; i < inserts.length; i += 200) {
                 const chunk = inserts.slice(i, i + 200);
-                const { error } = await supabase.from('musteri_servis_puantaj').insert(chunk.map(payloadOf));
+                // upsert: bu arada aynı gün kaydı oluşmuşsa yinelenmez, üzerine yazılır
+                const { error } = await supabase.from('musteri_servis_puantaj').upsert(chunk.map(payloadOf), { onConflict: 'musteri_id,arac_id,tarih,bolge' });
                 if (error) throw new Error(`${chunk[0].date} – ${chunk[chunk.length - 1].date} arası kayıtlar: ${error.message}`);
                 chunk.forEach(row => { row.done = true; });
                 inserted += chunk.length;
