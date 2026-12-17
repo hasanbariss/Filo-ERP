@@ -91,6 +91,9 @@
   html.bfm .main-module.bfm-in-pop  { animation: bfm-pop .32s cubic-bezier(.2, .8, .2, 1) both; }
   html.bfm .main-module.bfm-in-fade { animation: bfm-fade .2s ease-out both; }
 
+  /* Form/onay pencereleri açıkken üst çubuk ve sekme çubuğu pencerenin altında kalsın */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body:is(.ios-modal-open, :has(#general-modal:not(.hidden))) :is(.bf-topbar, #mobile-nav) { z-index: 40 !important; }
+
   /* ── Alt sekme çubuğu ──────────────────────────────────── */
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #mobile-nav {
     display: flex !important; position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important;

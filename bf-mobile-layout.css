@@ -20,7 +20,7 @@
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.overflow-x-auto, [class*="table-wrap"], .report-table-panel, .om-table-wrap) > table:not(.progress-table):not(.dashboard-policy-table):not(#cari-table) th {
     white-space: nowrap !important; font-size: 10.5px !important; letter-spacing: .04em !important;
   }
-  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.overflow-x-auto, [class*="table-wrap"], .report-table-panel, .om-table-wrap) > table:not(.progress-table):not(.dashboard-policy-table):not(#cari-table) td {
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.overflow-x-auto, [class*="table-wrap"], .report-table-panel, .om-table-wrap) > table:not(.progress-table):not(.dashboard-policy-table):not(#cari-table) td:not(tr:only-child > td[colspan]) {
     white-space: nowrap !important; font-size: 13px !important;
   }
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.overflow-x-auto, [class*="table-wrap"], .report-table-panel, .om-table-wrap) > table:not(.progress-table):not(.dashboard-policy-table):not(#cari-table) td :is(small, .text-xs) { font-size: 11.5px !important; }
@@ -392,6 +392,146 @@
   /* Dağıtım: başlangıç–bitiş ay seçicileri alt alta (yan yana sığmıyordu) */
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-range { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 6px !important; }
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-range > span { display: none !important; }
+
+  /* 10. Özmal Çizelge: her araç bir kart — plaka/şirket/model + 2×2 tarih kutusu */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .fleet-schedule-table-wrap { width: auto !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; border: 0 !important; background: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table { display: block !important; width: 100% !important; min-width: 0 !important; border: 0 !important; background: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table thead { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody { display: grid !important; gap: 10px !important; padding: 10px 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody > tr {
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important;
+    height: auto !important; padding: 12px !important; border: 1px solid var(--erp-line, rgba(127,127,127,.2)) !important; border-radius: 16px !important;
+    background: var(--erp-panel, #fff) !important; box-shadow: 0 1px 2px rgba(15,23,42,.05) !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody > tr > td {
+    display: block !important; min-width: 0 !important; height: auto !important; padding: 0 !important; border: 0 !important;
+    background: none !important; white-space: normal !important; text-align: left !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody > tr > td[colspan] { grid-column: 1 / -1 !important; padding: 18px 0 !important; text-align: center !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody > tr > td:nth-child(2) { grid-column: 1; grid-row: 1; align-self: center; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody > tr > td:nth-child(1) { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody > tr > td:nth-child(3) { grid-column: 1 / -1; grid-row: 2; margin-top: -6px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table .cizelge-plate { font-size: 17px !important; font-weight: 750 !important; letter-spacing: .01em; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table .cizelge-model { color: var(--erp-text-3, #8a8f98) !important; font-size: 13px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody > tr > td:nth-child(1) .badge-info { font-size: 11px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody > tr > td:nth-child(n + 4)::before {
+    display: block; margin: 0 0 4px 2px; color: var(--erp-text-3, #8a8f98); font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody > tr > td:nth-child(4)::before { content: "Trafik sigortası"; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody > tr > td:nth-child(5)::before { content: "Koltuk sigortası"; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody > tr > td:nth-child(6)::before { content: "Kasko"; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge #cizelge-table tbody > tr > td:nth-child(7)::before { content: "Vize"; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell { min-width: 0 !important; padding: 0 !important; border-width: 1.5px !important; border-radius: 11px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell input {
+    display: block; width: 100% !important; min-width: 0 !important; height: 42px !important; min-height: 42px !important; padding: 0 10px !important;
+    font-size: 16px !important; font-weight: 650 !important; -webkit-appearance: none; appearance: none; text-align: left;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell input::-webkit-date-and-time-value { text-align: left; }
+
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell { border-style: solid !important; border-color: var(--erp-line, rgba(127,127,127,.25)) !important; background: var(--erp-panel-soft, rgba(127,127,127,.06)) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell input { color: var(--erp-text-2, inherit) !important; background: transparent !important; border: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell.is-current { border-color: color-mix(in srgb, var(--erp-green, #16a34a) 35%, transparent) !important; background: color-mix(in srgb, var(--erp-green, #16a34a) 7%, transparent) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell.is-current input { color: var(--erp-green, #16a34a) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell.is-warning { border-color: color-mix(in srgb, var(--erp-amber, #d97706) 45%, transparent) !important; background: color-mix(in srgb, var(--erp-amber, #d97706) 10%, transparent) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell.is-warning input { color: var(--erp-amber, #d97706) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell.is-danger { border-color: color-mix(in srgb, var(--erp-red, #dc2626) 45%, transparent) !important; background: color-mix(in srgb, var(--erp-red, #dc2626) 9%, transparent) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell.is-danger input { color: var(--erp-red, #dc2626) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell.is-missing { border-style: dashed !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-date-cell.is-missing input { color: var(--erp-text-3, #8a8f98) !important; font-weight: 500 !important; }
+
+  /* Uyarı şeridi: tek satır başlık + yatay kayan çipler */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-wrap { margin: 0 0 4px !important; border: 0 !important; background: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-panel { display: flex !important; align-items: center; gap: 8px; padding: 10px 12px !important; border-radius: 14px !important; font-size: 13px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-panel.is-clear { color: var(--erp-green, #16a34a) !important; background: color-mix(in srgb, var(--erp-green, #16a34a) 8%, transparent) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-panel.is-alert { display: block !important; padding: 0 !important; overflow: hidden; background: color-mix(in srgb, var(--erp-amber, #d97706) 7%, var(--erp-panel, #fff)) !important; border: 1px solid color-mix(in srgb, var(--erp-amber, #d97706) 22%, transparent) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-head { display: flex !important; align-items: center; gap: 8px; min-height: 0 !important; padding: 10px 12px 4px !important; border: 0 !important; color: var(--erp-amber, #d97706) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-head :is(svg, i) { flex: none; width: 16px !important; height: 16px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-head strong { font-size: 13px !important; font-weight: 700 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-items {
+    display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; max-height: none !important; padding: 6px 12px 12px !important;
+    overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-items::-webkit-scrollbar { display: none; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-item {
+    display: inline-flex !important; flex: none !important; align-items: center; gap: 5px; min-height: 32px !important; padding: 0 10px !important;
+    border: 1px solid var(--erp-line, rgba(127,127,127,.2)) !important; border-radius: 999px !important; background: var(--erp-panel, #fff) !important;
+    font-size: 12.5px !important; white-space: nowrap !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-item :is(svg, i) { flex: none; width: 13px !important; height: 13px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-item.is-danger :is(svg, em) { color: var(--erp-red, #dc2626) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-item.is-warning :is(svg, em) { color: var(--erp-amber, #d97706) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sub-cizelge .cizelge-warning-item em { font-style: normal !important; font-weight: 650 !important; }
+
+  /* 11. Fabrikalar: tek satır kart başlığı, sağda ok; işlemler eşit; Excel yükleme kartı */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card-grid { padding: 0 !important; gap: 10px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card { padding: 0 !important; border-radius: 16px !important; overflow: hidden !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card .factory-card-head {
+    display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-between !important;
+    gap: 10px !important; min-height: 0 !important; margin: 0 !important; padding: 14px 40px 14px 14px !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card:not(.bfm-card-open) .factory-card-head { padding-bottom: 14px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card .factory-card-head::after {
+    content: "" !important; position: absolute !important; top: 50% !important; right: 17px !important; left: auto !important; bottom: auto !important;
+    width: 8px !important; height: 8px !important; margin: -6px 0 0 !important;
+    border-right: 2px solid var(--bfl-muted) !important; border-bottom: 2px solid var(--bfl-muted) !important; opacity: .6; transform: rotate(45deg);
+    transition: transform .18s ease;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card.bfm-card-open .factory-card-head::after { margin-top: -2px !important; transform: rotate(-135deg); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card .factory-card-identity { flex: 1 1 auto; min-width: 0; gap: 10px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card .factory-avatar { flex: none; width: 38px !important; height: 38px !important; border-radius: 11px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card .factory-card-identity h3 { font-size: 16.5px !important; line-height: 1.2 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card .factory-card-identity p { font-size: 12.5px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card .factory-card-head > [class^="badge-"] { flex: none; align-self: center !important; margin: 0 !important; font-size: 11px !important; white-space: nowrap; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card .factory-card-details { padding: 0 14px 12px !important; gap: 8px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card .factory-vehicle-disclosure { margin: 0 14px 12px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card .factory-card-actions {
+    display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 0 !important; margin: 0 !important; padding: 0 !important;
+    border-top: 1px solid var(--erp-line, rgba(127,127,127,.18)) !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card .factory-card-actions > button {
+    min-height: 44px !important; height: 44px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    background: none !important; font-size: 13.5px !important; font-weight: 600 !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-card .factory-card-actions > button + button { border-left: 1px solid var(--erp-line, rgba(127,127,127,.18)) !important; }
+
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri > .factory-import-section { margin: 14px 0 0 !important; gap: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-details { border: 1px solid var(--erp-line, rgba(127,127,127,.2)) !important; border-radius: 16px !important; background: var(--erp-panel, #fff) !important; overflow: hidden; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-details > summary { display: flex !important; align-items: center; gap: 12px; padding: 12px 14px !important; list-style: none; cursor: pointer; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-details > summary::-webkit-details-marker { display: none; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-details > summary > span:nth-child(2) { display: grid !important; flex: 1; gap: 2px; min-width: 0; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-details > summary b { font-size: 15px !important; font-weight: 700 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-details > summary small { overflow: hidden; color: var(--bfl-muted) !important; font-size: 12px !important; white-space: nowrap; text-overflow: ellipsis; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-summary-icon { display: grid !important; flex: none; width: 38px; height: 38px; place-items: center; border-radius: 11px; background: #14B8A6; color: #fff; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-summary-icon svg { width: 18px; height: 18px; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-details > summary .bf-menu-caret { flex: none; width: 18px; height: 18px; color: var(--bfl-muted); transition: transform .18s ease; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-details[open] > summary { border-bottom: 1px solid var(--erp-line, rgba(127,127,127,.2)); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-details[open] > summary .bf-menu-caret { transform: rotate(180deg); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-details .factory-import-grid { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important; padding: 12px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-card { min-width: 0 !important; padding: 14px !important; border-radius: 14px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-card > .absolute { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-card .border-dashed { padding: 14px !important; }
+
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-card .mb-4.p-3 { flex-wrap: wrap !important; gap: 8px !important; padding: 10px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-card .mb-4.p-3 label { color: var(--bfl-text) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-musteri .factory-import-card .mb-4.p-3 select { flex: 1 1 100% !important; width: 100% !important; min-width: 0 !important; height: 44px !important; font-size: 16px !important; color: var(--bfl-text) !important; background: var(--erp-panel-soft, transparent) !important; }
+
+  /* 12. Genel gözden geçirme düzeltmeleri */
+  /* Boş tablo: "kayıt yok" mesajı ekranın sağından taşmasın (başlık gizlenir, tablo ekrana sığar) */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module table:has(> tbody > tr:only-child > td[colspan]) { min-width: 0 !important; width: 100% !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module table:has(> tbody > tr:only-child > td[colspan]) > thead { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module table > tbody > tr:only-child > :is(#bfm-x, td)[colspan] { white-space: normal !important; text-align: center !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module table > tbody > tr:only-child > :is(#bfm-x, td)[colspan] * { white-space: normal !important; }
+  /* Raporlar sekmeleri: her biri tam genişlik olmasın, yan yana kaysın */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-raporlar .report-tabs { gap: 6px !important; padding: 8px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-raporlar .report-tabs > button { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; min-height: 38px !important; padding: 0 14px !important; white-space: nowrap !important; }
+  /* Arama kutusu ikonu yazının üstüne binmesin */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .bf-cm-search input { padding-left: 38px !important; }
+  /* Taşeron Hakediş Takibi özet kutuları yan yana */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #taseron-content-hakedis .contractor-finance-strip { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #taseron-content-hakedis .contractor-finance-strip > span { display: grid !important; gap: 2px; min-width: 0; padding: 10px !important; border: 1px solid var(--erp-line, rgba(127,127,127,.2)) !important; border-radius: 12px !important; background: var(--erp-panel, #fff) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #taseron-content-hakedis .contractor-finance-strip small { overflow: hidden; font-size: 10.5px !important; white-space: nowrap; text-overflow: ellipsis; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #taseron-content-hakedis .contractor-finance-strip strong { overflow: hidden; font-size: 16px !important; white-space: nowrap; text-overflow: ellipsis; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .report-vehicle-class { display: block !important; margin-top: 1px; color: var(--bfl-muted) !important; font-size: 10.5px !important; font-weight: 600 !important; }
 }
 
 .bfm-more-rows, .bfm-filter-btn { display: none; }

@@ -96,6 +96,13 @@
     }
 
     // Tıklamalardan geçmiş kaydı (mevcut düğmeler kendi işini yaptıktan sonra)
+    // Kayan sekme çubuğunda seçilen sekme görünür alana gelsin
+    function revealTab(nav, btn) {
+        setTimeout(function () {
+            var nr = nav.getBoundingClientRect(), br = btn.getBoundingClientRect();
+            if (br.left < nr.left || br.right > nr.right) nav.scrollLeft += (br.left - nr.left) - (nr.width - br.width) / 2;
+        }, 0);
+    }
     function onClick(e) {
         if (!on()) return;
         var t = e.target;
@@ -110,6 +117,7 @@
         }
         var btn = t.closest && t.closest('button');
         var nav = btn && btn.closest(TAB_NAVS);
+        if (nav) revealTab(nav, btn);
         if (nav && !restoring) {
             var key = navKey(nav), m = currentModule();
             // Yalnızca görünen ekrandaki sekmeler (açılışta kodla yapılan tıklamalar geçmişe yazılmaz)
@@ -340,7 +348,7 @@
     }
 
     // ── Filtreler tek düğmenin arkasında: arama kutusu görünür kalır ──
-    var TOOLBARS = '.fleet-toolbar, .factory-toolbar, .receivables-toolbar, .personnel-toolbar, .cari-hakedis-controls';
+    var TOOLBARS = '.fleet-toolbar, .fleet-schedule-toolbar, .factory-toolbar, .receivables-toolbar, .personnel-toolbar, .cari-hakedis-controls';
     function filterCount(bar) {
         var n = 0;
         bar.querySelectorAll('select').forEach(function (sel) {
