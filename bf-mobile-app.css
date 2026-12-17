@@ -1,0 +1,171 @@
+/*
+ * Baris.Flow — iPhone uygulama kabuğu stilleri (bf-mobile-app.js ile birlikte).
+ * Tüm kurallar html.bfm altında ve ≤768px; masaüstü görünümü değişmez.
+ * Mevcut mobil kuralları (!important + yüksek özgüllük) geçebilmek için html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body öneki kullanılır.
+ */
+.bfm-back, .bfm-title, .bfm-sheet-wrap { display: none; }
+
+@media (max-width: 768px) {
+  html.bfm {
+    --bfm-accent: #f05a1a;
+    --bfm-bar: rgba(247, 247, 250, .82);
+    --bfm-line: rgba(60, 60, 67, .18);
+    --bfm-text: #111318;
+    --bfm-muted: #6b7280;
+    --bfm-group: #ffffff;
+    --bfm-sheet: #f2f2f7;
+    --bfm-tab-h: 56px;
+    --bfm-safe-b: env(safe-area-inset-bottom, 0px);
+    --bfm-safe-t: env(safe-area-inset-top, 0px);
+  }
+  html.bfm.dark {
+    --bfm-bar: rgba(22, 23, 28, .8);
+    --bfm-line: rgba(255, 255, 255, .1);
+    --bfm-text: #f3f4f8;
+    --bfm-muted: #9aa0ad;
+    --bfm-group: #1f2128;
+    --bfm-sheet: #121318;
+  }
+
+  /* overflow-x:hidden body'yi kaydırma kabı yapıp yapışkan üst çubuğu bozar; clip aynı kırpmayı yapar */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) { overflow-x: clip !important; overflow-y: visible !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body:not(.ios-modal-open):not(.bfm-sheet-open):not([style*="overflow"]) { overflow-x: clip !important; overflow-y: visible !important; }
+
+  /* ── Üst çubuk ─────────────────────────────────────────── */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-topbar {
+    position: sticky !important; top: 0 !important; z-index: 950 !important;
+    display: flex !important; align-items: center !important; gap: 6px !important;
+    min-height: calc(var(--bfm-safe-t) + 50px) !important; height: auto !important;
+    margin: 0 calc(var(--ios-gutter, 12px) * -1) 6px !important;
+    padding: calc(var(--bfm-safe-t) + 4px) 10px 4px 12px !important;
+    border: 0 !important; border-bottom: .5px solid transparent !important; border-radius: 0 !important;
+    background: var(--bfm-bar) !important; box-shadow: none !important;
+    -webkit-backdrop-filter: saturate(180%) blur(20px) !important; backdrop-filter: saturate(180%) blur(20px) !important;
+    transition: border-color .2s ease;
+  }
+  html.bfm.bfm-scrolled body .bf-topbar { border-bottom-color: var(--bfm-line) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #hamburger-btn,
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-topbar .bf-topbar-date,
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-topbar .bf-topbar-tool:not(.bf-gs-trigger),
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-topbar .bf-user-menu { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-topbar .bf-topbar-company { flex: 1 1 auto !important; min-width: 0 !important; padding: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-topbar .bf-topbar-company strong { font-size: 17px !important; font-weight: 700 !important; letter-spacing: -.02em; color: var(--bfm-text) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-topbar .bf-topbar-company svg { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-topbar .page-actions { margin-left: auto !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-topbar .bf-gs-trigger { width: 38px !important; height: 38px !important; min-width: 38px !important; border: 0 !important; border-radius: 50% !important; background: transparent !important; box-shadow: none !important; color: var(--bfm-accent) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-topbar .bf-gs-trigger svg { width: 21px !important; height: 21px !important; color: var(--bfm-accent) !important; stroke-width: 2.2; }
+
+  /* Geri tuşu */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-back:not([hidden]) { font-size: 17px !important; font-weight: 500 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-done { font-size: 17px !important; font-weight: 650 !important; }
+  html.bfm .bfm-back:not([hidden]) {
+    display: inline-flex; align-items: center; gap: 0; flex: 0 1 auto; min-width: 0; max-width: 40%;
+    height: 40px; margin-left: -6px; padding: 0 8px 0 0; border: 0; background: transparent;
+    color: var(--bfm-accent); font: inherit; font-size: 17px; font-weight: 500; letter-spacing: -.01em;
+    -webkit-tap-highlight-color: transparent; cursor: pointer;
+  }
+  html.bfm .bfm-back svg { width: 26px; height: 26px; flex: 0 0 auto; }
+  html.bfm .bfm-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.bfm .bfm-back:active { opacity: .45; }
+  html.bfm.bfm-can-back .bf-topbar .bf-topbar-company { visibility: hidden; flex: 1 1 0 !important; }
+
+  /* Kaydırınca beliren ortalanmış başlık */
+  html.bfm .bfm-title {
+    display: block; position: absolute; left: 50%; bottom: 13px; max-width: 42%;
+    transform: translateX(-50%) translateY(4px); opacity: 0; pointer-events: none;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--bfm-text); font-size: 16px; font-weight: 650; letter-spacing: -.015em;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  html.bfm.bfm-scrolled .bfm-title { opacity: 1; transform: translateX(-50%) translateY(0); }
+  html.bfm.bfm-scrolled:not(.bfm-can-back) .bf-topbar .bf-topbar-company { visibility: hidden; }
+
+  /* Yan menü kabukta kullanılmaz; görünmez kaplaması dokunuşları engellemesin */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #sidebar-overlay:not(.visible) { pointer-events: none !important; }
+
+  /* "Küçült" kartı kabukta gereksiz (başlık üst çubukta) */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .ios-module-control { display: none !important; }
+
+  /* ── Ekran geçişleri ───────────────────────────────────── */
+  html.bfm .main-module.bfm-in-push { animation: bfm-push .32s cubic-bezier(.2, .8, .2, 1) both; }
+  html.bfm .main-module.bfm-in-pop  { animation: bfm-pop .32s cubic-bezier(.2, .8, .2, 1) both; }
+  html.bfm .main-module.bfm-in-fade { animation: bfm-fade .2s ease-out both; }
+
+  /* ── Alt sekme çubuğu ──────────────────────────────────── */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #mobile-nav {
+    display: flex !important; position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+    z-index: 1000 !important; height: auto !important; min-height: 0 !important;
+    padding: 4px max(6px, env(safe-area-inset-right)) calc(var(--bfm-safe-b) + 4px) max(6px, env(safe-area-inset-left)) !important;
+    gap: 0 !important; align-items: stretch !important; justify-content: space-around !important;
+    border: 0 !important; border-top: .5px solid var(--bfm-line) !important; border-radius: 0 !important;
+    background: var(--bfm-bar) !important; box-shadow: none !important;
+    -webkit-backdrop-filter: saturate(180%) blur(20px) !important; backdrop-filter: saturate(180%) blur(20px) !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #mobile-nav .nav-item {
+    position: relative; display: flex !important; flex: 1 1 0 !important; flex-direction: column !important;
+    align-items: center !important; justify-content: center !important; gap: 3px !important;
+    min-width: 0 !important; height: var(--bfm-tab-h) !important; min-height: 0 !important; margin: 0 !important; padding: 2px 0 0 !important;
+    border: 0 !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important;
+    color: #8e8e93 !important; font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: .01em; line-height: 1 !important;
+    -webkit-tap-highlight-color: transparent; transition: transform .12s ease;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #mobile-nav .nav-item::before, html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #mobile-nav .nav-item::after { display: none !important; content: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #mobile-nav .nav-item svg { width: 25px !important; height: 25px !important; margin: 0 !important; color: inherit !important; stroke-width: 1.9; filter: none !important; transform: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #mobile-nav .nav-item span { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; color: inherit !important; font-size: inherit !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #mobile-nav .nav-item.active { color: var(--bfm-accent) !important; background: transparent !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #mobile-nav .nav-item.active svg { color: var(--bfm-accent) !important; stroke-width: 2.3; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #mobile-nav .nav-item:active { transform: scale(.9); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body body > main { padding-bottom: calc(var(--bfm-tab-h) + var(--bfm-safe-b) + 28px) !important; }
+  html.bfm body.ios-keyboard-open #mobile-nav { display: none !important; }
+
+  /* ── "Diğer" menüsü (alttan açılan sayfa) ──────────────── */
+  html.bfm .bfm-sheet-wrap.is-mounted { display: block; position: fixed; inset: 0; z-index: 1300; }
+  html.bfm .bfm-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .38); opacity: 0; transition: opacity .3s ease; }
+  html.bfm .bfm-sheet-wrap.is-open .bfm-backdrop { opacity: 1; }
+  html.bfm .bfm-sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column;
+    max-height: calc(100dvh - var(--bfm-safe-t) - 28px); height: 86dvh;
+    border-radius: 14px 14px 0 0; background: var(--bfm-sheet); color: var(--bfm-text);
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, .18);
+    transform: translateY(102%); transition: transform .34s cubic-bezier(.2, .85, .25, 1);
+    font-family: inherit;
+  }
+  html.bfm .bfm-sheet-wrap.is-open .bfm-sheet { transform: translateY(0); }
+  html.bfm .bfm-grab { display: flex; justify-content: center; padding: 7px 0 2px; }
+  html.bfm .bfm-grab span { width: 38px; height: 5px; border-radius: 3px; background: rgba(127, 127, 135, .45); }
+  html.bfm .bfm-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 18px 10px; }
+  html.bfm .bfm-sheet-head small { display: block; color: var(--bfm-muted); font-size: 12px; font-weight: 500; }
+  html.bfm .bfm-sheet-head strong { display: block; font-size: 22px; font-weight: 750; letter-spacing: -.025em; line-height: 1.2; }
+  html.bfm .bfm-done { border: 0; background: none; color: var(--bfm-accent); font: inherit; font-size: 17px; font-weight: 650; padding: 8px 2px; cursor: pointer; }
+  html.bfm .bfm-sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 16px calc(var(--bfm-safe-b) + 24px); }
+  html.bfm .bfm-group-label { margin: 18px 16px 7px; color: var(--bfm-muted); font-size: 12.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+  html.bfm .bfm-group { overflow: hidden; border-radius: 12px; background: var(--bfm-group); }
+  html.bfm .bfm-row {
+    position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
+    padding: 8px 12px 8px 14px; border: 0; background: transparent; color: var(--bfm-text);
+    font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  html.bfm .bfm-row + .bfm-row::before { content: ""; position: absolute; top: 0; left: 58px; right: 0; height: .5px; background: var(--bfm-line); }
+  html.bfm .bfm-row:active { background: rgba(127, 127, 135, .16); }
+  html.bfm .bfm-row.is-current .bfm-txt b { color: var(--bfm-accent); }
+  html.bfm .bfm-ico { display: grid; flex: 0 0 auto; place-items: center; width: 31px; height: 31px; border-radius: 8px; color: #fff; }
+  html.bfm .bfm-ico svg { width: 18px !important; height: 18px !important; color: #fff !important; stroke: #fff !important; }
+  html.bfm .bfm-txt { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 2px; }
+  html.bfm .bfm-txt b { overflow: hidden; font-size: 16px; font-weight: 550; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+  html.bfm .bfm-txt small { overflow: hidden; color: var(--bfm-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+  html.bfm .bfm-row > svg { flex: 0 0 auto; width: 16px; height: 16px; color: #b0b3ba; }
+  html.bfm .bfm-row.is-danger .bfm-txt b { color: #e11d48; }
+  html.bfm .bfm-switch { position: relative; flex: 0 0 auto; width: 51px; height: 31px; border-radius: 16px; background: rgba(120, 120, 128, .3); transition: background .2s ease; }
+  html.bfm .bfm-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); transition: transform .22s cubic-bezier(.3, .7, .4, 1); }
+  html.bfm .bfm-switch.is-on { background: #34c759; }
+  html.bfm .bfm-switch.is-on::after { transform: translateX(20px); }
+  html.bfm body.bfm-sheet-open { overflow: hidden; }
+}
+
+@keyframes bfm-push { from { opacity: .4; transform: translate3d(28px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes bfm-pop  { from { opacity: .4; transform: translate3d(-28px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes bfm-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html.bfm .main-module.bfm-in-push, html.bfm .main-module.bfm-in-pop, html.bfm .main-module.bfm-in-fade { animation: none; }
+  html.bfm .bfm-sheet, html.bfm .bfm-backdrop { transition: none; }
+}

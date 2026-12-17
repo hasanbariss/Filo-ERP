@@ -54,6 +54,7 @@
 
     <link rel="stylesheet" href="style.css?v=2.0.6">
     <link rel="stylesheet" href="ios-mobile.css?v=1.0.1">
+    <link rel="stylesheet" href="bf-mobile-app.css?v=1.0.0">
     <link rel="stylesheet" href="design-system.css?v=2.0.17">
     <link rel="stylesheet" href="web-premium.css?v=3.2.1">
     <link rel="stylesheet" href="web-executive.css?v=2.0.20">
@@ -2905,23 +2906,29 @@
         onclick="document.querySelector('#main-nav-buttons [data-target=\'module-dashboard\']').click()"
         aria-label="Genel Bakış">
         <i data-lucide="layout-dashboard" aria-hidden="true"></i>
-        <span>Genel Bakış</span>
+        <span>Genel</span>
     </button>
     <button type="button" class="nav-item" data-module="module-filo"
         onclick="document.querySelector('#main-nav-buttons [data-target=\'module-filo\']').click()"
-        aria-label="Filo">
+        aria-label="Özmal Filo">
         <i data-lucide="truck" aria-hidden="true"></i>
         <span>Filo</span>
     </button>
+    <button type="button" class="nav-item" data-module="module-musteri"
+        onclick="document.querySelector('#main-nav-buttons [data-target=\'module-musteri\']').click()"
+        aria-label="Fabrikalar">
+        <i data-lucide="factory" aria-hidden="true"></i>
+        <span>Fabrikalar</span>
+    </button>
     <button type="button" class="nav-item" data-module="module-finans"
         onclick="document.querySelector('#main-nav-buttons [data-target=\'module-finans\']').click()"
-        aria-label="Finans">
-        <i data-lucide="banknote" aria-hidden="true"></i>
-        <span>Finans</span>
+        aria-label="Hakediş">
+        <i data-lucide="wallet-cards" aria-hidden="true"></i>
+        <span>Hakediş</span>
     </button>
-    <button type="button" class="nav-item nav-item-menu" onclick="window.toggleMobileSidebar()"
-        aria-label="Diğer modülleri aç" aria-controls="main-sidebar" aria-expanded="false">
-        <i data-lucide="menu" aria-hidden="true"></i>
+    <button type="button" class="nav-item nav-item-menu" onclick="window.BfApp ? window.BfApp.openMore() : window.toggleMobileSidebar()"
+        aria-label="Tüm bölümler" aria-controls="main-sidebar" aria-expanded="false">
+        <i data-lucide="ellipsis" aria-hidden="true"></i>
         <span>Diğer</span>
     </button>
 </nav>
@@ -3069,6 +3076,7 @@
 <script defer src="turkish-month-select.js?v=1.0.1"></script>
 <script defer src="personnel-operations.js?v=1.0.1"></script>
 <script defer src="ios-mobile.js?v=2.0.3"></script>
+<script defer src="bf-mobile-app.js?v=1.0.0"></script>
 
 <!-- 6. NEW SRP MODULES -->
 <script defer src="is-emirleri.js"></script>
