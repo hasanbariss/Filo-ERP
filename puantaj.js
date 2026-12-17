@@ -535,140 +535,193 @@ window.filterPuantaj = function() {
     recalcAllTotals(new Date(y, parseInt(m), 0).getDate());
 }
 
+// ── Yazdırma ─────────────────────────────────────────────────────────────
+// Ekrandaki (kaydedilmemiş düzeltmeler dahil) puantajı A4 yatay, az kâğıt harcayan bir çıktıya çevirir.
+// Başlıkta fabrika, dönem ve filtreler; her araç bloğu sayfa arasında bölünmez; tablo başlığı her sayfada tekrar eder.
 window.handlePrint = function() {
     const branding = window.CompanyBranding;
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const num = v => { const x = parseInt(v, 10); return isNaN(x) ? 0 : x; };
+    const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    const GUN = ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'];
+
     const sId = document.getElementById('filter-arac')?.value || 'ALL';
+    const sOwnerRaw = document.getElementById('filter-owner')?.value || 'Tümü';
+    const sOwner = sOwnerRaw.toUpperCase();
+    const sBolge = document.getElementById('filter-bolge')?.value || '';
     const [y, mStr] = monthStr.split('-');
     const m = parseInt(mStr, 10), dim = new Date(y, m, 0).getDate();
-    const headersTitle = document.getElementById('header-title').textContent;
-    const headersSubtitle = document.getElementById('header-subtitle').textContent;
+    const fabrika = (document.getElementById('header-title').textContent || '').replace(/\s*-\s*Servis Puantajı\s*$/i, '').trim() || 'Fabrika';
+    const donem = `${AYLAR[m - 1]} ${y}`;
+    // Ek kalemler (8 Çıkışı / 20:30 / Mesai) ekranda varsa basılır; ad karşılaştırmasına bağlı kalmaz
+    const isD = Boolean(document.querySelector('[id$="-cikis_8"], [id$="-giris_2030"], [id$="-mesai"]'));
 
-    let h = `<div style="padding: 8mm; font-family: 'Inter', sans-serif; color: #1e293b; background: white;">
-        <style>${branding.getPrintStyles()}</style>
-        ${branding.getPrintHeader({ title: headersTitle, subtitle: headersSubtitle + ' • Servis Puantaj Raporu' })}
+    const days = [];
+    for (let i = 1; i <= dim; i++) {
+        const wd = new Date(Date.UTC(+y, m - 1, i)).getUTCDay();
+        days.push({ i, code: `${y}-${mStr}-${String(i).padStart(2, '0')}`, wd, we: wd === 0 || wd === 6 });
+    }
+    const KINDS = [
+        { f: 'vardiya', label: 'Vardiya', always: true, cls: 'k-v' },
+        { f: 'tek', label: 'Tek', always: true, cls: 'k-t' },
+    ].concat(isD ? [
+        { f: 'cikis_8', label: '8 Çıkışı', cls: 'k-c8' },
+        { f: 'giris_2030', label: '20:30 Giriş', cls: 'k-g2' },
+        { f: 'mesai', label: 'Mesai', cls: 'k-m' },
+    ] : []);
+    const STATUS = { X: 'Tatil', R: 'Rapor', 'İ': 'İzin', I: 'İzin' };
 
-        <table style="width: 100%; border-collapse: collapse; font-size: 8px; table-layout: fixed; border: 1px solid #e2e8f0;">
-            <thead>
-                <tr style="background-color: #f8fafc;">
-                    <th style="padding: 6px 2px; border: 1px solid #e2e8f0; width: 65px; color: #475569; font-weight: 800; background: #f1f5f9;">ARAÇ</th>
-                    <th style="padding: 6px 2px; border: 1px solid #e2e8f0; width: 45px; color: #475569; font-weight: 800; background: #f1f5f9;">TÜR</th>`;
-    
-    for(let i=1; i<=dim; i++) h += `<th style="border: 1px solid #e2e8f0; color: #64748b; font-weight: 700; text-align: center;">${i}</th>`;
-    h += `<th style="border: 1px solid #e2e8f0; width: 30px; background-color: #f1f5f9; font-weight: 900; color: #1e293b; text-align: center;">TOP</th></tr></thead><tbody>`;
-
-    const sOwner = (document.getElementById('filter-owner')?.value || 'Tümü').toUpperCase();
-    const sBolge = document.getElementById('filter-bolge')?.value || '';
-
-    // Aktif filtrelere göre yazdırılacak araçları belirle (bölge filtresi dahil)
-    const rowsToPrint = isolatedAraclar.filter(a => {
+    // Filtreye uyan araçlar (plakaya göre sıralı)
+    const vehicles = isolatedAraclar.filter(a => {
         const mV = (sId === 'ALL' || a.id.toString() === sId);
         const mO = (sOwner === 'TÜMÜ' || (a.mulkiyet || 'Diğer').toUpperCase() === sOwner);
         const mB = (!sBolge || a.bolge === sBolge);
         return mV && mO && mB;
-    });
+    }).slice().sort((a, b) => String(a.plaka).localeCompare(String(b.plaka), 'tr'));
+    const filtered = sId !== 'ALL' || sOwner !== 'TÜMÜ' || sBolge;
 
-    const isD = headersTitle.toLowerCase().includes('dikkan');
-    let cV = new Array(dim+1).fill(0), cT = new Array(dim+1).fill(0);
-    let cC8 = new Array(dim+1).fill(0), cG2 = new Array(dim+1).fill(0);
-    let cM = new Array(dim+1).fill(0);
+    const colTot = {}; KINDS.forEach(k => { colTot[k.f] = new Array(dim + 1).fill(0); });
+    const grand = {}; KINDS.forEach(k => { grand[k.f] = 0; });
+    const statusCount = {}, statusSeen = new Set(); // araç-gün başına bir kez sayılır
+    const workDays = new Set();
+    const blocks = [];
 
-    rowsToPrint.forEach(arac => {
+    vehicles.forEach(arac => {
         const b = arac.bolge;
-        const isIzmir = b === 'İzmir';
-        const bolgeStyle = isIzmir
-            ? 'background:rgba(59,130,246,0.1);color:#1d4ed8;'
-            : 'background:rgba(249,115,22,0.1);color:#c2410c;';
-        const bolgeText = (isIzmir ? '🔵 ' : '🟠 ') + b;
-
-        let rV = 0, rT = 0, rC8 = 0, rG2 = 0, rM = 0, hasData = false;
-        let vH  = `<tr style="page-break-inside: avoid;"><td rowspan="${isD?5:2}" style="border: 1px solid #e2e8f0; font-weight: 800; text-align: center; color: #0f172a; background: #fff; font-size: 9px;">${arac.plaka}<br><span style="font-size:7px;font-weight:900;padding:1px 3px;border-radius:3px;${bolgeStyle}">${bolgeText}</span></td><td style="border: 1px solid #e2e8f0; padding: 4px; color: #64748b; background-color: #f8fafc; font-weight: 700; font-size: 7px; text-transform: uppercase;">Vardiya</td>`;
-        let tH  = `<tr style="page-break-inside: avoid;"><td style="border: 1px solid #e2e8f0; padding: 4px; color: #64748b; background-color: #f8fafc; font-weight: 700; font-size: 7px; text-transform: uppercase;">Tek</td>`;
-        let c8H = `<tr style="page-break-inside: avoid;"><td style="border: 1px solid #e2e8f0; padding: 4px; color: #d97706; background-color: #fffbeb; font-weight: 700; font-size: 7px; text-transform: uppercase;">8 Çıkışı</td>`;
-        let g2H = `<tr style="page-break-inside: avoid;"><td style="border: 1px solid #e2e8f0; padding: 4px; color: #7c3aed; background-color: #faf5ff; font-weight: 700; font-size: 7px; text-transform: uppercase;">20:30 Giriş</td>`;
-        let mH  = `<tr style="page-break-inside: avoid;"><td style="border: 1px solid #e2e8f0; padding: 4px; color: #64748b; background-color: #f8fafc; font-weight: 700; font-size: 7px; text-transform: uppercase;">Mesai</td>`;
-        
-        for(let i=1; i<=dim; i++) {
-            const dc = `${y}-${mStr}-${String(i).padStart(2,'0')}`;
-            // ⭐ Doğru cell ID formatı: cell-{arac_id}-{bolge}-{dateCode}-{field}
-            const v  = document.getElementById(`cell-${arac.id}-${b}-${dc}-vardiya`)?.value    || '';
-            const t  = document.getElementById(`cell-${arac.id}-${b}-${dc}-tek`)?.value        || '';
-            const c8 = document.getElementById(`cell-${arac.id}-${b}-${dc}-cikis_8`)?.value    || '';
-            const g2 = document.getElementById(`cell-${arac.id}-${b}-${dc}-giris_2030`)?.value || '';
-            const n  = document.getElementById(`cell-${arac.id}-${b}-${dc}-mesai`)?.value      || '';
-            if(v||t||c8||g2||n) hasData = true;
-            if(!isNaN(parseInt(v)))  { rV  += parseInt(v);  cV[i]  += parseInt(v); }
-            if(!isNaN(parseInt(t)))  { rT  += parseInt(t);  cT[i]  += parseInt(t); }
-            if(!isNaN(parseInt(c8))) { rC8 += parseInt(c8); cC8[i] += parseInt(c8); }
-            if(!isNaN(parseInt(g2))) { rG2 += parseInt(g2); cG2[i] += parseInt(g2); }
-            if(!isNaN(parseInt(n)))  { rM  += parseInt(n);  cM[i]  += parseInt(n); }
-            const st = (val) => {
-                if(val === 'X') return 'background: #fee2e2; color: #991b1b; font-weight: 800;';
-                if(val === 'R') return 'background: #fef3c7; color: #92400e; font-weight: 800;';
-                if(val === 'İ' || val === 'I') return 'background: #f3e8ff; color: #6b21a8; font-weight: 800;';
-                return '';
-            };
-            vH  += `<td style="border: 1px solid #e2e8f0; text-align: center; color: #334155; ${st(v)}">${v}</td>`;
-            tH  += `<td style="border: 1px solid #e2e8f0; text-align: center; color: #334155; ${st(t)}">${t}</td>`;
-            c8H += `<td style="border: 1px solid #e2e8f0; text-align: center; color: #d97706; background:#fffbeb;">${c8}</td>`;
-            g2H += `<td style="border: 1px solid #e2e8f0; text-align: center; color: #7c3aed; background:#faf5ff;">${g2}</td>`;
-            mH  += `<td style="border: 1px solid #e2e8f0; text-align: center; color: #334155;">${n}</td>`;
-        }
-        const shouldPrint = (sId !== 'ALL' || sOwner !== 'TÜMÜ' || sBolge || hasData);
-        if(shouldPrint) {
-            vH  += `<td style="border: 1px solid #e2e8f0; text-align: center; font-weight: 800; background: #f1f5f9; color: #4f46e5;">${rV}</td></tr>`;
-            tH  += `<td style="border: 1px solid #e2e8f0; text-align: center; font-weight: 800; background: #f1f5f9; color: #ea580c;">${rT}</td></tr>`;
-            c8H += `<td style="border: 1px solid #e2e8f0; text-align: center; font-weight: 800; background: #fffbeb; color: #d97706;">${rC8}</td></tr>`;
-            g2H += `<td style="border: 1px solid #e2e8f0; text-align: center; font-weight: 800; background: #faf5ff; color: #7c3aed;">${rG2}</td></tr>`;
-            mH  += `<td style="border: 1px solid #e2e8f0; text-align: center; font-weight: 800; background: #f1f5f9; color: #0891b2;">${rM}</td></tr>`;
-            h += vH + tH + (isD ? c8H + g2H + mH : '');
-        }
+        const vals = {}, rowTot = {};
+        let hasData = false;
+        KINDS.forEach(k => {
+            vals[k.f] = days.map(d => (document.getElementById(`cell-${arac.id}-${b}-${d.code}-${k.f}`)?.value || '').trim());
+            rowTot[k.f] = vals[k.f].reduce((s, v) => s + num(v), 0);
+            if (vals[k.f].some(Boolean)) hasData = true;
+        });
+        if (!hasData && !filtered) return;
+        KINDS.forEach(k => {
+            vals[k.f].forEach((v, idx) => {
+                const n = num(v);
+                colTot[k.f][idx + 1] += n; grand[k.f] += n;
+                if (n) workDays.add(idx);
+                const st = STATUS[v.toLocaleUpperCase('tr-TR')];
+                const sk = `${arac.id}|${b}|${idx}|${st}`;
+                if (st && !statusSeen.has(sk)) { statusSeen.add(sk); statusCount[st] = (statusCount[st] || 0) + 1; }
+            });
+        });
+        blocks.push({ arac, vals, rowTot });
     });
 
-    // Alt Toplam Satırları
-    let sV = 0, sT = 0, sC8 = 0, sG2 = 0, sGrand = 0;
-    
-    // Vardiya Toplamı Satırı
-    let vSumRow = `<tr><td colspan="2" style="border: 1px solid #e2e8f0; padding: 4px; text-align: right; font-weight: 800; background: #f8fafc; font-size: 7px; color: #64748b; text-transform: uppercase;">Vardiya Top.:</td>`;
-    for(let i=1; i<=dim; i++) { vSumRow += `<td style="border: 1px solid #e2e8f0; text-align: center; color: #334155; font-weight: 700;">${cV[i]}</td>`; sV += cV[i]; }
-    vSumRow += `<td style="border: 1px solid #e2e8f0; text-align: center; font-weight: 900; background: #e0e7ff; color: #4338ca;">${sV}</td></tr>`;
-    
-    // Tek Sefer Toplamı Satırı
-    let tSumRow = `<tr><td colspan="2" style="border: 1px solid #e2e8f0; padding: 4px; text-align: right; font-weight: 800; background: #f8fafc; font-size: 7px; color: #64748b; text-transform: uppercase;">Tek Top.:</td>`;
-    for(let i=1; i<=dim; i++) { tSumRow += `<td style="border: 1px solid #e2e8f0; text-align: center; color: #334155; font-weight: 700;">${cT[i]}</td>`; sT += cT[i]; }
-    tSumRow += `<td style="border: 1px solid #e2e8f0; text-align: center; font-weight: 900; background: #ffedd5; color: #c2410c;">${sT}</td></tr>`;
+    const regions = new Set(blocks.map(x => x.arac.bolge));
+    const showRegion = regions.size > 1;
+    const cell = (v, d) => {
+        const u = v.toLocaleUpperCase('tr-TR');
+        const st = u === 'X' ? ' s-x' : u === 'R' ? ' s-r' : (u === 'İ' || u === 'I') ? ' s-i' : '';
+        return `<td class="d${d.we ? ' we' : ''}${st}">${esc(v)}</td>`;
+    };
 
-    // Dikkan's 8 Çıkışı ve 20:30 Girişi satırları (sadece print'te de)
-    let c8SumPrint = '';
-    let g2SumPrint = '';
-    if (isD) {
-        c8SumPrint = `<tr><td colspan="2" style="border: 1px solid #e2e8f0; padding: 4px; text-align: right; font-weight: 800; background: #fffbeb; font-size: 7px; color: #d97706; text-transform: uppercase;">8 Çıkışı Top.:</td>`;
-        for(let i=1; i<=dim; i++) { c8SumPrint += `<td style="border: 1px solid #e2e8f0; text-align: center; color: #d97706; font-weight: 700;">${cC8[i]}</td>`; sC8 += cC8[i]; }
-        c8SumPrint += `<td style="border: 1px solid #e2e8f0; text-align: center; font-weight: 900; background: #fef3c7; color: #b45309;">${sC8}</td></tr>`;
+    let body = '';
+    blocks.forEach((blk, bi) => {
+        const { arac, vals, rowTot } = blk;
+        // Dikkan ek kalemleri yalnızca o araçta değer varsa basılır (kâğıt tasarrufu)
+        const kinds = KINDS.filter(k => k.always || vals[k.f].some(Boolean));
+        const mk = String(arac.mulkiyet || '').toLocaleLowerCase('tr-TR');
+        const sub = [showRegion ? arac.bolge : '', mk ? mk.charAt(0).toLocaleUpperCase('tr-TR') + mk.slice(1) : ''].filter(Boolean).join(' · ');
+        body += `<tbody class="veh${bi % 2 ? ' alt' : ''}">` + kinds.map((k, ki) => `<tr class="${k.cls}">`
+            + (ki === 0 ? `<td class="plate" rowspan="${kinds.length}"><b>${esc(arac.plaka)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</td>` : '')
+            + `<td class="kind">${k.label}</td>`
+            + days.map((d, idx) => cell(vals[k.f][idx], d)).join('')
+            + `<td class="tot">${rowTot[k.f] || ''}</td></tr>`).join('') + '</tbody>';
+    });
 
-        g2SumPrint = `<tr><td colspan="2" style="border: 1px solid #e2e8f0; padding: 4px; text-align: right; font-weight: 800; background: #faf5ff; font-size: 7px; color: #7c3aed; text-transform: uppercase;">20:30 Giriş Top.:</td>`;
-        for(let i=1; i<=dim; i++) { g2SumPrint += `<td style="border: 1px solid #e2e8f0; text-align: center; color: #7c3aed; font-weight: 700;">${cG2[i]}</td>`; sG2 += cG2[i]; }
-        g2SumPrint += `<td style="border: 1px solid #e2e8f0; text-align: center; font-weight: 900; background: #ede9fe; color: #6d28d9;">${sG2}</td></tr>`;
-    } else {
-        // Non-Dikkan: sum up colM
-        for(let i=1; i<=dim; i++) { /* already accumulated colM above */ }
+    // Gün toplamları
+    const totKinds = KINDS.filter(k => k.always || grand[k.f]);
+    let foot = '<tbody class="sum">' + totKinds.map(k => `<tr class="${k.cls}"><td colspan="2" class="sum-l">${k.label} toplamı</td>`
+        + days.map(d => `<td class="d${d.we ? ' we' : ''}">${colTot[k.f][d.i] || ''}</td>`).join('')
+        + `<td class="tot">${grand[k.f]}</td></tr>`).join('');
+    if (totKinds.length > 1) {
+        let g = 0;
+        foot += '<tr class="grand"><td colspan="2" class="sum-l">Günlük toplam</td>' + days.map(d => {
+            const t = totKinds.reduce((s, k) => s + colTot[k.f][d.i], 0); g += t;
+            return `<td class="d">${t || ''}</td>`;
+        }).join('') + `<td class="tot">${g}</td></tr>`;
     }
+    foot += '</tbody>';
 
-    // Genel Toplam Satırı
-    let gSumRow = `<tr style="background: #1e293b; color: white;"><td colspan="2" style="border: 1px solid #334155; padding: 5px; text-align: right; font-weight: 900; font-size: 8px; text-transform: uppercase; letter-spacing: 1px;">Genel Toplam:</td>`;
-    for(let i=1; i<=dim; i++) { const tot = cV[i] + cT[i] + cC8[i] + cG2[i] + cM[i]; gSumRow += `<td style="border: 1px solid #334155; text-align: center; font-weight: 800; font-size: 9px;">${tot}</td>`; sGrand += tot; }
-    gSumRow += `<td style="border: 1px solid #334155; text-align: center; font-weight: 900; background: #0f172a; color: #67e8f9; font-size: 10px;">${sGrand}</td></tr>`;
+    const filters = [sBolge ? `Bölge: ${sBolge}` : '', sOwner !== 'TÜMÜ' ? `Mülkiyet: ${sOwnerRaw}` : '', sId !== 'ALL' ? `Plaka: ${vehicles[0]?.plaka || ''}` : ''].filter(Boolean);
+    const first = `01.${mStr}.${y}`, last = `${String(dim).padStart(2, '0')}.${mStr}.${y}`;
+    const chips = [
+        ['Araç', blocks.length],
+        ...totKinds.map(k => [k.label, grand[k.f]]),
+        ['Çalışılan gün', workDays.size],
+        ...Object.entries(statusCount).map(([k, v]) => [k, v]),
+    ].map(([l, v]) => `<div class="chip"><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
+    const legend = Object.keys(statusCount).length
+        ? `<span><i class="sw s-x"></i>X Tatil</span><span><i class="sw s-r"></i>R Rapor</span><span><i class="sw s-i"></i>İ İzin</span>` : '';
+    const ncol = dim + 3;
 
-    h += vSumRow + tSumRow + c8SumPrint + g2SumPrint + gSumRow + `</tbody></table>${branding.getPrintFooter()}</div>`;
+    const css = `
+.pz{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pz .company-print-header{margin:0 0 6px;padding:0 0 6px;border-bottom:2px solid #0f172a}
+.pz .company-print-heading h1{font-size:17px}
+.pz .company-print-heading p{font-size:9.5px;color:#334155;margin-top:3px}
+.pz .eyebrow{font:800 8px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#64748b;margin:0 0 3px}
+.pz .chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
+.pz .chip{display:flex;align-items:baseline;gap:5px;border:1px solid #cbd5e1;border-radius:4px;padding:2px 7px;font-size:8.5px;color:#475569}
+.pz .chip b{font-size:11px;color:#0f172a}
+.pz table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}
+.pz th,.pz td{border:1px solid #cbd5e1;padding:0;height:13px;text-align:center;vertical-align:middle;overflow:hidden;white-space:nowrap}
+.pz thead th{background:#0f172a;color:#fff;font-weight:700;font-size:7.5px;line-height:1.05;padding:2px 0}
+.pz thead th small{display:block;font-weight:500;font-size:6px;opacity:.75}
+.pz thead th.we{background:#334155}
+.pz thead tr.cap th{background:#fff;color:#64748b;border:0;text-align:right;font-weight:600;font-size:7px;padding:0 0 2px}
+.pz col.c-plate{width:21mm}.pz col.c-kind{width:12mm}.pz col.c-tot{width:9mm}
+.pz tbody.veh{break-inside:avoid;page-break-inside:avoid}
+.pz tbody.veh tr:first-child td{border-top:1.2px solid #64748b}
+.pz tbody.alt td{background:#f8fafc}
+.pz td.plate{text-align:left;padding:0 3px;white-space:normal;line-height:1.15}
+.pz td.plate b{display:block;font-size:8.5px;letter-spacing:.02em}
+.pz td.plate small{display:block;font-size:6.2px;color:#64748b}
+.pz td.kind{text-align:left;padding:0 3px;font-size:6.8px;font-weight:700;color:#475569;text-transform:uppercase}
+.pz td.we{background:#eef2f7}
+.pz tbody.alt td.we{background:#e7ecf3}
+.pz td.tot{font-weight:800;background:#f1f5f9;font-size:8.5px}
+.pz tr.k-v td.tot{color:#3730a3}.pz tr.k-t td.tot{color:#c2410c}
+.pz tr.k-c8 td.kind{color:#b45309}.pz tr.k-g2 td.kind{color:#7c3aed}
+.pz td.s-x,.pz i.s-x{background:#fee2e2!important;color:#991b1b;font-weight:800}
+.pz td.s-r,.pz i.s-r{background:#fef3c7!important;color:#92400e;font-weight:800}
+.pz td.s-i,.pz i.s-i{background:#f3e8ff!important;color:#6b21a8;font-weight:800}
+.pz tbody.sum{break-inside:avoid;page-break-inside:avoid}
+.pz tbody.sum tr:first-child td{border-top:2px solid #0f172a}
+.pz tbody.sum td{font-weight:700;background:#f8fafc}
+.pz td.sum-l{text-align:right;padding:0 4px;font-size:7px;text-transform:uppercase;color:#334155}
+.pz tr.grand td{background:#0f172a!important;color:#fff;font-weight:800;border-color:#0f172a}
+.pz .after{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-top:6px;break-inside:avoid;page-break-inside:avoid}
+.pz .legend{display:flex;gap:10px;font-size:7.5px;color:#475569;align-items:center}
+.pz .legend .sw{display:inline-block;width:9px;height:9px;border:1px solid #cbd5e1;margin-right:3px;vertical-align:-1px}
+.pz .sign{display:flex;gap:10px}
+.pz .sign div{width:44mm;border-top:1px solid #64748b;padding-top:2px;margin-top:14px;font-size:7.5px;color:#475569;text-align:center}
+.pz .platform-print-footer{margin-top:6px;padding-top:4px}`;
+
+    const head = `<thead>
+<tr class="cap"><th colspan="${ncol}">${esc(fabrika)} · ${esc(donem)} servis puantajı</th></tr>
+<tr><th>Plaka</th><th>Tür</th>${days.map(d => `<th class="${d.we ? 'we' : ''}">${d.i}<small>${GUN[d.wd]}</small></th>`).join('')}<th>Top.</th></tr></thead>`;
+
+    const subtitle = `${donem} dönemi · ${first} – ${last}` + (filters.length ? ' · ' + filters.join(' · ') : ' · Tüm araçlar');
+    const empty = blocks.length ? '' : `<p style="font-size:10px;color:#64748b;margin:10px 0">Bu dönem ve filtre için yazdırılacak puantaj yok.</p>`;
+    const h = `<div class="pz"><style>${branding.getPrintStyles()}${css}</style>
+<p class="eyebrow">Servis puantajı</p>
+${branding.getPrintHeader({ title: fabrika, subtitle })}
+<div class="chips">${chips}</div>
+${empty || `<table><colgroup><col class="c-plate"><col class="c-kind">${days.map(() => '<col>').join('')}<col class="c-tot"></colgroup>${head}${body}${foot}</table>`}
+<div class="after"><div class="legend">${legend}</div><div class="sign"><div>Hazırlayan</div><div>Kontrol eden</div><div>Fabrika onayı</div></div></div>
+${branding.getPrintFooter(`Yazdırma: ${new Date().toLocaleString('tr-TR')}`)}</div>`;
 
     const ps = document.getElementById('print-section');
-    if(ps) {
-        ps.innerHTML = '';
-        const container = document.createElement('div');
-        container.style.visibility = 'visible';
-        container.innerHTML = h;
-        ps.appendChild(container);
-        setTimeout(() => { window.print(); }, 500);
-    }
+    if (!ps) return;
+    ps.innerHTML = h;
+    // PDF olarak kaydederken dosya adı anlamlı olsun
+    const oldTitle = document.title;
+    document.title = `Puantaj - ${fabrika} - ${donem}`;
+    window.addEventListener('afterprint', function restore() { document.title = oldTitle; window.removeEventListener('afterprint', restore); });
+    setTimeout(() => { window.print(); }, 300);
 }
 
 window.changeDonem = function() {

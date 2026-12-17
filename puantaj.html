@@ -131,21 +131,15 @@
         .cell-i { background: #f3e8ff !important; color: #7e22ce !important; }
 
         @media print {
-            header, .legend-bar, #grid-container, nav { display: none !important; }
-            body, html { visibility: hidden; height: auto !important; }
-            #print-section { 
-                visibility: visible; 
-                display: block !important; 
-                position: absolute; 
-                left: 0; 
-                top: 0; 
-                width: 100% !important; 
-                margin: 0 !important;
-                padding: 0 !important;
-            }
+            /* Ekranın tamamı (üst çubuk dahil) gizlenir, yalnızca yazdırma bölümü basılır.
+               body ekranda 100vh + overflow:hidden olduğundan baskıda serbest bırakılır; yoksa yalnız ilk sayfa çıkar. */
+            html, body { height: auto !important; width: auto !important; overflow: visible !important; display: block !important; background: #fff !important; }
+            body > *:not(#print-section) { display: none !important; }
+            #print-section { display: block !important; }
             @page {
-                size: landscape;
-                margin: 10mm;
+                size: A4 landscape;
+                margin: 7mm 7mm 9mm;
+                @bottom-right { content: "Sayfa " counter(page) " / " counter(pages); font: 500 7pt Inter, sans-serif; color: #94a3b8; }
             }
         }
     </style>
@@ -294,7 +288,7 @@
     <script>
         lucide.createIcons();
     </script>
-    <script src="puantaj.js?v=3"></script>
+    <script src="puantaj.js?v=4"></script>
 </body>
 
 </html>
