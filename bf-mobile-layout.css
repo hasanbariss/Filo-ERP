@@ -127,4 +127,178 @@
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .maintenance-record-filters { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; }
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .maintenance-record-filters > label { width: auto !important; min-width: 0 !important; }
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .maintenance-record-filters :is(select, input) { width: 100% !important; min-width: 0 !important; }
+
+  /* ── 7. Genel Bakış: sade, az kaydırmalı ───────────────── */
+  /* Başlık: açıklama yazısı yok, dönem seçici ve yenile tek satırda */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-page-header { margin-bottom: 12px !important; padding: 0 !important; gap: 10px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-page-header > div:first-child > p { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-page-actions { display: grid !important; grid-template-columns: minmax(0, 1fr) 46px; gap: 8px !important; width: 100% !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-page-actions > .btn-secondary { width: 46px !important; min-width: 46px !important; height: 44px !important; padding: 0 !important; justify-content: center; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-page-actions > .btn-secondary > span { display: none !important; }
+
+  /* Dikkat gerekenler: plaka listesi yerine 2 sütun küçük kutu (dokununca ilgili ekran açılır) */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #bf-alert-center { margin: 0 0 12px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #bf-alert-center .bf-alert-head { margin-bottom: 8px !important; font-size: 12px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #bf-alert-center .bf-alert-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #bf-alert-center .bf-alert-card { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; min-height: 0 !important; padding: 12px 12px 12px 14px !important; border-radius: 14px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #bf-alert-center .bf-alert-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #bf-alert-center .bf-alert-icon { width: 30px !important; height: 30px !important; border-radius: 9px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #bf-alert-center .bf-alert-icon svg { width: 16px !important; height: 16px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #bf-alert-center .bf-alert-body > small, html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #bf-alert-center .bf-alert-go { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #bf-alert-center .bf-alert-title { font-size: 13px !important; font-weight: 600 !important; line-height: 1.3 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #bf-alert-center .bf-alert-title b { display: block; margin-bottom: 1px; font-size: 22px !important; line-height: 1.1; }
+
+  /* Özet sayılar: 2 sütun, ikon yok */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; margin-bottom: 12px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-kpi-card { display: block !important; min-height: 0 !important; padding: 12px 12px 12px 14px !important; border-radius: 14px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-kpi-card .dashboard-kpi-icon { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-kpi-card div > span { font-size: 11.5px !important; line-height: 1.25; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-kpi-card strong { display: block; margin: 3px 0 2px; font-size: 20px !important; line-height: 1.15; white-space: nowrap; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-kpi-card small { display: block; font-size: 11px !important; line-height: 1.35; }
+
+  /* Alt bölümler: başlığa dokununca açılır */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-reference-grid { gap: 8px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold { padding: 0 !important; overflow: hidden; border-radius: 14px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold > .dashboard-panel-head { position: relative; display: flex !important; flex-wrap: wrap; align-items: center !important; gap: 8px !important; min-height: 52px; margin: 0 !important; padding: 10px 40px 10px 14px !important; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold > .dashboard-panel-head::after {
+    content: ""; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; margin-top: -6px;
+    border-right: 2px solid var(--bfl-muted); border-bottom: 2px solid var(--bfl-muted); transform: rotate(45deg); transition: transform .2s ease;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold.bfm-open > .dashboard-panel-head::after { margin-top: -2px; transform: rotate(-135deg); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold > .dashboard-panel-head h3 { margin: 0 !important; font-size: 16px !important; text-align: left !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold > .dashboard-panel-head > div:first-child { text-align: left !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold > .dashboard-panel-head { flex-direction: row !important; justify-content: flex-start !important; text-align: left !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold > .dashboard-panel-head > div:first-child { align-self: center; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold > .dashboard-panel-head > select { flex: 1 1 100%; width: 100% !important; max-width: 100% !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold > .dashboard-panel-head p { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold > .dashboard-panel-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold:not(.bfm-open) > .dashboard-panel-head > :not(div:first-child) { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold:not(.bfm-open) > :not(.dashboard-panel-head) { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold.bfm-open > :not(.dashboard-panel-head) { margin-inline: 12px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold.bfm-open > :last-child { margin-bottom: 12px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .dashboard-panel.bfm-fold:not(.bfm-all) :is(#dashboard-recent-activity, #police-dashboard-tbody, tbody) > tr:nth-child(n + 6) { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-more-rows:not([hidden]) { display: block; width: calc(100% - 24px); min-height: 40px; margin: 4px 12px 12px !important; border: 0; border-radius: 10px; color: var(--bfl-accent); background: var(--bfl-soft); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+
+  /* Poliçe satırı: iki satır, sade (tür + plaka / durum + tarih) */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody > tr.dashboard-policy-row {
+    display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "type plate" "status end";
+    align-items: center; gap: 4px 10px !important; min-height: 0 !important; margin: 0 !important; padding: 10px 2px !important;
+    border: 0 !important; border-bottom: 1px solid var(--bfl-line) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; opacity: 1;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody > tr.dashboard-policy-row > td { display: block !important; width: auto !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody > tr.dashboard-policy-row > td::before { display: none !important; content: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody .policy-type-cell { grid-area: type; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody .policy-type-cell strong { display: flex !important; align-items: center; gap: 6px; overflow: hidden; font-size: 14.5px !important; white-space: nowrap; text-overflow: ellipsis; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody .policy-type-cell svg { width: 16px !important; height: 16px !important; flex: 0 0 auto; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody .policy-type-cell small, html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody > tr.dashboard-policy-row > td.policy-remaining, html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody .policy-progress { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody .policy-plate { grid-area: plate; text-align: right; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody .policy-plate strong { font-size: 14px !important; white-space: nowrap; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody .policy-status { grid-area: status; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody .policy-status > span { display: inline-flex !important; align-items: center; gap: 5px; padding: 2px 8px !important; font-size: 12px !important; white-space: nowrap; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody .policy-status svg { width: 13px !important; height: 13px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-tbody .policy-end { grid-area: end; text-align: right; color: var(--bfl-muted); font-size: 12.5px !important; white-space: nowrap; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-table-wrap { overflow: visible !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-policy-table thead { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #police-dashboard-footer { display: none !important; }
+
+  /* Finansal görünüm: önceki ay sütunu yok, tablo ekrana sığar */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-finance-table { min-width: 0 !important; width: 100% !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-finance-table :is(th, td):nth-child(3) { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-finance-table :is(th, td) { padding: 9px 6px !important; font-size: 13px !important; white-space: nowrap; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-finance-table :is(th, td):not(:first-child) { text-align: right !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-finance-table td:first-child { white-space: normal; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-finance-table-wrap { overflow: visible !important; }
+
+  /* Son hareketler: açıklama + tutar / modül + tarih */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-recent-wrap { overflow: visible !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-recent-table { display: block !important; min-width: 0 !important; width: 100% !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-recent-table thead { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-dashboard .dashboard-recent-table tbody { display: block !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #dashboard-recent-activity > tr { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "detail amount" "module date"; gap: 3px 10px; padding: 10px 2px !important; border-bottom: 1px solid var(--bfl-line) !important; background: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #dashboard-recent-activity > tr > td { display: block !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #dashboard-recent-activity > tr > td[colspan] { grid-column: 1 / -1; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #dashboard-recent-activity .dashboard-activity-detail { grid-area: detail; overflow: hidden; font-size: 14px !important; white-space: nowrap; text-overflow: ellipsis; color: var(--bfl-text) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #dashboard-recent-activity .dashboard-activity-amount { grid-area: amount; text-align: right; font-size: 14px !important; font-weight: 650; white-space: nowrap; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #dashboard-recent-activity > tr > td:nth-child(2) { grid-area: module; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #dashboard-recent-activity .dashboard-activity-module { display: inline-flex !important; align-items: center; gap: 5px; font-size: 12px !important; color: var(--bfl-muted) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #dashboard-recent-activity .dashboard-activity-module svg { width: 13px !important; height: 13px !important; margin: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #dashboard-recent-activity .dashboard-activity-date { grid-area: date; text-align: right; color: var(--bfl-muted) !important; font-size: 12px !important; white-space: nowrap; }
+
+  /* ── 8. Modül sayfaları: listeye daha az kaydırarak ulaş ── */
+  /* Başlık: üst etiket ve açıklama yok; işlem düğmeleri tek satır, yana kayar */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .page-header { margin-bottom: 10px !important; padding-bottom: 10px !important; gap: 8px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .page-header .page-header-identity :is([class*="eyebrow"], p) { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .page-header .page-title { font-size: 26px !important; line-height: 1.15 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .page-header .page-actions {
+    display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; width: auto !important; max-width: none !important;
+    margin: 0 calc(var(--ios-gutter, 12px) * -1) !important; padding: 2px var(--ios-gutter, 12px) !important;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .page-header .page-actions::-webkit-scrollbar { display: none; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .page-header .page-actions > :is(button, details, a) { flex: 0 0 auto !important; order: 1; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .page-header .page-actions > .btn-primary { order: 0; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .page-header .page-actions :is(button, summary) { width: auto !important; min-height: 38px !important; height: 38px !important; padding: 0 13px !important; border-radius: 10px !important; font-size: 13.5px !important; white-space: nowrap !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .page-header .page-actions details[open] > .bf-menu-panel { position: fixed !important; z-index: 1100; }
+
+  /* Sayı kutuları: tek satırda dört küçük kutu */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.fleet-kpi-grid, .factory-kpi-grid, .personnel-kpi-grid, .receivables-kpi-grid) {
+    display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; margin-bottom: 10px !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.fleet-kpi-card, .factory-kpi-card, .personnel-kpi-card, .receivables-kpi-card) {
+    display: flex !important; flex-direction: column-reverse !important; justify-content: flex-end; gap: 2px !important;
+    min-width: 0 !important; min-height: 0 !important; height: auto !important; padding: 9px 8px !important; border-radius: 12px !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.fleet-kpi-card, .factory-kpi-card, .personnel-kpi-card, .receivables-kpi-card) > span:first-child { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.fleet-kpi-card, .factory-kpi-card, .personnel-kpi-card, .receivables-kpi-card) > div { display: flex !important; flex-direction: column-reverse; gap: 2px; min-width: 0; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.fleet-kpi-card, .factory-kpi-card, .personnel-kpi-card, .receivables-kpi-card) :is(span, small, p) { overflow: hidden; font-size: 10.5px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.fleet-kpi-card, .factory-kpi-card, .personnel-kpi-card, .receivables-kpi-card) strong { overflow: hidden; font-size: 17px !important; line-height: 1.15 !important; white-space: nowrap; text-overflow: ellipsis; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.fleet-kpi-card, .factory-kpi-card, .personnel-kpi-card, .receivables-kpi-card) small { display: none !important; }
+
+  /* Filtreler: arama + "Filtreler" düğmesi; seçenekler düğmeye basınca açılır */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable { display: grid !important; grid-template-columns: minmax(0, 1fr) 46px; align-items: center; gap: 8px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable > :not(label:first-of-type):not(.bfm-filter-btn):not(.erp-result-count):not(.sr-only) { grid-column: 1 / -1; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable:not(.bfm-filters-open) > :not(label:first-of-type):not(.bfm-filter-btn):not(.erp-result-count):not(.sr-only):not(:has(.erp-result-count)) { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable > label:first-of-type { grid-column: 1; width: auto !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable > .erp-result-count { grid-column: 1 / -1; margin: 0 2px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filter-btn { position: relative; display: grid; place-items: center; width: 46px; height: 44px; padding: 0; border: 1px solid var(--bfl-line); border-radius: 12px; color: var(--bfl-text); background: var(--bfl-surface); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filter-btn svg { width: 20px; height: 20px; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filter-btn b { position: absolute; top: -5px; right: -5px; display: none; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; color: #fff; background: var(--bfl-accent); font-size: 11px; line-height: 18px; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filter-btn.has-active b { display: block; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable.bfm-filters-open .bfm-filter-btn, html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filter-btn.has-active { color: var(--bfl-accent); border-color: color-mix(in srgb, var(--bfl-accent) 45%, var(--bfl-line)); }
+  /* Filo: kontrol kutusunun içindeki sonuç sayısı kapalıyken de görünsün */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable:not(.bfm-filters-open) > .fleet-toolbar-controls { display: flex !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable:not(.bfm-filters-open) > .fleet-toolbar-controls > :not(.erp-result-count) { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable > .fleet-toolbar-controls { grid-column: 1 / -1; }
+
+  /* Filo: sayı kutularının tekrarı olan özet şeridi */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .fleet-result-strip { display: none !important; }
+
+  /* Kartlar: kapalıyken yalnızca başlık satırı; dokununca açılır */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.factory-card, .receivables-card) { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .receivables-card:not(.bfm-card-open)::after,
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .factory-card:not(.bfm-card-open) .factory-card-head::after {
+    content: ""; position: absolute; left: 50%; bottom: 7px; width: 7px; height: 7px; margin-left: -4px;
+    border-right: 2px solid var(--bfl-muted); border-bottom: 2px solid var(--bfl-muted); opacity: .55; transform: rotate(45deg);
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .factory-card .factory-card-head { position: relative; }
+  /* Araç kartı */
+  /* Araç kartı: belge rozetleri ve km/bakım/sigorta satırı detayda (karta dokununca araç detayı açılır) */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .fleet-vehicle-card :is(.fleet-document-list, .fleet-glance) { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .fleet-vehicle-card .fleet-vehicle-meta { min-height: 0 !important; margin-top: 4px !important; padding-top: 6px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .fleet-vehicle-card .fleet-card-actions button { min-height: 40px !important; height: 40px !important; }
+  /* Fabrika kartı: Puantaj / Düzenle / Sil hep görünür */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .factory-card:not(.bfm-card-open) :is(.factory-card-details, .factory-vehicle-disclosure) { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .factory-card:not(.bfm-card-open) .factory-card-head { padding-bottom: 16px !important; }
+  /* Cari kartı: isim + bakiye */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .receivables-card:not(.bfm-card-open) :is(.receivables-card-summary, .receivables-card-actions) { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .receivables-card:not(.bfm-card-open) { padding-bottom: 16px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .receivables-card .receivables-card-balance { display: flex !important; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 0 !important; margin-top: 8px !important; padding: 8px 0 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .receivables-card .receivables-card-balance strong { font-size: 19px !important; }
+  /* Personel kartı */
+  /* Personel kartı: telefon/araç/ehliyet satırları detayda (karta dokununca şoför detayı açılır) */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .personnel-card .personnel-card-details { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .personnel-card .personnel-card-actions button { min-height: 40px !important; height: 40px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.fleet-card-grid, .factory-card-grid, .receivables-card-grid, .personnel-card-grid) { gap: 8px !important; }
 }
+
+.bfm-more-rows, .bfm-filter-btn { display: none; }

@@ -278,6 +278,98 @@
         setTimeout(function () { if (!sheet.classList.contains('is-open')) sheet.classList.remove('is-mounted'); }, instant ? 0 : 320);
     }
 
+    // ── Katlanır bölümler ve kısa listeler (az kaydırma) ───────────────
+    // Bölüm başlığına dokununca açılır/kapanır; açık olanlar hatırlanır. Listeler ilk 5 satırı gösterir.
+    var FOLDS = '#module-dashboard .dashboard-reference-grid > .dashboard-panel';
+    var ROW_LIMIT = 5;
+    function foldKey(panel) {
+        var h = panel.querySelector('.dashboard-panel-head h3, h3');
+        return (h && h.id) || (h ? h.textContent.trim() : '');
+    }
+    function openFolds() { try { return JSON.parse(localStorage.getItem('bfm-open-folds') || '[]'); } catch (e) { return []; } }
+    function updateMore(panel) {
+        var btn = panel.querySelector(':scope > .bfm-more-rows'); if (!btn) return;
+        var rows = panel.querySelectorAll('tbody > tr');
+        var real = Array.prototype.filter.call(rows, function (r) { return !r.querySelector('td[colspan]'); }).length;
+        btn.hidden = real <= ROW_LIMIT;
+        btn.textContent = panel.classList.contains('bfm-all') ? 'Daha az göster' : 'Tümünü göster (' + real + ')';
+    }
+    function setupFolds() {
+        var saved = openFolds();
+        document.querySelectorAll(FOLDS).forEach(function (panel) {
+            if (panel.dataset.bfmFold) return;
+            panel.dataset.bfmFold = '1';
+            var head = panel.querySelector(':scope > .dashboard-panel-head'); if (!head) return;
+            var key = foldKey(panel);
+            panel.classList.add('bfm-fold');
+            panel.classList.toggle('bfm-open', saved.indexOf(key) >= 0);
+            head.setAttribute('role', 'button'); head.setAttribute('tabindex', '0');
+            head.setAttribute('aria-expanded', panel.classList.contains('bfm-open') ? 'true' : 'false');
+            var toggle = function (e) {
+                if (!on() || (e && e.target.closest('button, select, a, input, label'))) return;
+                var open = panel.classList.toggle('bfm-open');
+                head.setAttribute('aria-expanded', open ? 'true' : 'false');
+                var list = openFolds().filter(function (k) { return k !== key; });
+                if (open) list.push(key);
+                try { localStorage.setItem('bfm-open-folds', JSON.stringify(list)); } catch (err) { /* yoksay */ }
+                haptic(8);
+            };
+            head.addEventListener('click', toggle);
+            head.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
+            if (panel.querySelector('tbody')) {
+                var more = document.createElement('button');
+                more.type = 'button'; more.className = 'bfm-more-rows'; more.hidden = true;
+                more.addEventListener('click', function () { panel.classList.toggle('bfm-all'); updateMore(panel); });
+                panel.appendChild(more);
+                new MutationObserver(function () { updateMore(panel); }).observe(panel.querySelector('tbody'), { childList: true });
+                updateMore(panel);
+            }
+        });
+    }
+
+    // ── Kısa kartlar: kapalıyken yalnızca başlık; karta dokununca detay ve düğmeler açılır ──
+    // (Araç ve personel kartları dokununca zaten detay penceresini açar; onlara dokunulmaz.)
+    var CARDS = '.factory-card, .receivables-card';
+    function onCardTap(e) {
+        if (!on()) return;
+        var card = e.target.closest && e.target.closest(CARDS);
+        if (!card || !card.closest('.main-module')) return;
+        if (e.target.closest('button, a, input, select, textarea, label, summary, details, [onclick], [role="button"]')) return;
+        card.classList.toggle('bfm-card-open');
+        haptic(6);
+    }
+
+    // ── Filtreler tek düğmenin arkasında: arama kutusu görünür kalır ──
+    var TOOLBARS = '.fleet-toolbar, .factory-toolbar, .receivables-toolbar, .personnel-toolbar';
+    function filterCount(bar) {
+        var n = 0;
+        bar.querySelectorAll('select').forEach(function (sel) { if (sel.selectedIndex > 0) n++; });
+        return n;
+    }
+    function updateFilterBtn(bar) {
+        var btn = bar.querySelector(':scope > .bfm-filter-btn'); if (!btn) return;
+        var n = filterCount(bar);
+        btn.querySelector('b').textContent = n ? String(n) : '';
+        btn.classList.toggle('has-active', n > 0);
+        btn.setAttribute('aria-expanded', bar.classList.contains('bfm-filters-open') ? 'true' : 'false');
+    }
+    function setupFilterToggles() {
+        document.querySelectorAll(TOOLBARS).forEach(function (bar) {
+            if (bar.dataset.bfmFilters) return;
+            var search = bar.querySelector(':scope > label');
+            if (!search || !search.querySelector('input')) return;
+            bar.dataset.bfmFilters = '1';
+            bar.classList.add('bfm-filterable');
+            var btn = document.createElement('button');
+            btn.type = 'button'; btn.className = 'bfm-filter-btn'; btn.setAttribute('aria-label', 'Filtreler');
+            btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><b></b>';
+            btn.addEventListener('click', function () { bar.classList.toggle('bfm-filters-open'); updateFilterBtn(bar); haptic(8); });
+            search.insertAdjacentElement('afterend', btn);
+            bar.addEventListener('change', function () { updateFilterBtn(bar); });
+            updateFilterBtn(bar);
+        });
+    }
+
     // ── Başlatma ───────────────────────────────────────────────────────
     function apply() {
         root.classList.toggle('bfm', on());
@@ -296,6 +388,8 @@
         started = true;
         noFocusZoom();
         setupBar();
+        setupFolds();
+        setupFilterToggles();
         var st = history.state;
         if (st && typeof st.bfm === 'number' && st.s) {
             // Sayfa yenilendi ya da başka sayfadan (ör. puantaj) geri dönüldü: kaldığı ekranı aç
@@ -318,6 +412,7 @@
     function init() {
         document.addEventListener('click', onCaptureClick, true);
         document.addEventListener('click', onClick);
+        document.addEventListener('click', onCardTap);
         window.addEventListener('popstate', onPop);
         window.addEventListener('scroll', onScroll, { passive: true });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet && sheet.classList.contains('is-open')) closeSheet(); });
