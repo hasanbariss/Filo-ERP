@@ -91,8 +91,8 @@
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .cari-card-detail { display: flex !important; justify-content: flex-end; }
 
   /* Cari Hakediş filtreleri: arama ve dönem tam genişlik, diğerleri iki sütun */
-  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .cari-hakedis-controls { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; width: 100% !important; }
-  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .cari-hakedis-controls > :is(input[type="search"], #taseron-finans-search, .bf-month-picker, .bf-month-wrap) { grid-column: 1 / -1; width: 100% !important; max-width: 100% !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .cari-hakedis-controls { width: 100% !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .cari-hakedis-controls:not(.bfm-filterable) > :is(input[type="search"], #taseron-finans-search, .bf-month-picker, .bf-month-wrap) { grid-column: 1 / -1; width: 100% !important; max-width: 100% !important; }
 
   /* ── 4. Dağıtım Analizi: ekrandan taşan dönem seçici ve filtreler ── */
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-bar { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px !important; }
@@ -255,12 +255,13 @@
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.fleet-kpi-card, .factory-kpi-card, .personnel-kpi-card, .receivables-kpi-card) small { display: none !important; }
 
   /* Filtreler: arama + "Filtreler" düğmesi; seçenekler düğmeye basınca açılır */
-  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable { display: grid !important; grid-template-columns: minmax(0, 1fr) 46px; align-items: center; gap: 8px !important; }
-  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable > :not(label:first-of-type):not(.bfm-filter-btn):not(.erp-result-count):not(.sr-only) { grid-column: 1 / -1; }
-  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable:not(.bfm-filters-open) > :not(label:first-of-type):not(.bfm-filter-btn):not(.erp-result-count):not(.sr-only):not(:has(.erp-result-count)) { display: none !important; }
-  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable > label:first-of-type { grid-column: 1; width: auto !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable { display: grid !important; grid-template-columns: minmax(0, 1fr) 46px !important; align-items: center; gap: 8px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable > :not(.bfm-search):not(.bfm-filter-btn):not(.erp-result-count):not(.sr-only):not(.bf-month-picker) { grid-column: 1 / -1; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable > .bf-month-picker { grid-column: 1 / -1; width: 100% !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable:not(.bfm-filters-open) > :not(.bfm-search):not(.bfm-filter-btn):not(.erp-result-count):not(.sr-only):not(.bf-month-picker):not(:has(.erp-result-count)) { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable > .bfm-search { grid-column: 1 / 2 !important; width: auto !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; }
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filterable > .erp-result-count { grid-column: 1 / -1; margin: 0 2px !important; }
-  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filter-btn { position: relative; display: grid; place-items: center; width: 46px; height: 44px; padding: 0; border: 1px solid var(--bfl-line); border-radius: 12px; color: var(--bfl-text); background: var(--bfl-surface); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filter-btn { grid-column: 2 / 3 !important; grid-row: 1; position: relative; display: grid; place-items: center; width: 46px; height: 44px; padding: 0; border: 1px solid var(--bfl-line); border-radius: 12px; color: var(--bfl-text); background: var(--bfl-surface); cursor: pointer; -webkit-tap-highlight-color: transparent; }
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filter-btn svg { width: 20px; height: 20px; }
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filter-btn b { position: absolute; top: -5px; right: -5px; display: none; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; color: #fff; background: var(--bfl-accent); font-size: 11px; line-height: 18px; }
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bfm-filter-btn.has-active b { display: block; }
@@ -299,6 +300,98 @@
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .personnel-card .personnel-card-details { display: none !important; }
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module .personnel-card .personnel-card-actions button { min-height: 40px !important; height: 40px !important; }
   html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.fleet-card-grid, .factory-card-grid, .receivables-card-grid, .personnel-card-grid) { gap: 8px !important; }
+
+  /* ── 9. Hakediş: sade ve kısa ──────────────────────────── */
+  /* Filo türü: etiketsiz, ince seçim kutusu */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-finans .progress-page-header .page-actions { overflow: visible !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-finans .progress-owner-filter { display: block !important; width: 100% !important; margin: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-finans .progress-owner-filter > span { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-finans .progress-owner-filter select { width: 100% !important; height: 40px !important; min-height: 40px !important; padding: 0 12px !important; border-radius: 10px !important; font-size: 14px !important; }
+
+  /* Sekmeler: tek satır, yana kayar */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #finans-tabs-nav {
+    display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; margin: 0 0 10px !important; padding: 4px !important;
+    overflow-x: auto !important; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #finans-tabs-nav::-webkit-scrollbar { display: none; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #finans-tabs-nav > button { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; height: 36px !important; min-height: 36px !important; padding: 0 12px !important; font-size: 13px !important; white-space: nowrap !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #finans-tabs-nav > button br { display: none; }
+
+  /* Sayı kutuları: tek satırda üç küçük kutu */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-finans .progress-kpi-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; margin-bottom: 10px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-finans .progress-kpi-card { display: flex !important; flex-direction: column; gap: 2px; min-width: 0 !important; min-height: 0 !important; padding: 9px 9px !important; border-radius: 12px !important; grid-column: auto !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-finans .progress-kpi-card .progress-kpi-head { display: block !important; min-height: 0 !important; margin: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-finans .progress-kpi-card :is(.progress-kpi-icon, [id$="-desc"]) { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-finans .progress-kpi-card .progress-kpi-head span { display: block; overflow: hidden; font-size: 10.5px !important; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-finans .progress-kpi-card > p { margin: 0 !important; overflow: hidden; font-size: 15px !important; line-height: 1.2 !important; white-space: nowrap; text-overflow: ellipsis; }
+
+  /* Cari Hakediş: başlık ve kontroller sıkı */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-finans { padding: 10px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-finans .progress-panel-head { display: block !important; min-height: 0 !important; margin: 0 0 8px !important; padding: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-finans .progress-panel-head > div:first-child { margin-bottom: 8px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-finans .progress-panel-head > div:first-child p { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-finans .cari-hakedis-controls { padding: 0 !important; border: 0 !important; background: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-finans .cari-hakedis-controls :is(input, select) { height: 44px !important; min-height: 44px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-finans .cari-hakedis-controls > .btn-secondary { grid-column: 1 / -1; height: 40px !important; min-height: 40px !important; }
+
+  /* Cari Hakediş satırı: 1) plaka/cari + net  2) seferler + incele  3) brüt · yakıt */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module table.progress-table tr.hakedis-ledger-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 6px 10px !important; padding: 11px 13px !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .cari-card-identity { grid-column: 1 !important; grid-row: 1; align-self: center; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .cari-card-net { grid-column: 2 !important; grid-row: 1; align-self: center; text-align: right !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .cari-card-net::before { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .cari-card-net strong { font-size: 16px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .cari-card-net > * { justify-self: end !important; margin-left: auto !important; text-align: right !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > :is(.is-gross, .is-deduction) > strong { width: auto !important; margin: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .is-deduction > strong { margin-left: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .cari-card-services { grid-column: 1 / -1 !important; grid-row: 2; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .cari-card-detail { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .is-gross::before { content: "Brüt" !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .is-deduction::before { content: "Yakıt" !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .work-summary-line { flex-direction: row !important; flex-wrap: nowrap !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .work-summary-item { flex: 0 0 auto; flex-direction: row !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .is-gross { grid-column: 1 !important; grid-row: 3; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .is-deduction { grid-column: 2 !important; grid-row: 3; text-align: right !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > :is(.is-gross, .is-deduction) { display: flex !important; align-items: baseline; gap: 5px; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .is-deduction { justify-content: flex-end; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > :is(.is-gross, .is-deduction)::before { margin: 0 !important; font-size: 10.5px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > :is(.is-gross, .is-deduction) strong { font-size: 13px !important; font-weight: 600 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .cari-card-name { font-size: 15.5px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .cari-card-context { display: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .work-summary-item { padding: 2px 7px !important; font-size: 11.5px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .work-summary-item strong { font-size: 13px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .hakedis-detail-action { font-size: 12.5px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .hakedis-detail-action svg { width: 14px !important; height: 14px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-finans .progress-table tbody { gap: 8px !important; }
+
+  /* Taşeron Ay Sonu: her araç iki satır — plaka + net / sefer · brüt · yakıt · servis */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-rapor .progress-table :is(tbody, tfoot) > tr {
+    display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px 8px !important;
+    height: auto !important; margin: 0 0 8px !important; padding: 10px 12px !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-rapor .progress-table :is(tbody, tfoot) > tr > td {
+    display: block !important; grid-template-columns: none !important; min-width: 0 !important; min-height: 0 !important; height: auto !important;
+    padding: 0 !important; border: 0 !important; background: none !important; text-align: left !important;
+    color: var(--bfl-text) !important; font-size: 13px !important; font-weight: 600 !important; white-space: nowrap;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-rapor .progress-table :is(tbody, tfoot) > tr > td:nth-child(1) { grid-column: 1 / 4; font-size: 15.5px !important; font-weight: 750 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-rapor .progress-table :is(tbody, tfoot) > tr > td:nth-child(6) { grid-column: 4; grid-row: 1; text-align: right !important; font-size: 15px !important; font-weight: 750 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-rapor .progress-table :is(tbody, tfoot) > tr > td:nth-child(n + 2):nth-child(-n + 5) { grid-row: 2; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-rapor .progress-table :is(tbody, tfoot) > tr > td:nth-child(3):nth-child(3):nth-child(3)::before { content: "Brüt" !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-rapor .progress-table :is(tbody, tfoot) > tr > td:nth-child(1)::before { display: none !important; content: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-rapor .progress-table :is(tbody, tfoot) > tr > td:nth-child(6)::before { display: none !important; content: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-rapor .progress-table :is(tbody, tfoot) > tr > td:nth-child(n + 2):nth-child(-n + 5)::before {
+    display: block !important; content: attr(data-label) !important; margin-bottom: 1px; color: var(--bfl-muted) !important;
+    font-size: 10px !important; font-weight: 700 !important; letter-spacing: .03em; text-transform: uppercase;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-rapor .progress-table :is(tbody, tfoot) > tr > td:nth-child(n + 2):nth-child(-n + 5) { overflow: hidden; text-overflow: ellipsis; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-rapor .progress-panel-head { min-height: 0 !important; margin-bottom: 8px !important; padding: 10px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-taseron-rapor .progress-panel-head p { display: none !important; }
+
+  /* Dağıtım: başlangıç–bitiş ay seçicileri alt alta (yan yana sığmıyordu) */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-range { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 6px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-range > span { display: none !important; }
 }
 
 .bfm-more-rows, .bfm-filter-btn { display: none; }

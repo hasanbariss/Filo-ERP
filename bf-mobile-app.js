@@ -340,10 +340,15 @@
     }
 
     // ── Filtreler tek düğmenin arkasında: arama kutusu görünür kalır ──
-    var TOOLBARS = '.fleet-toolbar, .factory-toolbar, .receivables-toolbar, .personnel-toolbar';
+    var TOOLBARS = '.fleet-toolbar, .factory-toolbar, .receivables-toolbar, .personnel-toolbar, .cari-hakedis-controls';
     function filterCount(bar) {
         var n = 0;
-        bar.querySelectorAll('select').forEach(function (sel) { if (sel.selectedIndex > 0) n++; });
+        bar.querySelectorAll('select').forEach(function (sel) {
+            if (!sel.options.length) return;
+            var def = Array.prototype.find.call(sel.options, function (o) { return o.defaultSelected; }) || sel.options[0];
+            // Ay seçicileri filtre sayılmaz (her zaman bir ay seçilidir)
+            if (sel.value !== def.value && !/(^|-)ay($|-)|month|donem/i.test(sel.id)) n++;
+        });
         return n;
     }
     function updateFilterBtn(bar) {
@@ -357,7 +362,9 @@
         document.querySelectorAll(TOOLBARS).forEach(function (bar) {
             if (bar.dataset.bfmFilters) return;
             var search = bar.querySelector(':scope > label');
-            if (!search || !search.querySelector('input')) return;
+            if (!search || !search.querySelector('input')) search = bar.querySelector(':scope > input[type="search"], :scope > input[type="text"]');
+            if (!search) return;
+            search.classList.add('bfm-search');
             bar.dataset.bfmFilters = '1';
             bar.classList.add('bfm-filterable');
             var btn = document.createElement('button');
