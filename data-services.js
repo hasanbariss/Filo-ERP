@@ -4612,6 +4612,8 @@ window.openPuantajForMusteri = function (musteriId) {
     const now = new Date();
     const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const url = `puantaj.html?musteri_id=${musteriId}&ay=${currentMonth}`;
+    // iPhone kabuğunda ayrı pencere Safari'ye atar; aynı ekranda aç (Geri ile uygulamaya döner)
+    if (window.BfApp && window.BfApp.isActive()) { window.location.href = url; return; }
     window.open(url, `Puantaj_${musteriId}`, 'width=1500,height=850,center=1,titlebar=1,resizable=1,scrollbars=1');
 };
 
