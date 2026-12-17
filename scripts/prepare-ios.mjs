@@ -13,6 +13,7 @@ const webFiles = [
   'style.css',
   'ios-mobile.css',
   'bf-mobile-app.css',
+  'bf-mobile-layout.css',
   'design-system.css',
   'web-premium.css',
   'web-executive.css',

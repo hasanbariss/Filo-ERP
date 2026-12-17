@@ -286,8 +286,15 @@
         unfoldModules();
         updateBar();
     }
+    // iPhone/iPad: küçük yazılı kutulara dokununca sayfa kendiliğinden yakınlaşmasın (iOS'ta iki parmakla yakınlaştırma yine çalışır)
+    function noFocusZoom() {
+        if (!/iPhone|iPad|iPod/.test(navigator.userAgent || '')) return;
+        var vp = document.querySelector('meta[name="viewport"]');
+        if (vp && !/maximum-scale/.test(vp.content)) vp.content += ', maximum-scale=1';
+    }
     function start() {
         started = true;
+        noFocusZoom();
         setupBar();
         var st = history.state;
         if (st && typeof st.bfm === 'number' && st.s) {

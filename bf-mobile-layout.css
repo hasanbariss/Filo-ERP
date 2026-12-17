@@ -1,0 +1,130 @@
+/*
+ * Baris.Flow — telefon sayfa düzeni (yalnızca iPhone kabuğu etkinken: html.bfm, ≤768px).
+ * Dar ekranda ezilen tablo sütunlarını, alt alta yığılan kutuları ve masaüstüne özel
+ * yazılmış (telefonda stilsiz kalan) bölümleri düzenler. Masaüstü görünümü değişmez.
+ * "$" = html.bfm:not(#b1)…:not(#b5) body (mevcut !important kurallarını geçmek için).
+ */
+@media (max-width: 768px) {
+  html.bfm {
+    --bfl-surface: var(--u-surface, #fff);
+    --bfl-soft: var(--u-surface-2, #f6f7f9);
+    --bfl-line: var(--u-border, #e5e7eb);
+    --bfl-text: var(--u-text, #111827);
+    --bfl-muted: var(--u-muted, #6b7280);
+    --bfl-accent: #f05a1a;
+  }
+  html.bfm.dark { --bfl-surface: #1b1d24; --bfl-soft: #15171d; --bfl-line: rgba(255, 255, 255, .09); --bfl-text: #eef0f5; --bfl-muted: #9aa0ad; }
+
+  /* ── 1. Tablolar: sütunlar ezilip harf harf alta kaymasın, yatay kaydırılsın ── */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.overflow-x-auto, [class*="table-wrap"], .report-table-panel, .om-table-wrap):not(.progress-table-wrap) { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.overflow-x-auto, [class*="table-wrap"], .report-table-panel, .om-table-wrap) > table:not(.progress-table):not(.dashboard-policy-table):not(#cari-table) th {
+    white-space: nowrap !important; font-size: 10.5px !important; letter-spacing: .04em !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.overflow-x-auto, [class*="table-wrap"], .report-table-panel, .om-table-wrap) > table:not(.progress-table):not(.dashboard-policy-table):not(#cari-table) td {
+    white-space: nowrap !important; font-size: 13px !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module :is(.overflow-x-auto, [class*="table-wrap"], .report-table-panel, .om-table-wrap) > table:not(.progress-table):not(.dashboard-policy-table):not(#cari-table) td :is(small, .text-xs) { font-size: 11.5px !important; }
+
+  /* ── 2. Personel › Günlük Puantaj / Değerlendirme / Bordro (yalnızca masaüstü stili vardı) ── */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body :is(.personnel-operations-content, #per-content-bordro) { padding: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 14px 12px; border-bottom: 1px solid var(--bfl-line); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-head > div { flex: 1 1 220px; min-width: 0; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-head :is(span, h3, p) { display: block; margin: 0; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-head > div > span { color: var(--bfl-accent); font-size: 11px; font-weight: 800; letter-spacing: .07em; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-head h3 { margin-top: 3px; color: var(--bfl-text); font-size: 17px; font-weight: 700; line-height: 1.25; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-head p { margin-top: 4px; color: var(--bfl-muted); font-size: 13px; line-height: 1.45; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-head > .btn-primary { flex: 0 0 auto; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body :is(.personnel-safe-badge, .personnel-source) { display: inline-flex !important; align-items: center; gap: 5px; width: fit-content; padding: 4px 9px; border: 1px solid color-mix(in srgb, #16a34a 30%, var(--bfl-line)); border-radius: 999px; color: #16a34a !important; background: color-mix(in srgb, #16a34a 7%, var(--bfl-surface)); font-size: 11.5px !important; font-weight: 700; white-space: nowrap; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-safe-badge svg { width: 14px; height: 14px; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-source.is-fallback { color: #d97706 !important; border-color: color-mix(in srgb, #d97706 32%, var(--bfl-line)); background: color-mix(in srgb, #d97706 7%, var(--bfl-surface)); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-source.is-missing { color: #dc2626 !important; border-color: color-mix(in srgb, #dc2626 32%, var(--bfl-line)); background: color-mix(in srgb, #dc2626 7%, var(--bfl-surface)); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--bfl-line); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-summary article { padding: 11px 14px; border-bottom: 1px solid var(--bfl-line); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-summary article:nth-child(odd) { border-right: 1px solid var(--bfl-line); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-summary article:nth-last-child(-n + 2) { border-bottom: 0; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-summary :is(span, strong) { display: block; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-summary span { color: var(--bfl-muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-summary strong { margin-top: 3px; color: var(--bfl-text); font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--bfl-line); background: var(--bfl-soft); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-toolbar > label { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 12px; border: 1px solid var(--bfl-line); border-radius: 10px; background: var(--bfl-surface); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-toolbar > label svg { width: 16px; height: 16px; flex: 0 0 auto; color: var(--bfl-muted); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-toolbar input { flex: 1; min-width: 0; min-height: 40px; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--bfl-text); font-size: 16px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-toolbar select { width: 100%; min-width: 0; min-height: 42px; padding: 0 10px !important; border: 1px solid var(--bfl-line) !important; border-radius: 10px !important; color: var(--bfl-text); background-color: var(--bfl-surface) !important; font-size: 14px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-note { display: flex; align-items: flex-start; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--bfl-line); color: var(--bfl-muted); background: color-mix(in srgb, #2563eb 5%, var(--bfl-surface)); font-size: 12.5px; line-height: 1.45; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-note:empty { display: none; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-note svg { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; color: #2563eb; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-table-wrap { max-width: 100%; overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-table { width: 100%; min-width: 640px !important; border-collapse: collapse; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-table :is(td, th) { padding: 9px 10px !important; text-align: left; vertical-align: top; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-table td :is(strong, small) { display: block; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-table td small { margin-top: 2px; color: var(--bfl-muted); }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .personnel-operation-table .empty-state { white-space: normal; padding: 18px 8px; text-align: center; color: var(--bfl-muted); }
+
+  /* ── 3. Hakediş kartları ─────────────────────────────────── */
+  /* Tablo karta dönüşmüş ama masaüstü genişliği (560px) kalmış: değerler ekran dışına düşüyordu */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module table.progress-table { width: 100% !important; min-width: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module table.progress-table :is(tbody, tfoot) td:not(.cari-card-identity):not(.cari-card-services):not(.cari-card-money):not(.cari-card-detail) {
+    grid-template-columns: minmax(0, 1fr) auto !important; text-align: right !important; color: var(--bfl-text) !important; font-size: 14px !important; font-weight: 650 !important; white-space: nowrap;
+  }
+  /* Cari Hakediş satırı: plaka + seferler üstte, brüt / yakıt / net yan yana */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module table.progress-table tr.hakedis-ledger-row {
+    display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px 10px !important;
+    width: 100% !important; height: auto !important; min-height: 0 !important; padding: 12px 14px !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > td {
+    display: block !important; width: auto !important; min-width: 0 !important; min-height: 0 !important; height: auto !important;
+    margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; text-align: left !important;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > td::before { display: none !important; content: none !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > td > * { justify-self: start !important; margin-left: 0 !important; text-align: left !important; justify-content: flex-start !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .cari-card-detail > * { margin-left: auto !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > :is(.cari-card-identity, .cari-card-services, .cari-card-detail) { grid-column: 1 / -1 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .cari-card-name { overflow: visible !important; color: var(--bfl-text) !important; font-size: 16px !important; font-weight: 750 !important; white-space: normal !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .cari-card-context { display: block !important; margin-top: 2px; color: var(--bfl-muted) !important; font-size: 12px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .work-summary-line { display: flex !important; flex-wrap: wrap; gap: 6px !important; width: auto !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .work-summary-item { display: inline-flex !important; align-items: baseline; gap: 4px; padding: 4px 9px !important; border-radius: 8px; background: var(--bfl-soft) !important; font-size: 12px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row .work-summary-item strong { font-size: 14px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .cari-card-money::before {
+    display: block !important; content: attr(data-label) !important; margin-bottom: 2px; color: var(--bfl-muted) !important; font-size: 10.5px !important; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap;
+  }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .cari-card-money strong { display: block; font-size: 14px !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .main-module tr.hakedis-ledger-row > .cari-card-detail { display: flex !important; justify-content: flex-end; }
+
+  /* Cari Hakediş filtreleri: arama ve dönem tam genişlik, diğerleri iki sütun */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .cari-hakedis-controls { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; width: 100% !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .cari-hakedis-controls > :is(input[type="search"], #taseron-finans-search, .bf-month-picker, .bf-month-wrap) { grid-column: 1 / -1; width: 100% !important; max-width: 100% !important; }
+
+  /* ── 4. Dağıtım Analizi: ekrandan taşan dönem seçici ve filtreler ── */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-bar { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-bar > .dg-field { min-width: 0 !important; width: auto !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-bar > .dg-field:first-child { grid-column: 1 / -1; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-bar :is(select, .dg-range, .bf-month-picker) { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-bar .dg-field-end { align-self: end; justify-self: start; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-kpis > :is(.is-extra, .is-money), html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #content-dagitim .dg-kpis > .dg-kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+  /* ── 5. Kutucuklar alt alta yığılmasın: KPI'lar iki sütun ── */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-fiyat-analizi .fa-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-fiyat-analizi .fa-stats > div { min-width: 0; padding: 12px 14px 12px 16px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-fiyat-analizi .fa-stats strong { font-size: 19px !important; white-space: nowrap; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-yakit-km .fuel-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-yakit-km .fuel-kpi-grid > article { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; min-width: 0; padding: 12px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-yakit-km .fuel-kpi-grid > article:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row !important; align-items: center !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-yakit-km .fuel-insights { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-yakit-km .fuel-guide-details { margin: 4px 0 14px; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-yakit-km .fuel-guide-details > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 10px 14px; border: 1px solid var(--bfl-line); border-radius: 12px; color: var(--bfl-text); background: var(--bfl-surface); font-size: 14px; font-weight: 650; list-style: none; cursor: pointer; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-yakit-km .fuel-guide-details > summary::-webkit-details-marker { display: none; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-yakit-km .fuel-guide-details > summary svg { width: 17px; height: 17px; color: #2563eb; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-yakit-km .fuel-guide-details > summary small { flex-basis: 100%; color: var(--bfl-muted); font-size: 12px; font-weight: 500; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-yakit-km .fuel-guide-details[open] > summary { margin-bottom: 10px; }
+
+  /* ── 6. Sıkışan alt seçenekler ve arama kutuları ── */
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-cm-segment { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-cm-segment::-webkit-scrollbar { display: none; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .bf-cm-segment > button { flex: 0 0 auto !important; width: auto !important; padding-inline: 14px !important; white-space: nowrap !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-teklifler .bf-offer-toolbar { display: grid !important; grid-template-columns: 1fr !important; gap: 8px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body #module-teklifler .bf-offer-toolbar > * { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .maintenance-record-filters { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .maintenance-record-filters > label { width: auto !important; min-width: 0 !important; }
+  html.bfm:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5) body .maintenance-record-filters :is(select, input) { width: 100% !important; min-width: 0 !important; }
+}
