@@ -32,7 +32,8 @@ async function initPuantaj() {
         ]);
 
         const musteriAdi = musteriRes.data ? musteriRes.data.ad : 'Bilinmeyen Müşteri';
-        document.getElementById('header-title').textContent = `${musteriAdi} - Servis Puantajı`;
+        document.getElementById('header-title').textContent = musteriAdi;
+        document.title = `${musteriAdi} · ${months[ay - 1]} ${year} · Servis Puantajı`;
         document.getElementById('header-subtitle').textContent = `${months[ay - 1]} ${year} Dönemi`;
 
         if (document.getElementById('filter-donem')) {
@@ -126,14 +127,24 @@ async function loadGridData(tanimlar, musteriAdi) {
             }
         }
 
-        // Build THEAD
+        // Araçlar plakaya göre sıralı gösterilir
+        isolatedAraclar.sort((x, y) => String(x.plaka).localeCompare(String(y.plaka), 'tr') || String(x.bolge).localeCompare(String(y.bolge), 'tr'));
+
+        // Build THEAD — gün numarası + haftanın günü; hafta sonu ve bugün işaretli
+        const GUN_KISA = ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'];
+        const now = new Date();
+        const dayCls = [''];
         let thHtml = `<tr>
-            <th class="sticky left-0 bg-slate-100 z-30 border-r-2 border-slate-200 shadow-sm" style="width: 100px; min-width: 100px;">PLAKA</th>
-            <th class="sticky left-[100px] bg-slate-50 z-30 border-r-2 border-slate-200 shadow-sm" style="width: 65px; min-width: 65px;">TÜR</th>`;
+            <th class="pe-h-plate">Plaka</th>
+            <th class="pe-h-kind">Tür</th>`;
         for (let i = 1; i <= daysInMonth; i++) {
-            thHtml += `<th style="width: 38px; min-width: 38px;">${i}</th>`;
+            const d = new Date(year, ay - 1, i);
+            const we = d.getDay() === 0 || d.getDay() === 6;
+            const today = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+            dayCls[i] = (we ? ' we' : '') + (today ? ' today' : '');
+            thHtml += `<th class="pe-h-day${dayCls[i]}"><span>${i}</span><small>${GUN_KISA[d.getDay()]}</small></th>`;
         }
-        thHtml += `<th class="sticky right-0 bg-slate-100 z-30 border-l-2 border-slate-200 shadow-sm" style="width: 50px; min-width: 50px;">TOP</th></tr>`;
+        thHtml += `<th class="pe-h-tot">Top.</th></tr>`;
         thead.innerHTML = thHtml;
 
         let tblHtml = '';
@@ -147,8 +158,9 @@ async function loadGridData(tanimlar, musteriAdi) {
         const colG2 = new Array(daysInMonth + 1).fill(0); // 20:30 Girişi
         const colM  = new Array(daysInMonth + 1).fill(0);
 
+        const multiRegion = new Set(isolatedAraclar.map(a => a.bolge)).size > 1;
         isolatedAraclar.forEach((arac, index) => {
-            const rowClass = index % 2 === 0 ? 'bg-white' : 'bg-slate-50/30';
+            const rowClass = 'pe-veh' + (index % 2 ? ' pe-alt' : '');
             const rowSpan = isDikkan ? 5 : 2;
             let rowVardiyaTotal = 0, rowTekTotal = 0, rowCikis8Total = 0, rowGiris2030Total = 0, rowMesaiTotal = 0;
 
@@ -157,18 +169,15 @@ async function loadGridData(tanimlar, musteriAdi) {
             const dataStr = hasDataInMonth ? 'true' : 'false';
             const aracBolge = arac.bolge; // ⭐ Artık objeden geliyor
 
-            // Bölge badge HTML
-            const isIzmir = aracBolge === 'İzmir';
-            const bolgeBadge = `<span style="display:block;font-size:8px;font-weight:900;letter-spacing:0.05em;margin-top:2px;padding:1px 4px;border-radius:4px;${
-                isIzmir
-                    ? 'background:rgba(59,130,246,0.15);color:#3b82f6;border:1px solid rgba(59,130,246,0.3)'
-                    : 'background:rgba(249,115,22,0.15);color:#f97316;border:1px solid rgba(249,115,22,0.3)'
-            }">${isIzmir ? '🔵' : '🟠'} ${aracBolge}</span>`;
+            // Plaka altı: mülkiyet ve (birden çok bölge varsa) bölge
+            const mk = String(arac.mulkiyet || '').toLocaleLowerCase('tr-TR');
+            const metaTxt = [mk ? mk.charAt(0).toLocaleUpperCase('tr-TR') + mk.slice(1) : '', multiRegion ? aracBolge : ''].filter(Boolean).join(' · ');
+            const bolgeBadge = metaTxt ? `<small class="pe-plate-meta">${metaTxt}</small>` : '';
 
             // --- VARDİYA ROW ---
-            let vRow = `<tr class="${rowClass}" data-arac-id="${arac.id}" data-has-data="${dataStr}" data-bolge="${aracBolge}">
-                <td class="sticky-col font-black text-slate-800 text-[11px] text-center brand-font" rowspan="${rowSpan}">${arac.plaka}${bolgeBadge}</td>
-                <td class="sticky left-[100px] bg-inherit z-20 border-r-2 border-slate-200 text-[9px] font-bold text-slate-400 text-center uppercase">Vardiya</td>`;
+            let vRow = `<tr class="${rowClass} pe-first" data-arac-id="${arac.id}" data-has-data="${dataStr}" data-bolge="${aracBolge}">
+                <td class="sticky-col pe-plate" rowspan="${rowSpan}"><b>${arac.plaka}</b>${bolgeBadge}</td>
+                <td class="pe-kind pe-k-n">Vardiya</td>`;
 
             for (let i = 1; i <= daysInMonth; i++) {
                 const dateCode = `${year}-${String(ay).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
@@ -184,14 +193,14 @@ async function loadGridData(tanimlar, musteriAdi) {
 
                 const uv = safeVal.toUpperCase();
                 let cellClass = (uv === 'X') ? 'cell-x' : (uv === 'R' ? 'cell-r' : ((uv === 'İ' || uv === 'I') ? 'cell-i' : ''));
-                vRow += `<td class="${cellClass}"><input type="text" id="cell-${arac.id}-${aracBolge}-${dateCode}-vardiya" value="${safeVal}" class="puantaj-input uppercase" onchange="window.excelInputChanged('${arac.id}', 'vardiya', ${i}, '${aracBolge}')"></td>`;
+                vRow += `<td class="${cellClass}${dayCls[i]}"><input type="text" id="cell-${arac.id}-${aracBolge}-${dateCode}-vardiya" value="${safeVal}" class="puantaj-input uppercase" onchange="window.excelInputChanged('${arac.id}', 'vardiya', ${i}, '${aracBolge}')"></td>`;
             }
-            vRow += `<td class="sticky right-0 bg-slate-50 z-20 border-l-2 border-slate-200 text-center text-xs font-black text-indigo-600 font-mono" id="total-${arac.id}-${aracBolge}-vardiya">${rowVardiyaTotal}</td></tr>`;
+            vRow += `<td class="pe-rtot pe-c-indigo" id="total-${arac.id}-${aracBolge}-vardiya">${rowVardiyaTotal}</td></tr>`;
             tblHtml += vRow;
 
             // --- TEK ROW ---
             let tRow = `<tr class="${rowClass}" data-arac-id="${arac.id}" data-has-data="${dataStr}" data-bolge="${aracBolge}">
-                <td class="sticky left-[100px] bg-inherit z-20 border-r-2 border-slate-200 text-[9px] font-bold text-slate-400 text-center uppercase">Tek Sefer</td>`;
+                <td class="pe-kind pe-k-n">Tek Sefer</td>`;
 
             for (let i = 1; i <= daysInMonth; i++) {
                 const dateCode = `${year}-${String(ay).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
@@ -207,82 +216,82 @@ async function loadGridData(tanimlar, musteriAdi) {
 
                 const uv = safeVal.toUpperCase();
                 let cellClass = (uv === 'X') ? 'cell-x' : (uv === 'R' ? 'cell-r' : ((uv === 'İ' || uv === 'I') ? 'cell-i' : ''));
-                tRow += `<td class="${cellClass}"><input type="text" id="cell-${arac.id}-${aracBolge}-${dateCode}-tek" value="${safeVal}" class="puantaj-input uppercase" onchange="window.excelInputChanged('${arac.id}', 'tek', ${i}, '${aracBolge}')"></td>`;
+                tRow += `<td class="${cellClass}${dayCls[i]}"><input type="text" id="cell-${arac.id}-${aracBolge}-${dateCode}-tek" value="${safeVal}" class="puantaj-input uppercase" onchange="window.excelInputChanged('${arac.id}', 'tek', ${i}, '${aracBolge}')"></td>`;
             }
-            tRow += `<td class="sticky right-0 bg-slate-50 z-20 border-l-2 border-slate-200 text-center text-xs font-black text-orange-600 font-mono" id="total-${arac.id}-${aracBolge}-tek">${rowTekTotal}</td></tr>`;
+            tRow += `<td class="pe-rtot pe-c-orange" id="total-${arac.id}-${aracBolge}-tek">${rowTekTotal}</td></tr>`;
             tblHtml += tRow;
 
             if (isDikkan) {
                 // --- 8 ÇIKIŞI ROW ---
                 let c8Row = `<tr class="${rowClass}" data-arac-id="${arac.id}" data-has-data="${dataStr}" data-bolge="${aracBolge}">
-                    <td class="sticky left-[100px] bg-inherit z-20 border-r-2 border-slate-200 text-[9px] font-bold text-amber-500 text-center uppercase">8 Çıkışı</td>`;
+                    <td class="pe-kind pe-k-c8">8 Çıkışı</td>`;
                 for (let i = 1; i <= daysInMonth; i++) {
                     const dateCode = `${year}-${String(ay).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
                     const val = kayitlarMap[`${arac.id}_${dateCode}_${aracBolge}_cikis_8`];
                     const safeVal = (val === 0 || val === '0' || !val) ? '' : String(val);
                     if (safeVal !== '' && !isNaN(parseInt(safeVal))) { const n = parseInt(safeVal); rowCikis8Total += n; colC8[i] += n; }
                     isolatedGridData.push({ id: kayitlarMap[`${arac.id}_${dateCode}_${aracBolge}_id`], arac_id: arac.id, tarih: dateCode, field: 'cikis_8', bolge: aracBolge, val_original: safeVal, val_new: safeVal });
-                    c8Row += `<td style="background:#fffbeb"><input type="text" id="cell-${arac.id}-${aracBolge}-${dateCode}-cikis_8" value="${safeVal}" class="puantaj-input uppercase" onchange="window.excelInputChanged('${arac.id}', 'cikis_8', ${i}, '${aracBolge}')"></td>`;
+                    c8Row += `<td class="pe-x${dayCls[i]}"><input type="text" id="cell-${arac.id}-${aracBolge}-${dateCode}-cikis_8" value="${safeVal}" class="puantaj-input uppercase" onchange="window.excelInputChanged('${arac.id}', 'cikis_8', ${i}, '${aracBolge}')"></td>`;
                 }
-                c8Row += `<td class="sticky right-0 bg-amber-50 z-20 border-l-2 border-slate-200 text-center text-xs font-black text-amber-600 font-mono" id="total-${arac.id}-${aracBolge}-cikis_8">${rowCikis8Total}</td></tr>`;
+                c8Row += `<td class="pe-rtot pe-c-amber" id="total-${arac.id}-${aracBolge}-cikis_8">${rowCikis8Total}</td></tr>`;
                 tblHtml += c8Row;
 
                 // --- 20:30 GİRİŞİ ROW ---
                 let g2Row = `<tr class="${rowClass}" data-arac-id="${arac.id}" data-has-data="${dataStr}" data-bolge="${aracBolge}">
-                    <td class="sticky left-[100px] bg-inherit z-20 border-r-2 border-slate-200 text-[9px] font-bold text-purple-500 text-center uppercase">20:30 Giriş</td>`;
+                    <td class="pe-kind pe-k-g2">20:30 Giriş</td>`;
                 for (let i = 1; i <= daysInMonth; i++) {
                     const dateCode = `${year}-${String(ay).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
                     const val = kayitlarMap[`${arac.id}_${dateCode}_${aracBolge}_giris_2030`];
                     const safeVal = (val === 0 || val === '0' || !val) ? '' : String(val);
                     if (safeVal !== '' && !isNaN(parseInt(safeVal))) { const n = parseInt(safeVal); rowGiris2030Total += n; colG2[i] += n; }
                     isolatedGridData.push({ id: kayitlarMap[`${arac.id}_${dateCode}_${aracBolge}_id`], arac_id: arac.id, tarih: dateCode, field: 'giris_2030', bolge: aracBolge, val_original: safeVal, val_new: safeVal });
-                    g2Row += `<td style="background:#faf5ff"><input type="text" id="cell-${arac.id}-${aracBolge}-${dateCode}-giris_2030" value="${safeVal}" class="puantaj-input uppercase" onchange="window.excelInputChanged('${arac.id}', 'giris_2030', ${i}, '${aracBolge}')"></td>`;
+                    g2Row += `<td class="pe-x${dayCls[i]}"><input type="text" id="cell-${arac.id}-${aracBolge}-${dateCode}-giris_2030" value="${safeVal}" class="puantaj-input uppercase" onchange="window.excelInputChanged('${arac.id}', 'giris_2030', ${i}, '${aracBolge}')"></td>`;
                 }
-                g2Row += `<td class="sticky right-0 bg-purple-50 z-20 border-l-2 border-slate-200 text-center text-xs font-black text-purple-600 font-mono" id="total-${arac.id}-${aracBolge}-giris_2030">${rowGiris2030Total}</td></tr>`;
+                g2Row += `<td class="pe-rtot pe-c-purple" id="total-${arac.id}-${aracBolge}-giris_2030">${rowGiris2030Total}</td></tr>`;
                 tblHtml += g2Row;
 
                 // --- MESAİ ROW ---
                 let mRow = `<tr class="${rowClass}" data-arac-id="${arac.id}" data-has-data="${dataStr}" data-bolge="${aracBolge}">
-                    <td class="sticky left-[100px] bg-inherit z-20 border-r-2 border-slate-200 text-[9px] font-bold text-slate-400 text-center uppercase">Mesai</td>`;
+                    <td class="pe-kind pe-k-n">Mesai</td>`;
                 for (let i = 1; i <= daysInMonth; i++) {
                     const dateCode = `${year}-${String(ay).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
                     const val = kayitlarMap[`${arac.id}_${dateCode}_${aracBolge}_mesai`];
                     const safeVal = (val === 0 || val === '0' || !val) ? '' : String(val);
                     if (safeVal !== '' && !isNaN(parseInt(safeVal))) { const mNum = parseInt(safeVal); rowMesaiTotal += mNum; colM[i] += mNum; }
                     isolatedGridData.push({ id: kayitlarMap[`${arac.id}_${dateCode}_${aracBolge}_id`], arac_id: arac.id, tarih: dateCode, field: 'mesai', bolge: aracBolge, val_original: safeVal, val_new: safeVal });
-                    mRow += `<td><input type="text" id="cell-${arac.id}-${aracBolge}-${dateCode}-mesai" value="${safeVal}" class="puantaj-input uppercase" onchange="window.excelInputChanged('${arac.id}', 'mesai', ${i}, '${aracBolge}')"></td>`;
+                    mRow += `<td class="pe-x${dayCls[i]}"><input type="text" id="cell-${arac.id}-${aracBolge}-${dateCode}-mesai" value="${safeVal}" class="puantaj-input uppercase" onchange="window.excelInputChanged('${arac.id}', 'mesai', ${i}, '${aracBolge}')"></td>`;
                 }
-                mRow += `<td class="sticky right-0 bg-slate-50 z-20 border-l-2 border-slate-200 text-center text-xs font-black text-cyan-600 font-mono" id="total-${arac.id}-${aracBolge}-mesai">${rowMesaiTotal}</td></tr>`;
+                mRow += `<td class="pe-rtot pe-c-cyan" id="total-${arac.id}-${aracBolge}-mesai">${rowMesaiTotal}</td></tr>`;
                 tblHtml += mRow;
             }
         });
 
         // 4. Final Totals Generation (O(1) from arrays)
         let sumV = 0, sumT = 0, sumC8 = 0, sumG2 = 0, sumM = 0;
-        let vSumRow = `<tr class="bg-slate-100 font-bold total-row"><td colspan="2" class="sticky left-0 bg-inherit z-20 border-r-2 border-slate-200 px-4 py-3 text-right text-[10px] text-slate-500 uppercase tracking-widest">Vardiya Top.:</td>`;
-        for (let i = 1; i <= daysInMonth; i++) { vSumRow += `<td class="text-center text-xs text-slate-600" id="coltotal-vardiya-${i}">${colV[i]}</td>`; sumV += colV[i]; }
-        vSumRow += `<td class="sticky right-0 bg-indigo-50 z-20 border-l-2 border-slate-200 text-center text-xs font-black text-indigo-700 font-mono" id="grandtotal-vardiya">${sumV}</td></tr>`;
+        let vSumRow = `<tr class="total-row pe-sum"><td colspan="2" class="pe-sum-l">Vardiya Top.:</td>`;
+        for (let i = 1; i <= daysInMonth; i++) { vSumRow += `<td class="pe-sum-d${dayCls[i]}" id="coltotal-vardiya-${i}">${colV[i]}</td>`; sumV += colV[i]; }
+        vSumRow += `<td class="pe-rtot pe-c-indigo" id="grandtotal-vardiya">${sumV}</td></tr>`;
         
-        let tSumRow = `<tr class="bg-slate-100 font-bold total-row"><td colspan="2" class="sticky left-0 bg-inherit z-20 border-r-2 border-slate-200 px-4 py-3 text-right text-[10px] text-slate-500 uppercase tracking-widest">Tek Sefer Top.:</td>`;
-        for (let i = 1; i <= daysInMonth; i++) { tSumRow += `<td class="text-center text-xs text-slate-600" id="coltotal-tek-${i}">${colT[i]}</td>`; sumT += colT[i]; }
-        tSumRow += `<td class="sticky right-0 bg-orange-50 z-20 border-l-2 border-slate-200 text-center text-xs font-black text-orange-700 font-mono" id="grandtotal-tek">${sumT}</td></tr>`;
+        let tSumRow = `<tr class="total-row pe-sum"><td colspan="2" class="pe-sum-l">Tek Sefer Top.:</td>`;
+        for (let i = 1; i <= daysInMonth; i++) { tSumRow += `<td class="pe-sum-d${dayCls[i]}" id="coltotal-tek-${i}">${colT[i]}</td>`; sumT += colT[i]; }
+        tSumRow += `<td class="pe-rtot pe-c-orange" id="grandtotal-tek">${sumT}</td></tr>`;
 
         // Dikkan'a özel Toplam satırları
         let c8SumRow = '';
         let g2SumRow = '';
         if (isDikkan) {
-            c8SumRow = `<tr class="bg-amber-50 font-bold total-row"><td colspan="2" class="sticky left-0 bg-inherit z-20 border-r-2 border-slate-200 px-4 py-3 text-right text-[10px] text-amber-600 uppercase tracking-widest">8 Çıkışı Top.:</td>`;
-            for (let i = 1; i <= daysInMonth; i++) { c8SumRow += `<td class="text-center text-xs text-amber-600" id="coltotal-cikis8-${i}">${colC8[i]}</td>`; sumC8 += colC8[i]; }
-            c8SumRow += `<td class="sticky right-0 bg-amber-100 z-20 border-l-2 border-slate-200 text-center text-xs font-black text-amber-700 font-mono" id="grandtotal-cikis8">${sumC8}</td></tr>`;
+            c8SumRow = `<tr class="total-row pe-sum"><td colspan="2" class="pe-sum-l">8 Çıkışı Top.:</td>`;
+            for (let i = 1; i <= daysInMonth; i++) { c8SumRow += `<td class="pe-sum-d${dayCls[i]}" id="coltotal-cikis8-${i}">${colC8[i]}</td>`; sumC8 += colC8[i]; }
+            c8SumRow += `<td class="pe-rtot pe-c-amber" id="grandtotal-cikis8">${sumC8}</td></tr>`;
 
-            g2SumRow = `<tr class="bg-purple-50 font-bold total-row"><td colspan="2" class="sticky left-0 bg-inherit z-20 border-r-2 border-slate-200 px-4 py-3 text-right text-[10px] text-purple-600 uppercase tracking-widest">20:30 Giriş Top.:</td>`;
-            for (let i = 1; i <= daysInMonth; i++) { g2SumRow += `<td class="text-center text-xs text-purple-600" id="coltotal-giris2030-${i}">${colG2[i]}</td>`; sumG2 += colG2[i]; }
-            g2SumRow += `<td class="sticky right-0 bg-purple-100 z-20 border-l-2 border-slate-200 text-center text-xs font-black text-purple-700 font-mono" id="grandtotal-giris2030">${sumG2}</td></tr>`;
+            g2SumRow = `<tr class="total-row pe-sum"><td colspan="2" class="pe-sum-l">20:30 Giriş Top.:</td>`;
+            for (let i = 1; i <= daysInMonth; i++) { g2SumRow += `<td class="pe-sum-d${dayCls[i]}" id="coltotal-giris2030-${i}">${colG2[i]}</td>`; sumG2 += colG2[i]; }
+            g2SumRow += `<td class="pe-rtot pe-c-purple" id="grandtotal-giris2030">${sumG2}</td></tr>`;
         }
 
-        let gSumRow = `<tr class="bg-slate-800 text-white font-black total-row"><td colspan="2" class="sticky left-0 bg-inherit z-20 border-r-2 border-slate-200 px-4 py-4 text-right text-[10px] uppercase tracking-widest">Genel Toplam:</td>`;
-        for (let i = 1; i <= daysInMonth; i++) { gSumRow += `<td class="text-center text-xs" id="geneltotal-col-${i}">${colV[i] + colT[i] + colC8[i] + colG2[i] + colM[i]}</td>`; sumM += colM[i]; }
-        gSumRow += `<td class="sticky right-0 bg-slate-900 z-20 border-l-2 border-slate-700 text-center text-sm font-mono" id="geneltotal-grand">${sumV + sumT + sumC8 + sumG2 + sumM}</td></tr>`;
+        let gSumRow = `<tr class="total-row pe-grand"><td colspan="2" class="pe-sum-l">Genel Toplam:</td>`;
+        for (let i = 1; i <= daysInMonth; i++) { gSumRow += `<td class="pe-sum-d${dayCls[i]}" id="geneltotal-col-${i}">${colV[i] + colT[i] + colC8[i] + colG2[i] + colM[i]}</td>`; sumM += colM[i]; }
+        gSumRow += `<td class="pe-rtot" id="geneltotal-grand">${sumV + sumT + sumC8 + sumG2 + sumM}</td></tr>`;
 
         tbody.innerHTML = tblHtml + vSumRow + tSumRow + c8SumRow + g2SumRow + gSumRow;
 
@@ -316,6 +325,8 @@ async function loadGridData(tanimlar, musteriAdi) {
         if (document.getElementById('summary-vardiya')) document.getElementById('summary-vardiya').textContent = sumV;
         if (document.getElementById('summary-tek'))     document.getElementById('summary-tek').textContent = sumT;
         if (document.getElementById('summary-genel'))   document.getElementById('summary-genel').textContent = sumV + sumT + sumC8 + sumG2 + sumM;
+        if (document.getElementById('summary-arac'))    document.getElementById('summary-arac').textContent = new Set(isolatedKayitlar.map(k => k.arac_id)).size;
+        updateDirtyBadge();
 
         if(window.lucide) window.lucide.createIcons();
     } catch (e) {
@@ -335,12 +346,28 @@ window.excelInputChanged = function (aracId, type, day, bolge) {
     const dataObj = isolatedGridData.find(d => d.arac_id === aracId && d.tarih === dateCode && d.field === type && d.bolge === bolge);
     if (dataObj) dataObj.val_new = val;
     const td = inp.parentElement;
-    td.className = "";
+    td.classList.remove('cell-x', 'cell-r', 'cell-i');
     const uv = val.toUpperCase();
     if (uv === 'X') td.classList.add('cell-x'); else if (uv === 'R') td.classList.add('cell-r'); else if (uv === 'İ' || uv === 'I') td.classList.add('cell-i');
     const daysInMonth = new Date(year, ay, 0).getDate();
     recalcAllTotals(daysInMonth);
+    updateDirtyBadge();
 }
+
+// Kaydedilmemiş değişiklik sayısı (Kaydet düğmesinin yanında) ve sayfadan çıkarken uyarı
+let puantajSaving = false;
+function dirtyCount() { return isolatedGridData.filter(d => d.val_new !== d.val_original).length; }
+function updateDirtyBadge() {
+    const el = document.getElementById('pe-dirty');
+    if (!el) return;
+    const n = dirtyCount();
+    el.hidden = !n;
+    el.textContent = `${n} kaydedilmemiş değişiklik`;
+}
+window.addEventListener('beforeunload', e => {
+    if (puantajSaving || !dirtyCount()) return;
+    e.preventDefault(); e.returnValue = '';
+});
 
 function recalcAllTotals(daysInMonth) {
     // Only used for live cell updates (incremental)
@@ -502,6 +529,7 @@ window.saveExcelGrid = async function () {
         }
         if (deleteIds.length > 0) { const { error: de } = await window.supabaseClient.from('musteri_servis_puantaj').delete().in('id', deleteIds); if (de) throw de; }
         
+        puantajSaving = true;
         alert(`Mükemmel! Kaydedildi.`); window.location.reload();
     } catch (e) { alert('Hata: ' + e.message); btn.innerHTML = ogHtml; }
 }
@@ -537,11 +565,12 @@ window.filterPuantaj = function() {
 
 // ── Yazdırma ─────────────────────────────────────────────────────────────
 // Ekrandaki (kaydedilmemiş düzeltmeler dahil) puantajı A4 yatay, az kâğıt harcayan bir çıktıya çevirir.
-// Başlıkta fabrika, dönem ve filtreler; her araç bloğu sayfa arasında bölünmez; tablo başlığı her sayfada tekrar eder.
+// Siyah-beyaz yazıcıda da okunur: koyu dolgu yok, durumlar (X/R/İ) kalın harfle; renkler yalnızca yardımcı.
 window.handlePrint = function() {
     const branding = window.CompanyBranding;
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const num = v => { const x = parseInt(v, 10); return isNaN(x) ? 0 : x; };
+    const fmt = n => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
     const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
     const GUN = ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'];
 
@@ -565,13 +594,14 @@ window.handlePrint = function() {
         { f: 'vardiya', label: 'Vardiya', always: true, cls: 'k-v' },
         { f: 'tek', label: 'Tek', always: true, cls: 'k-t' },
     ].concat(isD ? [
-        { f: 'cikis_8', label: '8 Çıkışı', cls: 'k-c8' },
-        { f: 'giris_2030', label: '20:30 Giriş', cls: 'k-g2' },
-        { f: 'mesai', label: 'Mesai', cls: 'k-m' },
+        { f: 'cikis_8', label: '8 Çıkışı', cls: 'k-x' },
+        { f: 'giris_2030', label: '20:30 Giriş', cls: 'k-x' },
+        { f: 'mesai', label: 'Mesai', cls: 'k-x' },
     ] : []);
-    const STATUS = { X: 'Tatil', R: 'Rapor', 'İ': 'İzin', I: 'İzin' };
+    // Durum harfleri: araç-gün başına bir kez sayılır
+    const STATUS = { X: 'tatil', R: 'rapor', 'İ': 'izin', I: 'izin' };
+    const STATUS_LABEL = { tatil: 'Tatil', rapor: 'Rapor', izin: 'İzin' };
 
-    // Filtreye uyan araçlar (plakaya göre sıralı)
     const vehicles = isolatedAraclar.filter(a => {
         const mV = (sId === 'ALL' || a.id.toString() === sId);
         const mO = (sOwner === 'TÜMÜ' || (a.mulkiyet || 'Diğer').toUpperCase() === sOwner);
@@ -582,8 +612,8 @@ window.handlePrint = function() {
 
     const colTot = {}; KINDS.forEach(k => { colTot[k.f] = new Array(dim + 1).fill(0); });
     const grand = {}; KINDS.forEach(k => { grand[k.f] = 0; });
-    const statusCount = {}, statusSeen = new Set(); // araç-gün başına bir kez sayılır
-    const workDays = new Set();
+    const workDays = new Set();                                 // en az bir aracın sefer yaptığı takvim günleri
+    const statusDays = { tatil: new Set(), rapor: new Set(), izin: new Set() }; // durumun görüldüğü takvim günleri
     const blocks = [];
 
     vehicles.forEach(arac => {
@@ -596,39 +626,40 @@ window.handlePrint = function() {
             if (vals[k.f].some(Boolean)) hasData = true;
         });
         if (!hasData && !filtered) return;
+        const vWork = new Set(), vStatus = { tatil: new Set(), rapor: new Set(), izin: new Set() };
         KINDS.forEach(k => {
             vals[k.f].forEach((v, idx) => {
                 const n = num(v);
                 colTot[k.f][idx + 1] += n; grand[k.f] += n;
-                if (n) workDays.add(idx);
+                if (n) { workDays.add(idx); vWork.add(idx); }
                 const st = STATUS[v.toLocaleUpperCase('tr-TR')];
-                const sk = `${arac.id}|${b}|${idx}|${st}`;
-                if (st && !statusSeen.has(sk)) { statusSeen.add(sk); statusCount[st] = (statusCount[st] || 0) + 1; }
+                if (st) { vStatus[st].add(idx); statusDays[st].add(idx); }
             });
         });
-        blocks.push({ arac, vals, rowTot });
+        blocks.push({ arac, vals, rowTot, work: vWork.size, status: vStatus });
     });
 
     const regions = new Set(blocks.map(x => x.arac.bolge));
     const showRegion = regions.size > 1;
+    const cap = t => { const s = String(t || '').toLocaleLowerCase('tr-TR'); return s ? s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1) : ''; };
     const cell = (v, d) => {
         const u = v.toLocaleUpperCase('tr-TR');
-        const st = u === 'X' ? ' s-x' : u === 'R' ? ' s-r' : (u === 'İ' || u === 'I') ? ' s-i' : '';
-        return `<td class="d${d.we ? ' we' : ''}${st}">${esc(v)}</td>`;
+        const st = u === 'X' ? ' st s-x' : u === 'R' ? ' st s-r' : (u === 'İ' || u === 'I') ? ' st s-i' : '';
+        return `<td class="d${d.we ? ' we' : ''}${st}">${esc(u === 'I' ? 'İ' : v)}</td>`;
     };
 
     let body = '';
     blocks.forEach((blk, bi) => {
         const { arac, vals, rowTot } = blk;
-        // Dikkan ek kalemleri yalnızca o araçta değer varsa basılır (kâğıt tasarrufu)
+        // Ek kalem satırları yalnızca o araçta değer varsa basılır (kâğıt tasarrufu)
         const kinds = KINDS.filter(k => k.always || vals[k.f].some(Boolean));
-        const mk = String(arac.mulkiyet || '').toLocaleLowerCase('tr-TR');
-        const sub = [showRegion ? arac.bolge : '', mk ? mk.charAt(0).toLocaleUpperCase('tr-TR') + mk.slice(1) : ''].filter(Boolean).join(' · ');
+        const meta = [showRegion ? arac.bolge : '', cap(arac.mulkiyet)].filter(Boolean).join(' · ');
+        const stat = [`${blk.work} gün`].concat(Object.keys(blk.status).filter(k => blk.status[k].size).map(k => `${blk.status[k].size} ${k}`)).join(' · ');
         body += `<tbody class="veh${bi % 2 ? ' alt' : ''}">` + kinds.map((k, ki) => `<tr class="${k.cls}">`
-            + (ki === 0 ? `<td class="plate" rowspan="${kinds.length}"><b>${esc(arac.plaka)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</td>` : '')
+            + (ki === 0 ? `<td class="plate" rowspan="${kinds.length}"><b>${esc(arac.plaka)}</b>${meta ? `<small>${esc(meta)}</small>` : ''}<small class="stat">${esc(stat)}</small></td>` : '')
             + `<td class="kind">${k.label}</td>`
             + days.map((d, idx) => cell(vals[k.f][idx], d)).join('')
-            + `<td class="tot">${rowTot[k.f] || ''}</td></tr>`).join('') + '</tbody>';
+            + `<td class="tot">${rowTot[k.f] || '–'}</td></tr>`).join('') + '</tbody>';
     });
 
     // Gün toplamları
@@ -638,66 +669,69 @@ window.handlePrint = function() {
         + `<td class="tot">${grand[k.f]}</td></tr>`).join('');
     if (totKinds.length > 1) {
         let g = 0;
-        foot += '<tr class="grand"><td colspan="2" class="sum-l">Günlük toplam</td>' + days.map(d => {
+        foot += '<tr class="grand"><td colspan="2" class="sum-l">Günlük sefer toplamı</td>' + days.map(d => {
             const t = totKinds.reduce((s, k) => s + colTot[k.f][d.i], 0); g += t;
-            return `<td class="d">${t || ''}</td>`;
+            return `<td class="d${d.we ? ' we' : ''}">${t || ''}</td>`;
         }).join('') + `<td class="tot">${g}</td></tr>`;
     }
     foot += '</tbody>';
 
     const filters = [sBolge ? `Bölge: ${sBolge}` : '', sOwner !== 'TÜMÜ' ? `Mülkiyet: ${sOwnerRaw}` : '', sId !== 'ALL' ? `Plaka: ${vehicles[0]?.plaka || ''}` : ''].filter(Boolean);
     const first = `01.${mStr}.${y}`, last = `${String(dim).padStart(2, '0')}.${mStr}.${y}`;
-    const chips = [
-        ['Araç', blocks.length],
-        ...totKinds.map(k => [k.label, grand[k.f]]),
-        ['Çalışılan gün', workDays.size],
-        ...Object.entries(statusCount).map(([k, v]) => [k, v]),
-    ].map(([l, v]) => `<div class="chip"><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
-    const legend = Object.keys(statusCount).length
-        ? `<span><i class="sw s-x"></i>X Tatil</span><span><i class="sw s-r"></i>R Rapor</span><span><i class="sw s-i"></i>İ İzin</span>` : '';
+    const avg = workDays.size ? grand.vardiya / workDays.size : 0;
+    const statusText = Object.keys(statusDays).filter(k => statusDays[k].size).map(k => `${STATUS_LABEL[k]} ${statusDays[k].size} gün`).join(' · ');
+    const kpis = [
+        ['Araç', blocks.length, ''],
+        ...totKinds.map(k => [k.label, fmt(grand[k.f]), k.f === 'vardiya' && avg ? `günde ort. ${fmt(avg)}` : '']),
+        ['Çalışılan gün', `${workDays.size}`, `${dim} günün`],
+        ...(statusText ? [['Tatil / rapor / izin', statusText, 'işaretli takvim günü']] : []),
+    ].map(([l, v, n]) => `<div class="kpi"><span>${esc(l)}</span><b>${esc(v)}</b>${n ? `<em>${esc(n)}</em>` : ''}</div>`).join('');
     const ncol = dim + 3;
 
     const css = `
 .pz{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.pz .company-print-header{margin:0 0 6px;padding:0 0 6px;border-bottom:2px solid #0f172a}
-.pz .company-print-heading h1{font-size:17px}
+.pz .company-print-header{margin:0 0 7px;padding:0 0 7px;border-bottom:1.5px solid #0f172a}
+.pz .company-print-heading h1{font-size:18px;letter-spacing:-.01em}
 .pz .company-print-heading p{font-size:9.5px;color:#334155;margin-top:3px}
-.pz .eyebrow{font:800 8px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#64748b;margin:0 0 3px}
-.pz .chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
-.pz .chip{display:flex;align-items:baseline;gap:5px;border:1px solid #cbd5e1;border-radius:4px;padding:2px 7px;font-size:8.5px;color:#475569}
-.pz .chip b{font-size:11px;color:#0f172a}
+.pz .eyebrow{font:700 7.5px/1 Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#64748b;margin:0 0 4px}
+.pz .kpis{display:flex;gap:0;margin:0 0 7px;border:1px solid #cbd5e1;border-radius:6px;overflow:hidden}
+.pz .kpi{flex:1 1 0;padding:4px 9px;border-left:1px solid #e2e8f0;min-width:0}
+.pz .kpi:first-child{border-left:0}
+.pz .kpi span{display:block;font-size:6.8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+.pz .kpi b{display:block;font-size:13px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pz .kpi em{display:block;font-style:normal;font-size:6.8px;color:#64748b}
 .pz table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}
-.pz th,.pz td{border:1px solid #cbd5e1;padding:0;height:13px;text-align:center;vertical-align:middle;overflow:hidden;white-space:nowrap}
-.pz thead th{background:#0f172a;color:#fff;font-weight:700;font-size:7.5px;line-height:1.05;padding:2px 0}
-.pz thead th small{display:block;font-weight:500;font-size:6px;opacity:.75}
-.pz thead th.we{background:#334155}
+.pz th,.pz td{border:1px solid #d5dbe3;padding:0;height:13px;text-align:center;vertical-align:middle;overflow:hidden;white-space:nowrap}
+.pz thead th{background:#eef1f5;color:#0f172a;font-weight:800;font-size:7.5px;line-height:1.05;padding:2px 0;border-bottom:1.5px solid #0f172a}
+.pz thead th small{display:block;font-weight:500;font-size:6px;color:#475569}
+.pz thead th.we{background:#dfe4ea}
 .pz thead tr.cap th{background:#fff;color:#64748b;border:0;text-align:right;font-weight:600;font-size:7px;padding:0 0 2px}
-.pz col.c-plate{width:21mm}.pz col.c-kind{width:12mm}.pz col.c-tot{width:9mm}
+.pz col.c-plate{width:25mm}.pz col.c-kind{width:12mm}.pz col.c-tot{width:9mm}
 .pz tbody.veh{break-inside:avoid;page-break-inside:avoid}
 .pz tbody.veh tr:first-child td{border-top:1.2px solid #64748b}
-.pz tbody.alt td{background:#f8fafc}
-.pz td.plate{text-align:left;padding:0 3px;white-space:normal;line-height:1.15}
+.pz tbody.alt td{background:#fafbfc}
+.pz td.plate{text-align:left;padding:1px 3px;white-space:normal;line-height:1.15}
 .pz td.plate b{display:block;font-size:8.5px;letter-spacing:.02em}
-.pz td.plate small{display:block;font-size:6.2px;color:#64748b}
-.pz td.kind{text-align:left;padding:0 3px;font-size:6.8px;font-weight:700;color:#475569;text-transform:uppercase}
-.pz td.we{background:#eef2f7}
-.pz tbody.alt td.we{background:#e7ecf3}
-.pz td.tot{font-weight:800;background:#f1f5f9;font-size:8.5px}
-.pz tr.k-v td.tot{color:#3730a3}.pz tr.k-t td.tot{color:#c2410c}
-.pz tr.k-c8 td.kind{color:#b45309}.pz tr.k-g2 td.kind{color:#7c3aed}
-.pz td.s-x,.pz i.s-x{background:#fee2e2!important;color:#991b1b;font-weight:800}
-.pz td.s-r,.pz i.s-r{background:#fef3c7!important;color:#92400e;font-weight:800}
-.pz td.s-i,.pz i.s-i{background:#f3e8ff!important;color:#6b21a8;font-weight:800}
+.pz td.plate small{display:block;font-size:6.1px;color:#64748b}
+.pz td.plate small.stat{color:#334155;font-weight:600}
+.pz td.kind{text-align:left;padding:0 3px;font-size:6.6px;font-weight:700;color:#475569;text-transform:uppercase}
+.pz tr.k-x td.kind{font-style:italic}
+.pz td.we{background:#f1f3f6}
+.pz tbody.alt td.we{background:#eceff3}
+.pz td.tot{font-weight:800;background:#f4f6f8;font-size:8.5px}
+.pz td.st{font-weight:900;font-size:8.5px;color:#0f172a}
+.pz td.s-x{background:#fde8e8!important}.pz td.s-r{background:#fdf3d7!important}.pz td.s-i{background:#efe7fb!important}
 .pz tbody.sum{break-inside:avoid;page-break-inside:avoid}
-.pz tbody.sum tr:first-child td{border-top:2px solid #0f172a}
-.pz tbody.sum td{font-weight:700;background:#f8fafc}
-.pz td.sum-l{text-align:right;padding:0 4px;font-size:7px;text-transform:uppercase;color:#334155}
-.pz tr.grand td{background:#0f172a!important;color:#fff;font-weight:800;border-color:#0f172a}
-.pz .after{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-top:6px;break-inside:avoid;page-break-inside:avoid}
-.pz .legend{display:flex;gap:10px;font-size:7.5px;color:#475569;align-items:center}
-.pz .legend .sw{display:inline-block;width:9px;height:9px;border:1px solid #cbd5e1;margin-right:3px;vertical-align:-1px}
+.pz tbody.sum tr:first-child td{border-top:1.5px solid #0f172a}
+.pz tbody.sum td{font-weight:700;background:#fff}
+.pz td.sum-l{text-align:right;padding:0 4px;font-size:6.8px;text-transform:uppercase;color:#334155}
+.pz tr.grand td{font-weight:900;border-top:1.5px double #0f172a;background:#eef1f5}
+.pz tr.grand td.tot{font-size:9.5px}
+.pz .after{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:6px;break-inside:avoid;page-break-inside:avoid}
+.pz .legend{font-size:7px;color:#475569;line-height:1.5}
+.pz .legend b{color:#0f172a}
 .pz .sign{display:flex;gap:10px}
-.pz .sign div{width:44mm;border-top:1px solid #64748b;padding-top:2px;margin-top:14px;font-size:7.5px;color:#475569;text-align:center}
+.pz .sign div{width:44mm;border-top:1px solid #64748b;padding-top:2px;margin-top:16px;font-size:7.5px;color:#475569;text-align:center}
 .pz .platform-print-footer{margin-top:6px;padding-top:4px}`;
 
     const head = `<thead>
@@ -706,10 +740,13 @@ window.handlePrint = function() {
 
     const subtitle = `${donem} dönemi · ${first} – ${last}` + (filters.length ? ' · ' + filters.join(' · ') : ' · Tüm araçlar');
     const empty = blocks.length ? '' : `<p style="font-size:10px;color:#64748b;margin:10px 0">Bu dönem ve filtre için yazdırılacak puantaj yok.</p>`;
+    const legend = `<b>Okuma:</b> Sayı = sefer adedi · <b>X</b> tatil · <b>R</b> rapor · <b>İ</b> izin · gri sütun = hafta sonu`
+        + (isD ? ' · ek kalem satırları yalnızca kaydı olan araçlarda' : '')
+        + '<br>Plaka altındaki "22 gün · 3 tatil": aracın sefer yaptığı gün ve X/R/İ işaretli gün sayısı. Üstteki "Tatil N gün": tatil işaretlenen farklı takvim günü.';
     const h = `<div class="pz"><style>${branding.getPrintStyles()}${css}</style>
 <p class="eyebrow">Servis puantajı</p>
 ${branding.getPrintHeader({ title: fabrika, subtitle })}
-<div class="chips">${chips}</div>
+<div class="kpis">${kpis}</div>
 ${empty || `<table><colgroup><col class="c-plate"><col class="c-kind">${days.map(() => '<col>').join('')}<col class="c-tot"></colgroup>${head}${body}${foot}</table>`}
 <div class="after"><div class="legend">${legend}</div><div class="sign"><div>Hazırlayan</div><div>Kontrol eden</div><div>Fabrika onayı</div></div></div>
 ${branding.getPrintFooter(`Yazdırma: ${new Date().toLocaleString('tr-TR')}`)}</div>`;

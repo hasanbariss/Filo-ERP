@@ -58,6 +58,7 @@ const webFiles = [
   'bf-focus.css',
   'bf-compact.css',
   'puantaj-silme.css',
+  'puantaj-ekran.css',
   'bf-search.css',
   'bf-search.js',
   'bf-skeleton.js',

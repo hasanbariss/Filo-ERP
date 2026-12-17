@@ -3,7 +3,7 @@
 // Sınıf eklediğinizde/değiştirdiğinizde tailwind.css'i yeniden üretip commit edin.
 module.exports = {
     darkMode: 'class',
-    content: ['./filoyonetim.html', './*.js', '!./tailwind.config.js', '!./service-worker.js'],
+    content: ['./filoyonetim.html', './puantaj.html', './*.js', '!./tailwind.config.js', '!./service-worker.js'],
     // JS içinde parça parça kurulan sınıflar (evrak-arsivi.js: bg-${renk}-500)
     safelist: ['bg-gray-500', 'bg-red-500', 'bg-yellow-500', 'bg-green-500'],
     theme: {
